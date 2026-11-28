@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Tuntas\GateControllerService;
 use App\Services\Tuntas\TuntasAuthService;
 use Database\Seeders\ClassDemoSeeder;
 use Database\Seeders\QuadraticCurriculumSeeder;
@@ -183,5 +184,30 @@ class RoleAuthAndLandingTest extends TestCase
 
         Livewire::test('pages::tuntas.teacher')
             ->assertDontSee('x^2 + 5x + 6 = 0');
+    }
+
+    public function test_teacher_dashboard_only_shows_learners_from_teachers_own_class(): void
+    {
+        $gate = app(GateControllerService::class);
+        $gate->startSession('A01', 'x^2 - 7x + 12 = 0', 'Class 11 IPA 1', false);
+        $gate->startSession('B02', 'x^2 - 9 = 0', 'X-2', false);
+
+        // Guru demo (Class X-2) hanya melihat siswa Class X-2 (termasuk format "X-2"), bukan kelas 11 IPA 1.
+        app(TuntasAuthService::class)->loginTeacher('guru@tuntas.local', 'tuntas123');
+
+        Livewire::test('pages::tuntas.teacher')
+            ->assertSee('S01')
+            ->assertSee('B02')
+            ->assertDontSee('A01')
+            ->assertDontSee('x^2 - 7x + 12 = 0');
+
+        // Guru kelas 11 IPA 1 hanya melihat A01, bukan siswa demo Class X-2.
+        $this->post(route('tuntas.logout'));
+        app(TuntasAuthService::class)->registerTeacher('Bu Dina', 'dina@sekolah.sch.id', '11 IPA 1', 'gurupass123');
+
+        Livewire::test('pages::tuntas.teacher')
+            ->assertSee('A01')
+            ->assertDontSee('S01')
+            ->assertDontSee('B02');
     }
 }

@@ -12,7 +12,7 @@ class PrerequisiteGraphService
      */
     public function weakestPrerequisites(int $learnerId, int $targetConceptId, float $threshold = BktEngineService::GATE_THRESHOLD): Collection
     {
-        $sql = "
+        $sql = '
             WITH RECURSIVE prereq_tree AS (
                 SELECT prerequisite_id AS concept_id, 1 AS depth
                 FROM concept_prerequisites
@@ -30,11 +30,12 @@ class PrerequisiteGraphService
             LEFT JOIN student_masteries sm
                 ON sm.concept_id = c.id AND sm.learner_id = ?
             GROUP BY c.id, c.code, c.name, sm.p_l, c.default_p_l0
-            -- CAST: Laravel mengirim binding float sebagai teks, dan di SQLite angka apa pun < teks.
-            HAVING current_p_l < CAST(? AS REAL)
             ORDER BY depth DESC, current_p_l ASC
-        ";
+        ';
 
-        return collect(DB::select($sql, [$targetConceptId, $learnerId, $threshold]));
+        // Filter ambang di PHP agar konsisten antara SQLite (float binding text) dan MariaDB/MySQL (menolak CAST AS REAL).
+        return collect(DB::select($sql, [$targetConceptId, $learnerId]))
+            ->filter(static fn (object $row): bool => (float) $row->current_p_l < $threshold)
+            ->values();
     }
 }

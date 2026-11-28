@@ -79,18 +79,23 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
             )
             ->orderByDesc('ls.updated_at')
             ->get()
+            ->filter(fn ($s): bool => TuntasAuthService::classesMatch($s->class_name, $this->teacherClass))
             // Satu baris per pelajar: sesi terbarunya (baris sudah urut dari yang terbaru).
             ->unique('learner_id')
             ->values();
 
         // Hanya konsep yang sudah pernah dinilai; konsep yang belum disentuh masih di default 0.30.
-        $masteriesByLearner = DB::table('student_masteries as sm')
-            ->join('concepts as c', 'c.id', '=', 'sm.concept_id')
-            ->where('sm.total_attempts', '>', 0)
-            ->select('sm.learner_id', 'c.code', 'c.name', 'sm.p_l')
-            ->orderBy('sm.p_l')
-            ->get()
-            ->groupBy('learner_id');
+        $learnerIds = $sessions->pluck('learner_id')->all();
+        $masteriesByLearner = $learnerIds === []
+            ? collect()
+            : DB::table('student_masteries as sm')
+                ->join('concepts as c', 'c.id', '=', 'sm.concept_id')
+                ->whereIn('sm.learner_id', $learnerIds)
+                ->where('sm.total_attempts', '>', 0)
+                ->select('sm.learner_id', 'c.code', 'c.name', 'sm.p_l')
+                ->orderBy('sm.p_l')
+                ->get()
+                ->groupBy('learner_id');
 
         $allRows = $sessions->map(function ($s) use ($masteriesByLearner) {
             $weakest = $masteriesByLearner->get($s->learner_id)?->first();

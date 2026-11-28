@@ -63,7 +63,7 @@ A learner enters a problem, or picks an example, and works through it step by st
 - **Review before retrying.** A wrong answer at step 1, or three wrong answers at a gate, leads to a short review and then new numbers. After three wrong answers the teacher dashboard flags the learner.
 - **Re-check in a later session.** When a prerequisite was mastered more than 24 hours ago (`TUNTAS_RECHECK_AFTER_HOURS`), the next session opens with one gate question on new numbers instead of skipping ahead.
 - **Three ways in.** Students join with a class code and a learner code (optionally a PIN). Teachers sign in with email and password. Individual learners sign in or continue as a guest; their sessions are private.
-- **Teacher dashboard.** One row per learner in non-private classes: current step, weakest concept, hints per step, and a "needs help" flag, with filters and search. It refreshes every 15 seconds.
+- **Teacher dashboard.** One row per learner in the teacher's class (excluding private learners): current step, weakest concept, hints per step, and a "needs help" flag, with filters and search. It refreshes every 15 seconds.
 
 ## How it works
 
@@ -184,7 +184,6 @@ This is a prototype for a competition entry, not a finished product. Known limit
 
 - The interface is in Indonesian only.
 - The privacy notes above are a starting point for a school trial, not legal advice.
-- A teacher sees every learner in a non-private class, not only the learners in their own class.
 - Mastery parameters are illustrative and have not been fitted to real learner data.
 
 ## Contributing

@@ -9,11 +9,13 @@ use Illuminate\Support\Str;
 class TuntasAuthService
 {
     private const SESSION_KEY = 'tuntas_auth';
+
     public const WELCOME_SESSION_KEY = 'clarvo_just_logged_in';
 
     public function current(): ?array
     {
         $auth = session(self::SESSION_KEY);
+
         return is_array($auth) ? $auth : null;
     }
 
@@ -36,7 +38,7 @@ class TuntasAuthService
     private function establishAuthSession(array $auth): void
     {
         session([
-            self::SESSION_KEY         => $auth,
+            self::SESSION_KEY => $auth,
             self::WELCOME_SESSION_KEY => true,
         ]);
     }
@@ -46,7 +48,7 @@ class TuntasAuthService
         $code = $this->normalizeCode($learnerCode);
         $class = $this->normalizeClassName($classCode);
 
-        if ($code === '' || strlen($code) > 20 || !preg_match('/^[A-Z0-9_-]+$/', $code)) {
+        if ($code === '' || strlen($code) > 20 || ! preg_match('/^[A-Z0-9_-]+$/', $code)) {
             return ['ok' => false, 'error' => 'Kode Pelajar wajib berupa huruf/angka (misal S06), maksimal 20 karakter.'];
         }
 
@@ -61,20 +63,20 @@ class TuntasAuthService
 
         $pinTrim = trim((string) $pin);
         $learnerId = DB::table('learners')->insertGetId([
-            'code'       => $code,
+            'code' => $code,
             'class_name' => $class,
             'is_private' => false,
-            'pin_hash'   => $pinTrim !== '' ? Hash::make($pinTrim) : null,
+            'pin_hash' => $pinTrim !== '' ? Hash::make($pinTrim) : null,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
         $auth = [
-            'role'       => 'student',
+            'role' => 'student',
             'learner_id' => $learnerId,
-            'code'       => $code,
+            'code' => $code,
             'class_name' => $class,
-            'name'       => null,
+            'name' => null,
             'is_private' => false,
         ];
         $this->establishAuthSession($auth);
@@ -96,20 +98,20 @@ class TuntasAuthService
             ->where('is_private', false)
             ->first();
 
-        if (!$learner || !$this->classMatches($learner->class_name, $classInput)) {
+        if (! $learner || ! self::classesMatch($learner->class_name, $classInput)) {
             return ['ok' => false, 'error' => 'Kombinasi Kode Kelas dan Kode Pelajar tidak ditemukan.'];
         }
 
-        if ($learner->pin_hash && !Hash::check(trim((string) $pin), $learner->pin_hash)) {
+        if ($learner->pin_hash && ! Hash::check(trim((string) $pin), $learner->pin_hash)) {
             return ['ok' => false, 'error' => 'PIN akses tidak sesuai untuk kode pelajar ini.'];
         }
 
         $auth = [
-            'role'       => 'student',
+            'role' => 'student',
             'learner_id' => (int) $learner->id,
-            'code'       => $learner->code,
+            'code' => $learner->code,
             'class_name' => $learner->class_name,
-            'name'       => null,
+            'name' => null,
             'is_private' => false,
         ];
         $this->establishAuthSession($auth);
@@ -123,7 +125,7 @@ class TuntasAuthService
         $cleanEmail = mb_strtolower(trim($email));
         $class = $this->normalizeClassName($classCode);
 
-        if ($cleanName === '' || !filter_var($cleanEmail, FILTER_VALIDATE_EMAIL) || $class === '') {
+        if ($cleanName === '' || ! filter_var($cleanEmail, FILTER_VALIDATE_EMAIL) || $class === '') {
             return ['ok' => false, 'error' => 'Lengkapi nama, email valid, dan kode kelas yang diajar.'];
         }
 
@@ -136,9 +138,9 @@ class TuntasAuthService
         }
 
         $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $class, $password) {
-            $simCode = 'SIM-' . strtoupper(Str::random(6));
+            $simCode = 'SIM-'.strtoupper(Str::random(6));
             $simLearnerId = DB::table('learners')->insertGetId([
-                'code'       => $simCode,
+                'code' => $simCode,
                 'class_name' => $class,
                 'is_private' => true,
                 'created_at' => now(),
@@ -146,10 +148,10 @@ class TuntasAuthService
             ]);
 
             $userId = DB::table('users')->insertGetId([
-                'name'       => $cleanName,
-                'email'      => $cleanEmail,
-                'password'   => Hash::make($password),
-                'role'       => 'teacher',
+                'name' => $cleanName,
+                'email' => $cleanEmail,
+                'password' => Hash::make($password),
+                'role' => 'teacher',
                 'class_name' => $class,
                 'learner_id' => $simLearnerId,
                 'created_at' => now(),
@@ -157,17 +159,18 @@ class TuntasAuthService
             ]);
 
             return [
-                'role'       => 'teacher',
-                'user_id'    => $userId,
+                'role' => 'teacher',
+                'user_id' => $userId,
                 'learner_id' => $simLearnerId,
-                'code'       => $simCode,
+                'code' => $simCode,
                 'class_name' => $class,
-                'name'       => $cleanName,
+                'name' => $cleanName,
                 'is_private' => true,
             ];
         });
 
         $this->establishAuthSession($auth);
+
         return ['ok' => true, 'auth' => $auth];
     }
 
@@ -179,20 +182,20 @@ class TuntasAuthService
             ->where('role', 'teacher')
             ->first();
 
-        if (!$user || !Hash::check($password, $user->password)) {
+        if (! $user || ! Hash::check($password, $user->password)) {
             return ['ok' => false, 'error' => 'Email atau kata sandi Guru tidak valid.'];
         }
 
         $simLearnerId = $user->learner_id ?: $this->ensurePrivateLearnerForUser($user->id, 'SIM', $user->class_name ?? 'Class X-2');
-        $code = DB::table('learners')->where('id', $simLearnerId)->value('code') ?? ('SIM-' . $user->id);
+        $code = DB::table('learners')->where('id', $simLearnerId)->value('code') ?? ('SIM-'.$user->id);
 
         $auth = [
-            'role'       => 'teacher',
-            'user_id'    => (int) $user->id,
+            'role' => 'teacher',
+            'user_id' => (int) $user->id,
             'learner_id' => (int) $simLearnerId,
-            'code'       => $code,
+            'code' => $code,
             'class_name' => $user->class_name ?? 'Class X-2',
-            'name'       => $user->name,
+            'name' => $user->name,
             'is_private' => true,
         ];
         $this->establishAuthSession($auth);
@@ -205,7 +208,7 @@ class TuntasAuthService
         $cleanName = trim($name);
         $cleanEmail = mb_strtolower(trim($email));
 
-        if ($cleanName === '' || !filter_var($cleanEmail, FILTER_VALIDATE_EMAIL)) {
+        if ($cleanName === '' || ! filter_var($cleanEmail, FILTER_VALIDATE_EMAIL)) {
             return ['ok' => false, 'error' => 'Masukkan nama panggilan dan email yang valid.'];
         }
 
@@ -218,9 +221,9 @@ class TuntasAuthService
         }
 
         $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $password) {
-            $privCode = 'IND-' . strtoupper(Str::random(6));
+            $privCode = 'IND-'.strtoupper(Str::random(6));
             $learnerId = DB::table('learners')->insertGetId([
-                'code'       => $privCode,
+                'code' => $privCode,
                 'class_name' => 'Mandiri',
                 'is_private' => true,
                 'created_at' => now(),
@@ -228,10 +231,10 @@ class TuntasAuthService
             ]);
 
             $userId = DB::table('users')->insertGetId([
-                'name'       => $cleanName,
-                'email'      => $cleanEmail,
-                'password'   => Hash::make($password),
-                'role'       => 'individual',
+                'name' => $cleanName,
+                'email' => $cleanEmail,
+                'password' => Hash::make($password),
+                'role' => 'individual',
                 'class_name' => null,
                 'learner_id' => $learnerId,
                 'created_at' => now(),
@@ -239,17 +242,18 @@ class TuntasAuthService
             ]);
 
             return [
-                'role'       => 'individual',
-                'user_id'    => $userId,
+                'role' => 'individual',
+                'user_id' => $userId,
                 'learner_id' => $learnerId,
-                'code'       => $privCode,
+                'code' => $privCode,
                 'class_name' => 'Mandiri',
-                'name'       => $cleanName,
+                'name' => $cleanName,
                 'is_private' => true,
             ];
         });
 
         $this->establishAuthSession($auth);
+
         return ['ok' => true, 'auth' => $auth];
     }
 
@@ -261,20 +265,20 @@ class TuntasAuthService
             ->where('role', 'individual')
             ->first();
 
-        if (!$user || !Hash::check($password, $user->password)) {
+        if (! $user || ! Hash::check($password, $user->password)) {
             return ['ok' => false, 'error' => 'Email atau kata sandi akun Individual tidak sesuai.'];
         }
 
         $learnerId = $user->learner_id ?: $this->ensurePrivateLearnerForUser($user->id, 'IND', 'Mandiri');
-        $code = DB::table('learners')->where('id', $learnerId)->value('code') ?? ('IND-' . $user->id);
+        $code = DB::table('learners')->where('id', $learnerId)->value('code') ?? ('IND-'.$user->id);
 
         $auth = [
-            'role'       => 'individual',
-            'user_id'    => (int) $user->id,
+            'role' => 'individual',
+            'user_id' => (int) $user->id,
             'learner_id' => (int) $learnerId,
-            'code'       => $code,
+            'code' => $code,
             'class_name' => 'Mandiri',
-            'name'       => $user->name,
+            'name' => $user->name,
             'is_private' => true,
         ];
         $this->establishAuthSession($auth);
@@ -284,9 +288,9 @@ class TuntasAuthService
 
     public function enterGuestIndividual(string $name = 'Tamu'): array
     {
-        $privCode = 'IND-' . strtoupper(Str::random(6));
+        $privCode = 'IND-'.strtoupper(Str::random(6));
         $learnerId = DB::table('learners')->insertGetId([
-            'code'       => $privCode,
+            'code' => $privCode,
             'class_name' => 'Mandiri',
             'is_private' => true,
             'created_at' => now(),
@@ -294,12 +298,12 @@ class TuntasAuthService
         ]);
 
         $auth = [
-            'role'       => 'individual',
-            'user_id'    => null,
+            'role' => 'individual',
+            'user_id' => null,
             'learner_id' => $learnerId,
-            'code'       => $privCode,
+            'code' => $privCode,
             'class_name' => 'Mandiri',
-            'name'       => $name,
+            'name' => $name,
             'is_private' => true,
         ];
         $this->establishAuthSession($auth);
@@ -309,15 +313,16 @@ class TuntasAuthService
 
     private function ensurePrivateLearnerForUser(int $userId, string $prefix, string $className): int
     {
-        $code = $prefix . '-' . strtoupper(Str::random(6));
+        $code = $prefix.'-'.strtoupper(Str::random(6));
         $learnerId = DB::table('learners')->insertGetId([
-            'code'       => $code,
+            'code' => $code,
             'class_name' => $className,
             'is_private' => true,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
         DB::table('users')->where('id', $userId)->update(['learner_id' => $learnerId, 'updated_at' => now()]);
+
         return $learnerId;
     }
 
@@ -332,16 +337,28 @@ class TuntasAuthService
         if ($trimmed === '') {
             return '';
         }
+
         return preg_match('/^class\s+/i', $trimmed) ? $trimmed : "Class {$trimmed}";
     }
 
-    private function classMatches(string $storedClass, string $inputLower): bool
+    /**
+     * Membandingkan dua label kelas secara case-insensitive sambil mengabaikan awalan "Class "/"Kelas ".
+     */
+    public static function classesMatch(?string $firstClass, ?string $secondClass): bool
     {
-        $storedLower = mb_strtolower(trim($storedClass));
-        if ($storedLower === $inputLower) {
-            return true;
-        }
-        $strip = static fn (string $s) => trim(preg_replace('/^(class|kelas)\s+/i', '', $s));
-        return $strip($storedLower) === $strip($inputLower);
+        $normalize = static function (?string $raw): string {
+            $cleaned = preg_replace('/\s+/', ' ', trim((string) $raw));
+            if ($cleaned === null || $cleaned === '') {
+                return '';
+            }
+            $stripped = preg_replace('/^(?:(?:class|kelas)\s+)+/i', '', $cleaned);
+
+            return mb_strtolower(trim((string) $stripped));
+        };
+
+        $first = $normalize($firstClass);
+        $second = $normalize($secondClass);
+
+        return $first !== '' && $first === $second;
     }
 }

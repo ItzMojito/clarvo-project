@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\Tuntas\GateControllerService;
 use App\Services\Tuntas\IsomorphicItemGeneratorService;
+use App\Services\Tuntas\PrerequisiteGraphService;
 use App\Services\Tuntas\SymbolicVerifierService;
 use App\Services\Tuntas\TuntasAuthService;
 use Database\Seeders\ClassDemoSeeder;
@@ -240,5 +241,30 @@ class MultiTopicSupportAndOnboardingTest extends TestCase
             ->assertSee('id="answer-math-keypad"', false)
             ->assertSee('data-math-insert="(x - "', false)
             ->assertSee('data-math-action="submit"', false);
+    }
+
+    public function test_prerequisite_graph_uses_portable_sql_compatible_with_mariadb_and_sqlite(): void
+    {
+        $learnerId = DB::table('learners')->where('code', 'S01')->value('id');
+        $quadId = DB::table('concepts')->where('code', 'quadratic_equations')->value('id');
+        $graph = app(PrerequisiteGraphService::class);
+
+        DB::enableQueryLog();
+        $weak = $graph->weakestPrerequisites((int) $learnerId, (int) $quadId);
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertCount(0, $weak);
+        $this->assertNotEmpty($queries);
+        $this->assertStringNotContainsStringIgnoringCase('AS REAL', $queries[0]['query']);
+
+        // Boundary < 0.85 harus tetap terjaring meskipun 0.849
+        $prereqId = DB::table('concepts')->where('code', 'factoring_trinomials')->value('id');
+        DB::table('student_masteries')
+            ->where('learner_id', $learnerId)
+            ->where('concept_id', $prereqId)
+            ->update(['p_l' => 0.8490]);
+
+        $this->assertCount(1, $graph->weakestPrerequisites((int) $learnerId, (int) $quadId));
     }
 }

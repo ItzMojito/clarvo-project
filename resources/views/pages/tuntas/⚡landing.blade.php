@@ -363,7 +363,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                             <div class="space-y-2">
                                 <div class="flex items-baseline justify-between text-xs font-bold">
                                     <span class="text-[#3A544E]">{{ $en ? 'Signed-integer rules' : 'Aturan bilangan bulat bertanda' }}</span>
-                                    <span class="text-[#0B352D] tabular-nums">0,89 ({{ $en ? 'passed' : 'tuntas' }})</span>
+                                    <span class="text-[#0B352D] tabular-nums">{{ $en ? '0.89 (passed)' : '0,89 (tuntas)' }}</span>
                                 </div>
                                 <div class="relative h-2.5 w-full bg-[#DCE4E1] rounded-full overflow-visible">
                                     <div class="h-full rounded-full bg-[#0B352D] relative overflow-hidden" style="width: 89%"></div>
@@ -418,7 +418,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                             </li>
                             <li class="flex items-start gap-2.5">
                                 <x-icon name="check" :size="18" class="mt-0.5 text-[#0E4D42]" />
-                                <span>{{ $en ? 'Your teacher is alerted after three missed gates' : 'Guru diberi tanda setelah tiga kali gagal di gerbang' }}</span>
+                                <span>{{ $en ? 'Your teacher sees a flag after three missed gates' : 'Guru diberi tanda setelah tiga kali gagal di gerbang' }}</span>
                             </li>
                     </ul>
                     <button

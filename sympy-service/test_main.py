@@ -44,8 +44,13 @@ class GuardTest(unittest.TestCase):
 
 
 class VerifyTest(unittest.TestCase):
-    def request(self, student_input, form="factored_form"):
-        return main.VerifyRequest(student_input=student_input, expected_expr=EXPECTED, required_form=form)
+    def request(self, student_input, form="factored_form", expected=EXPECTED, lang="id"):
+        return main.VerifyRequest(
+            student_input=student_input,
+            expected_expr=expected,
+            required_form=form,
+            lang=lang,
+        )
 
     def test_wrong_secret_is_rejected(self):
         with self.assertRaises(main.HTTPException):
@@ -57,6 +62,22 @@ class VerifyTest(unittest.TestCase):
 
     def test_correct_answer_passes_end_to_end(self):
         self.assertTrue(main.verify(self.request("(x - 2)(x - 3)"), x_api_key="test-secret")["is_correct"])
+
+    def test_english_diagnostics_across_forms(self):
+        cases = [
+            ("2, 3", "integers_pair", "-2, -3", "wrong", "Not quite: 2 × 3 = 6"),
+            ("x^2 - 5x + 6", "factored_form", EXPECTED, "equivalent_not_factored", "not yet written as a product of two factors"),
+            ("2, 5", "roots_set", "2, 3", "wrong", "Roots are not quite right"),
+            ("2", "roots_set", "2, 3", "ignored_non_answer", "Enter both root values"),
+            ("25", "single_value", "20", "wrong", "Not quite right: double-check"),
+            ("4, 1", "quotient_remainder", "3, 2", "wrong", "integer quotient is not quite right"),
+            ("please explain", "single_value", "20", "ignored_non_answer", "Ignored: not a mathematical answer."),
+        ]
+        for student_input, form, expected, expected_status, snippet in cases:
+            with self.subTest(form=form, student_input=student_input):
+                res = main.verify(self.request(student_input, form, expected, lang="en"), x_api_key="test-secret")
+                self.assertEqual(res["status"], expected_status)
+                self.assertIn(snippet, res["diagnostic_note"])
 
 
 if __name__ == "__main__":

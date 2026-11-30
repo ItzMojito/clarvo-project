@@ -761,3 +761,9 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
         background-color: CanvasText !important;
     }
 }
+
+/* Bilingual layout spans controlled by <html data-clarvo-lang="id|en"> */
+html[data-clarvo-lang="en"] [data-locale="id"],
+html:not([data-clarvo-lang="en"]) [data-locale="en"] {
+    display: none !important;
+}

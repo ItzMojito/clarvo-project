@@ -34,6 +34,11 @@ class VerifyRequest(BaseModel):
     student_input: str
     expected_expr: str
     required_form: str  # "integers_pair" | "factored_form" | "roots_set"
+    lang: str = "id"
+
+
+def _t(lang: str, id_text: str, en_text: str) -> str:
+    return en_text if lang == "en" else id_text
 
 
 def clean_math_text(text: str) -> str:
@@ -48,7 +53,7 @@ def is_non_math_sentence(text: str) -> bool:
     return not text or bool(re.search(r"[a-zA-Z]{2,}", cleaned))
 
 
-def check_pair(raw_in: str, raw_exp: str) -> dict:
+def check_pair(raw_in: str, raw_exp: str, lang: str = "id") -> dict:
     nums_in = [int(n) for n in re.findall(r"-?\d+", raw_in)]
     nums_exp = [int(n) for n in re.findall(r"-?\d+", raw_exp)]
 
@@ -56,14 +61,18 @@ def check_pair(raw_in: str, raw_exp: str) -> dict:
         return {
             "status": "ignored_non_answer",
             "is_correct": False,
-            "diagnostic_note": "Masukan harus berupa tepat dua bilangan bulat.",
+            "diagnostic_note": _t(
+                lang,
+                "Masukan harus berupa tepat dua bilangan bulat.",
+                "Input must contain exactly two integers.",
+            ),
         }
 
     if sorted(nums_in) == sorted(nums_exp):
         return {
             "status": "correct",
             "is_correct": True,
-            "diagnostic_note": "Tepat.",
+            "diagnostic_note": _t(lang, "Tepat.", "Correct."),
         }
 
     a, b = nums_in[0], nums_in[1]
@@ -72,9 +81,16 @@ def check_pair(raw_in: str, raw_exp: str) -> dict:
     return {
         "status": "wrong",
         "is_correct": False,
-        "diagnostic_note": (
-            f"Belum tepat: {a} × {b} = {a * b} dan {a} + {b} = {a + b}. "
-            f"Kamu butuh hasil kali {prod_exp} dan hasil jumlah {sum_exp}."
+        "diagnostic_note": _t(
+            lang,
+            (
+                f"Belum tepat: {a} × {b} = {a * b} dan {a} + {b} = {a + b}. "
+                f"Kamu butuh hasil kali {prod_exp} dan hasil jumlah {sum_exp}."
+            ),
+            (
+                f"Not quite: {a} × {b} = {a * b} and {a} + {b} = {a + b}. "
+                f"You need a product of {prod_exp} and a sum of {sum_exp}."
+            ),
         ),
     }
 
@@ -100,12 +116,16 @@ def is_factored(expr: sp.Expr, x: sp.Symbol) -> bool:
     return bool(factors) and all(sp.degree(f, x) == 1 for f in factors)
 
 
-def check_factored(raw_in: str, raw_exp: str) -> dict:
+def check_factored(raw_in: str, raw_exp: str, lang: str = "id") -> dict:
     if not is_safe_expression(raw_in):
         return {
             "status": "ignored_non_answer",
             "is_correct": False,
-            "diagnostic_note": "Tulis bentuk faktor dengan angka kecil dan pangkat 2 saja, misalnya (x - a)(x - b).",
+            "diagnostic_note": _t(
+                lang,
+                "Tulis bentuk faktor dengan angka kecil dan pangkat 2 saja, misalnya (x - a)(x - b).",
+                "Write the factored form using small numbers and power 2 only, such as (x - a)(x - b).",
+            ),
         }
 
     x = sp.Symbol("x")
@@ -117,24 +137,36 @@ def check_factored(raw_in: str, raw_exp: str) -> dict:
         return {
             "status": "wrong",
             "is_correct": False,
-            "diagnostic_note": "Ekspresi belum ekuivalen dengan bentuk kuadrat pada soal.",
+            "diagnostic_note": _t(
+                lang,
+                "Ekspresi belum ekuivalen dengan bentuk kuadrat pada soal.",
+                "Expression is not yet equivalent to the quadratic in the problem.",
+            ),
         }
 
     if not is_factored(expr_in, x):
         return {
             "status": "equivalent_not_factored",
             "is_correct": False,
-            "diagnostic_note": "Ekspresi ekuivalen, tetapi belum ditulis sebagai perkalian dua faktor.",
+            "diagnostic_note": _t(
+                lang,
+                "Ekspresi ekuivalen, tetapi belum ditulis sebagai perkalian dua faktor.",
+                "Expression is equivalent, but not yet written as a product of two factors.",
+            ),
         }
 
     return {
         "status": "equivalent_and_factored",
         "is_correct": True,
-        "diagnostic_note": "Ekspresi ekuivalen dan sudah dalam bentuk faktor.",
+        "diagnostic_note": _t(
+            lang,
+            "Ekspresi ekuivalen dan sudah dalam bentuk faktor.",
+            "Expression is equivalent and already in factored form.",
+        ),
     }
 
 
-def check_roots(raw_in: str, raw_exp: str) -> dict:
+def check_roots(raw_in: str, raw_exp: str, lang: str = "id") -> dict:
     roots_in = sorted([sp.Rational(n) for n in re.findall(r"-?\d+(?:/\d+)?", raw_in)])
     roots_exp = sorted([sp.Rational(n) for n in re.findall(r"-?\d+(?:/\d+)?", raw_exp)])
 
@@ -142,20 +174,32 @@ def check_roots(raw_in: str, raw_exp: str) -> dict:
         return {
             "status": "ignored_non_answer",
             "is_correct": False,
-            "diagnostic_note": "Masukkan kedua nilai akar persamaan.",
+            "diagnostic_note": _t(
+                lang,
+                "Masukkan kedua nilai akar persamaan.",
+                "Enter both root values of the equation.",
+            ),
         }
 
     if roots_in == roots_exp:
         return {
             "status": "correct",
             "is_correct": True,
-            "diagnostic_note": "Kedua akar persamaan sudah tepat.",
+            "diagnostic_note": _t(
+                lang,
+                "Kedua akar persamaan sudah tepat.",
+                "Both roots of the equation are correct.",
+            ),
         }
 
     return {
         "status": "wrong",
         "is_correct": False,
-        "diagnostic_note": "Nilai akar belum tepat. Cek nilai x yang membuat masing-masing kurung bernilai 0.",
+        "diagnostic_note": _t(
+            lang,
+            "Nilai akar belum tepat. Cek nilai x yang membuat masing-masing kurung bernilai 0.",
+            "Roots are not quite right. Check the x values that make each bracket equal 0.",
+        ),
     }
 
 
@@ -175,7 +219,7 @@ def parse_numeric_expr(text: str) -> sp.Expr:
     return parse_expr(cleaned, local_dict={"sqrt": sp.sqrt}, evaluate=True)
 
 
-def check_single_value(raw_in: str, raw_exp: str) -> dict:
+def check_single_value(raw_in: str, raw_exp: str, lang: str = "id") -> dict:
     val_in_str = re.sub(r"^[a-zA-Z]\s*=\s*", "", raw_in.strip())
     if re.fullmatch(r"-?\d+,\d+", val_in_str):
         val_in_str = val_in_str.replace(",", ".")
@@ -185,7 +229,11 @@ def check_single_value(raw_in: str, raw_exp: str) -> dict:
         return {
             "status": "ignored_non_answer",
             "is_correct": False,
-            "diagnostic_note": "Masukkan satu nilai angka (misal 8, -3, 12.5, atau 3/2).",
+            "diagnostic_note": _t(
+                lang,
+                "Masukkan satu nilai angka (misal 8, -3, 12.5, atau 3/2).",
+                "Enter a single numeric value (e.g. 8, -3, 12.5, or 3/2).",
+            ),
         }
 
     try:
@@ -195,29 +243,41 @@ def check_single_value(raw_in: str, raw_exp: str) -> dict:
             return {
                 "status": "ignored_non_answer",
                 "is_correct": False,
-                "diagnostic_note": "Pembagi tidak boleh bernilai nol.",
+                "diagnostic_note": _t(
+                    lang,
+                    "Pembagi tidak boleh bernilai nol.",
+                    "Divisor cannot be zero.",
+                ),
             }
         if sp.simplify(expr_in - expr_exp) == 0:
             return {
                 "status": "correct",
                 "is_correct": True,
-                "diagnostic_note": "Tepat.",
+                "diagnostic_note": _t(lang, "Tepat.", "Correct."),
             }
     except Exception:
         return {
             "status": "ignored_non_answer",
             "is_correct": False,
-            "diagnostic_note": "Masukkan satu nilai angka yang valid.",
+            "diagnostic_note": _t(
+                lang,
+                "Masukkan satu nilai angka yang valid.",
+                "Enter a valid numeric value.",
+            ),
         }
 
     return {
         "status": "wrong",
         "is_correct": False,
-        "diagnostic_note": "Belum tepat: periksa kembali langkah hitungannya.",
+        "diagnostic_note": _t(
+            lang,
+            "Belum tepat: periksa kembali langkah hitungannya.",
+            "Not quite right: double-check your calculation steps.",
+        ),
     }
 
 
-def check_quotient_remainder(raw_in: str, raw_exp: str) -> dict:
+def check_quotient_remainder(raw_in: str, raw_exp: str, lang: str = "id") -> dict:
     nums_in = [int(n) for n in re.findall(r"-?\d+", raw_in)]
     nums_exp = [int(n) for n in re.findall(r"-?\d+", raw_exp)]
 
@@ -225,27 +285,47 @@ def check_quotient_remainder(raw_in: str, raw_exp: str) -> dict:
         return {
             "status": "correct",
             "is_correct": True,
-            "diagnostic_note": "Tepat (pembagian habis tanpa sisa).",
+            "diagnostic_note": _t(
+                lang,
+                "Tepat (pembagian habis tanpa sisa).",
+                "Correct (exact division with zero remainder).",
+            ),
         }
 
     if len(nums_in) != 2:
         return {
             "status": "ignored_non_answer",
             "is_correct": False,
-            "diagnostic_note": "Masukan harus berupa hasil bagi dan sisa (format: hasil_bagi, sisa).",
+            "diagnostic_note": _t(
+                lang,
+                "Masukan harus berupa hasil bagi dan sisa (format: hasil_bagi, sisa).",
+                "Input must include quotient and remainder (format: quotient, remainder).",
+            ),
         }
 
     if nums_in == nums_exp:
         return {
             "status": "correct",
             "is_correct": True,
-            "diagnostic_note": "Hasil bagi dan sisa pembagian sudah tepat.",
+            "diagnostic_note": _t(
+                lang,
+                "Hasil bagi dan sisa pembagian sudah tepat.",
+                "Both the quotient and remainder are correct.",
+            ),
         }
 
     if nums_in[0] != nums_exp[0]:
-        note = "Hasil bagi bulatnya masih belum pas. Cek berapa kali pembagi masuk utuh ke bilangan awal."
+        note = _t(
+            lang,
+            "Hasil bagi bulatnya masih belum pas. Cek berapa kali pembagi masuk utuh ke bilangan awal.",
+            "The integer quotient is not quite right. Check how many full times the divisor fits into the dividend.",
+        )
     else:
-        note = "Hasil bagi bulatnya sudah tepat, tetapi sisanya belum cocok. Hitung selisihnya kembali."
+        note = _t(
+            lang,
+            "Hasil bagi bulatnya sudah tepat, tetapi sisanya belum cocok. Hitung selisihnya kembali.",
+            "The integer quotient is right, but the remainder does not match. Recalculate the difference.",
+        )
 
     return {
         "status": "wrong",
@@ -262,33 +342,46 @@ def verify(req: VerifyRequest, x_api_key: str = Header(default="")):
 
     raw_in = clean_math_text(req.student_input)
     raw_exp = clean_math_text(req.expected_expr)
+    lang = "en" if req.lang == "en" else "id"
 
     if len(raw_in) > MAX_RAW_LENGTH or is_non_math_sentence(raw_in):
         return {
             "status": "ignored_non_answer",
             "is_correct": False,
-            "diagnostic_note": "Diabaikan: bukan jawaban matematika.",
+            "diagnostic_note": _t(
+                lang,
+                "Diabaikan: bukan jawaban matematika.",
+                "Ignored: not a mathematical answer.",
+            ),
         }
 
     try:
         if req.required_form == "integers_pair":
-            return check_pair(raw_in, raw_exp)
+            return check_pair(raw_in, raw_exp, lang)
         if req.required_form == "factored_form":
-            return check_factored(raw_in, raw_exp)
+            return check_factored(raw_in, raw_exp, lang)
         if req.required_form == "roots_set":
-            return check_roots(raw_in, raw_exp)
+            return check_roots(raw_in, raw_exp, lang)
         if req.required_form == "single_value":
-            return check_single_value(raw_in, raw_exp)
+            return check_single_value(raw_in, raw_exp, lang)
         if req.required_form == "quotient_remainder":
-            return check_quotient_remainder(raw_in, raw_exp)
+            return check_quotient_remainder(raw_in, raw_exp, lang)
         return {
             "status": "ignored_non_answer",
             "is_correct": False,
-            "diagnostic_note": "Format verifikasi tidak dikenali.",
+            "diagnostic_note": _t(
+                lang,
+                "Format verifikasi tidak dikenali.",
+                "Unrecognized verification format.",
+            ),
         }
     except Exception:
         return {
             "status": "ignored_non_answer",
             "is_correct": False,
-            "diagnostic_note": "Ekspresi matematika tidak dapat dibaca.",
+            "diagnostic_note": _t(
+                lang,
+                "Ekspresi matematika tidak dapat dibaca.",
+                "Mathematical expression could not be parsed.",
+            ),
         }

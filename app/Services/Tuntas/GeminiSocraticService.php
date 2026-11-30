@@ -11,10 +11,10 @@ class GeminiSocraticService
      * Memperhalus pesan umpan balik deterministik sistem tanpa pernah mengirim soal utama
      * atau kunci jawaban ke LLM, lalu menyaring hasilnya dengan isSafe().
      */
-    public function rewordFeedback(string $systemMessage, array $forbiddenAnswers = []): string
+    public function rewordFeedback(string $systemMessage, array $forbiddenAnswers = [], string $lang = 'id'): string
     {
         $apiKey = (string) config('services.gemini.api_key');
-        $model  = (string) config('services.gemini.model', 'gemini-2.5-flash');
+        $model = (string) config('services.gemini.model', 'gemini-2.5-flash');
 
         if ($apiKey === '') {
             return $systemMessage;
@@ -22,7 +22,18 @@ class GeminiSocraticService
 
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
 
-        $systemInstruction = <<<'PROMPT'
+        if ($lang === 'en') {
+            $systemInstruction = <<<'PROMPT'
+You paraphrase math tutor feedback in warm, clear, concise English (at most 2 sentences).
+STRICT RULES:
+1. Do not add any new number that does not already appear in the system message.
+2. Do not add sign words (positive, negative, minus, plus, negatif, positif) unless already present in the system message.
+3. Never reveal equation roots, factor forms, or the final answer.
+4. Do NOT use LaTeX dollar signs ($x$, $+10$, $-7$, $$...$$) or Markdown (** or `); write plain notation such as x, x², +10, -7.
+PROMPT;
+            $userPrompt = "Paraphrase this tutor message without adding numbers or leaking the answer:\n{$systemMessage}";
+        } else {
+            $systemInstruction = <<<'PROMPT'
 Kamu bertugas memparafrase pesan umpan balik tutor matematika dalam Bahasa Indonesia yang hangat dan singkat (maksimal 2 kalimat).
 ATURAN MUTLAK:
 1. Jangan menambah angka baru apa pun yang tidak ada pada pesan sistem.
@@ -30,10 +41,12 @@ ATURAN MUTLAK:
 3. Jangan menyebutkan akar persamaan, bentuk faktor, atau jawaban akhir.
 4. JANGAN pakai tanda dolar LaTeX ($x$, $+10$, $-7$, $$...$$) atau Markdown (** / `); tulis notasi biasa seperti x, x², +10, -7.
 PROMPT;
+            $userPrompt = "Parafrase pesan tutor ini tanpa menambah angka atau membocorkan jawaban:\n{$systemMessage}";
+        }
 
         try {
             // TLS stays verified unless GEMINI_VERIFY_TLS=false (local workaround for a missing CA bundle; see README).
-            $response = Http::when(!config('services.gemini.verify_tls', true), fn ($http) => $http->withoutVerifying())
+            $response = Http::when(! config('services.gemini.verify_tls', true), fn ($http) => $http->withoutVerifying())
                 ->withHeaders(['x-goog-api-key' => $apiKey])
                 ->timeout(12)
                 ->post($url, [
@@ -41,8 +54,8 @@ PROMPT;
                         'parts' => [['text' => $systemInstruction]],
                     ],
                     'contents' => [[
-                        'role'  => 'user',
-                        'parts' => [['text' => "Parafrase pesan tutor ini tanpa menambah angka atau membocorkan jawaban:\n{$systemMessage}"]],
+                        'role' => 'user',
+                        'parts' => [['text' => $userPrompt]],
                     ]],
                     'generationConfig' => $this->buildGenerationConfig($model, 0.2, 1024),
                 ]);
@@ -54,7 +67,7 @@ PROMPT;
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('Gemini reword fallback triggered: ' . $e->getMessage());
+            Log::warning('Gemini reword fallback triggered: '.$e->getMessage());
         }
 
         return $systemMessage;
@@ -64,7 +77,7 @@ PROMPT;
      * Memparafrase pengantar teori atau scaffolding sesuai tier penguasaan BKT
      * ('baby', 'standard', 'advanced') dengan guard anti-kebocoran isSafe().
      */
-    public function adaptTheoryMessage(string $systemMessage, string $tier = 'standard', array $forbiddenAnswers = []): string
+    public function adaptTheoryMessage(string $systemMessage, string $tier = 'standard', array $forbiddenAnswers = [], string $lang = 'id'): string
     {
         $apiKey = trim((string) config('services.gemini.api_key', ''));
         if ($apiKey === '' || trim($systemMessage) === '') {
@@ -72,34 +85,63 @@ PROMPT;
         }
 
         $hintPrefix = null;
-        if (preg_match('/^(Petunjuk\s+\d+:)/u', $systemMessage, $matches) === 1) {
+        if (preg_match('/^((?:Petunjuk|Hint)\s+\d+:)/u', $systemMessage, $matches) === 1) {
             $hintPrefix = $matches[1];
         }
 
-        if ($hintPrefix !== null) {
-            $tierGuidance = match ($tier) {
-                'baby' => 'Sampaikan petunjuk langkah ini dengan bahasa sehari-hari yang SANGAT sederhana, hangat, dan langsung ke inti cara berpikir untuk pemula. Jangan memaksakan analogi benda aneh untuk membandingkan tanda; tulis 1-2 kalimat utuh sampai selesai.',
-                'advanced' => 'Sampaikan petunjuk ini dengan bahasa matematika analitis yang padat dan tepat dalam 1-2 kalimat utuh sampai selesai.',
-                default => 'Sampaikan petunjuk ini dengan bahasa tutor yang ramah, jelas, dan mudah diikuti siswa SMA dalam 1-2 kalimat utuh sampai selesai.',
-            };
+        if ($lang === 'en') {
+            if ($hintPrefix !== null) {
+                $tierGuidance = match ($tier) {
+                    'baby' => 'Deliver this step hint in VERY simple, warm everyday English that goes straight to the intuition for a beginner. Do not invent quirky analogies to compare signs; write 1-2 complete sentences.',
+                    'advanced' => 'Deliver this hint in crisp, analytical mathematical English in 1-2 complete sentences.',
+                    default => 'Deliver this hint in friendly, clear high-school tutor English in 1-2 complete sentences.',
+                };
+            } else {
+                $tierGuidance = match ($tier) {
+                    'baby' => 'The student is still struggling (low or dropping BKT mastery). Explain in VERY simple everyday language for a beginner: short warm sentences without heavy jargon, using a concrete analogy only when natural (such as owing/earning), at most 3 complete sentences.',
+                    'advanced' => 'The student shows high BKT mastery. Use concise analytical math language (Vieta relations, middle-term decomposition, Zero-Product Property) in at most 3 complete sentences.',
+                    default => 'The student is at an introductory level. Explain in clear, friendly high-school algebra English, at most 3 complete sentences.',
+                };
+            }
+
+            $prefixRule = $hintPrefix !== null
+                ? " MUST start your response with '{$hintPrefix}' followed by a space, go straight to the hint with no long greeting, and finish every sentence."
+                : ' Complete the whole explanation in full sentences.';
+
+            $systemInstruction = implode(' ', [
+                'You are Clarvo, an English-speaking Socratic math tutor.',
+                $tierGuidance,
+                'HARD RULES: Never reveal the final answer, factors like (x - 2), roots like x = 2, or add any new number outside numbers already in the reference text. Keep the core point and closing prompt.',
+                'Do NOT use LaTeX dollar signs ($x$, $+10$, $-7$, $$...$$) or Markdown (** or `); write plain notation such as x, x², +10, -7.',
+            ]).$prefixRule;
+            $userText = "Tutor reference text:\n{$systemMessage}\n\nParaphrase completely to match the mastery tier without cutting off sentences, adding numbers, or revealing the answer.";
         } else {
-            $tierGuidance = match ($tier) {
-                'baby' => 'Siswa masih kesulitan (penguasaan BKT rendah/turun). Jelaskan dengan bahasa SANGAT sederhana seperti membimbing pemula dari nol ("bahasa sederhana"): kalimat pendek, hangat, tanpa istilah teknis berat, pakai analogi konkret hanya jika cocok (misalnya untung-rugi atau maju-mundur), maksimal 3 kalimat utuh.',
-                'advanced' => 'Siswa menunjukkan penguasaan BKT tinggi. Gunakan bahasa matematika analitis yang padat (relasi Vieta, dekomposisi suku tengah, Sifat Hasil Kali Nol), ringkas dalam maksimal 3 kalimat utuh.',
-                default => 'Siswa berada pada tingkat pemahaman awal. Jelaskan secara terstruktur dan ramah dengan istilah aljabar SMA yang jelas, maksimal 3 kalimat utuh.',
-            };
+            if ($hintPrefix !== null) {
+                $tierGuidance = match ($tier) {
+                    'baby' => 'Sampaikan petunjuk langkah ini dengan bahasa sehari-hari yang SANGAT sederhana, hangat, dan langsung ke inti cara berpikir untuk pemula. Jangan memaksakan analogi benda aneh untuk membandingkan tanda; tulis 1-2 kalimat utuh sampai selesai.',
+                    'advanced' => 'Sampaikan petunjuk ini dengan bahasa matematika analitis yang padat dan tepat dalam 1-2 kalimat utuh sampai selesai.',
+                    default => 'Sampaikan petunjuk ini dengan bahasa tutor yang ramah, jelas, dan mudah diikuti siswa SMA dalam 1-2 kalimat utuh sampai selesai.',
+                };
+            } else {
+                $tierGuidance = match ($tier) {
+                    'baby' => 'Siswa masih kesulitan (penguasaan BKT rendah/turun). Jelaskan dengan bahasa SANGAT sederhana seperti membimbing pemula dari nol ("bahasa sederhana"): kalimat pendek, hangat, tanpa istilah teknis berat, pakai analogi konkret hanya jika cocok (misalnya untung-rugi atau maju-mundur), maksimal 3 kalimat utuh.',
+                    'advanced' => 'Siswa menunjukkan penguasaan BKT tinggi. Gunakan bahasa matematika analitis yang padat (relasi Vieta, dekomposisi suku tengah, Sifat Hasil Kali Nol), ringkas dalam maksimal 3 kalimat utuh.',
+                    default => 'Siswa berada pada tingkat pemahaman awal. Jelaskan secara terstruktur dan ramah dengan istilah aljabar SMA yang jelas, maksimal 3 kalimat utuh.',
+                };
+            }
+
+            $prefixRule = $hintPrefix !== null
+                ? " WAJIB awali jawaban persis dengan '{$hintPrefix}' diikuti spasi, langsung ke inti petunjuk tanpa sapaan pembuka panjang, dan selesaikan seluruh kalimat hingga titik terakhir."
+                : ' Selesaikan seluruh penjelasan dengan kalimat yang tuntas.';
+
+            $systemInstruction = implode(' ', [
+                'Kamu adalah tutor matematika Sokratik Clarvo berbahasa Indonesia.',
+                $tierGuidance,
+                'ATURAN KERAS: Jangan pernah memberikan jawaban akhir, faktor seperti (x - 2), akar seperti x = 2, atau menambahkan angka baru apa pun di luar angka yang sudah ada di teks acuan. Pertahankan pesan inti dan pertanyaan tantangan terakhir.',
+                'JANGAN gunakan tanda dolar LaTeX seperti $x$, $+10$, $-7$, $$...$$ maupun Markdown (** atau `); tulis notasi biasa seperti x, x², +10, -7.',
+            ]).$prefixRule;
+            $userText = "Teks acuan tutor:\n{$systemMessage}\n\nParafrasekan secara utuh sesuai tingkat penguasaan tanpa memotong kalimat, tanpa menambah angka baru, dan tanpa membocorkan jawaban.";
         }
-
-        $prefixRule = $hintPrefix !== null
-            ? " WAJIB awali jawaban persis dengan '{$hintPrefix}' diikuti spasi, langsung ke inti petunjuk tanpa sapaan pembuka panjang, dan selesaikan seluruh kalimat hingga titik terakhir."
-            : ' Selesaikan seluruh penjelasan dengan kalimat yang tuntas.';
-
-        $systemInstruction = implode(' ', [
-            'Kamu adalah tutor matematika Sokratik Clarvo berbahasa Indonesia.',
-            $tierGuidance,
-            'ATURAN KERAS: Jangan pernah memberikan jawaban akhir, faktor seperti (x - 2), akar seperti x = 2, atau menambahkan angka baru apa pun di luar angka yang sudah ada di teks acuan. Pertahankan pesan inti dan pertanyaan tantangan terakhir.',
-            'JANGAN gunakan tanda dolar LaTeX seperti $x$, $+10$, $-7$, $$...$$ maupun Markdown (** atau `); tulis notasi biasa seperti x, x², +10, -7.',
-        ]) . $prefixRule;
 
         $model = (string) config('services.gemini.model', 'gemini-2.5-flash');
         $verifyTls = (bool) config('services.gemini.verify_tls', true);
@@ -110,7 +152,7 @@ PROMPT;
                 'Content-Type' => 'application/json',
             ]);
 
-            if (!$verifyTls) {
+            if (! $verifyTls) {
                 $client = $client->withoutVerifying();
             }
 
@@ -123,14 +165,14 @@ PROMPT;
                     'contents' => [[
                         'role' => 'user',
                         'parts' => [[
-                            'text' => "Teks acuan tutor:\n{$systemMessage}\n\nParafrasekan secara utuh sesuai tingkat penguasaan tanpa memotong kalimat, tanpa menambah angka baru, dan tanpa membocorkan jawaban.",
+                            'text' => $userText,
                         ]],
                     ]],
                     'generationConfig' => $this->buildGenerationConfig($model, 0.2, 1024),
                 ]
             );
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 return $systemMessage;
             }
 
@@ -139,7 +181,7 @@ PROMPT;
                 return $systemMessage;
             }
 
-            if ($hintPrefix !== null && !str_starts_with($candidate, $hintPrefix)) {
+            if ($hintPrefix !== null && ! str_starts_with($candidate, $hintPrefix)) {
                 return $systemMessage;
             }
 
@@ -158,7 +200,7 @@ PROMPT;
     private function buildGenerationConfig(string $model, float $temperature, int $maxOutputTokens = 1024): array
     {
         $config = [
-            'temperature'     => $temperature,
+            'temperature' => $temperature,
             'maxOutputTokens' => $maxOutputTokens,
         ];
 
@@ -178,7 +220,7 @@ PROMPT;
     private function extractCompleteCandidate(array $json): ?string
     {
         $candidateData = data_get($json, 'candidates.0');
-        if (!is_array($candidateData)) {
+        if (! is_array($candidateData)) {
             return null;
         }
 
@@ -188,35 +230,40 @@ PROMPT;
         }
 
         $parts = data_get($candidateData, 'content.parts', []);
-        if (!is_array($parts)) {
+        if (! is_array($parts)) {
             return null;
         }
 
         $text = '';
         foreach ($parts as $part) {
-            if (!empty($part['thought'])) {
+            if (! empty($part['thought'])) {
                 continue;
             }
-            if (!empty($part['text'])) {
+            if (! empty($part['text'])) {
                 $text .= $part['text'];
             }
         }
 
         $text = trim(AdaptiveTheoryService::stripLatexMarkers($text));
+
         return $text !== '' ? $text : null;
     }
 
     /**
      * Backward-compatibility wrapper untuk komponen yang memanggil generateReply.
      */
-    public function generateReply(array $context): string
+    public function generateReply(array $context, string $lang = 'id'): string
     {
-        $systemMessage = $context['diagnostic_note'] ?? 'Coba periksa kembali langkah pengerjaanmu.';
+        $defaultNote = $lang === 'en'
+            ? 'Please review your steps and try again.'
+            : 'Coba periksa kembali langkah pengerjaanmu.';
+        $systemMessage = $context['diagnostic_note'] ?? $defaultNote;
         $forbidden = [];
-        if (!empty($context['problem'])) {
+        if (! empty($context['problem'])) {
             $forbidden[] = $context['problem'];
         }
-        return $this->rewordFeedback($systemMessage, $forbidden);
+
+        return $this->rewordFeedback($systemMessage, $forbidden, $lang);
     }
 
     /**
@@ -230,20 +277,20 @@ PROMPT;
     public function isSafe(string $candidate, string $allowedSystemMessage, array $forbiddenAnswers = []): bool
     {
         $candLower = mb_strtolower($candidate);
-        $sysLower  = mb_strtolower($allowedSystemMessage);
+        $sysLower = mb_strtolower($allowedSystemMessage);
 
         // 1. Cek pola bentuk faktor (x ± k) atau akar x = k yang tidak muncul di pesan sistem
-        if (preg_match('/\(\s*x\s*[+\-−]\s*\d+\s*\)/i', $candLower) && !preg_match('/\(\s*x\s*[+\-−]\s*\d+\s*\)/i', $sysLower)) {
+        if (preg_match('/\(\s*x\s*[+\-−]\s*\d+\s*\)/i', $candLower) && ! preg_match('/\(\s*x\s*[+\-−]\s*\d+\s*\)/i', $sysLower)) {
             return false;
         }
-        if (preg_match('/\bx\s*=\s*-?\d+/i', $candLower) && !preg_match('/\bx\s*=\s*-?\d+/i', $sysLower)) {
+        if (preg_match('/\bx\s*=\s*-?\d+/i', $candLower) && ! preg_match('/\bx\s*=\s*-?\d+/i', $sysLower)) {
             return false;
         }
 
         // 2. Cek string jawaban terlarang eksplisit (akar/faktor)
         foreach ($forbiddenAnswers as $forbidden) {
             $clean = trim(mb_strtolower((string) $forbidden));
-            if ($clean !== '' && str_contains($candLower, $clean) && !str_contains($sysLower, $clean)) {
+            if ($clean !== '' && str_contains($candLower, $clean) && ! str_contains($sysLower, $clean)) {
                 return false;
             }
         }
@@ -259,7 +306,7 @@ PROMPT;
         }
 
         foreach ($candNums[0] as $n) {
-            if (!isset($allowedNums[$n])) {
+            if (! isset($allowedNums[$n])) {
                 return false;
             }
         }
@@ -267,9 +314,9 @@ PROMPT;
         // 4. Cek kata tanda baru (sign words)
         $signWords = ['negatif', 'positif', 'minus', 'plus', 'negative', 'positive'];
         foreach ($signWords as $word) {
-            $inCand = (bool) preg_match('/\b' . $word . '\b/u', $candLower);
-            $inSys  = (bool) preg_match('/\b' . $word . '\b/u', $sysLower);
-            if ($inCand && !$inSys) {
+            $inCand = (bool) preg_match('/\b'.$word.'\b/u', $candLower);
+            $inSys = (bool) preg_match('/\b'.$word.'\b/u', $sysLower);
+            if ($inCand && ! $inSys) {
                 return false;
             }
         }

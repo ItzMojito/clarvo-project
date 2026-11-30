@@ -212,6 +212,16 @@ window.addEventListener('open-auth-dialog', () => {
     }
 });
 
+window.addEventListener('clarvo-locale', (event) => {
+    const detail = event.detail || {};
+    const nextLang = detail.lang === 'en' ? 'en' : 'id';
+    document.documentElement.lang = nextLang;
+    document.documentElement.dataset.clarvoLang = nextLang;
+    if (typeof detail.title === 'string' && detail.title.length > 0) {
+        document.title = detail.title;
+    }
+});
+
 // Auto-open math keyboard saat mengetuk/memfokuskan box soal maupun box jawaban/chat AI
 document.addEventListener('focusin', (event) => {
     const input = event.target.closest?.('[data-math-input]');

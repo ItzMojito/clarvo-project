@@ -12,6 +12,13 @@ class TuntasAuthService
 
     public const WELCOME_SESSION_KEY = 'clarvo_just_logged_in';
 
+    public const LOCALE_SESSION_KEY = 'clarvo_locale';
+
+    public static function locale(): string
+    {
+        return session(self::LOCALE_SESSION_KEY, 'id') === 'en' ? 'en' : 'id';
+    }
+
     public function current(): ?array
     {
         $auth = session(self::SESSION_KEY);
@@ -27,7 +34,7 @@ class TuntasAuthService
         }
 
         // Pengunjung langsung ke /workspace otomatis masuk Mode Individual Tamu (100% pribadi)
-        return $this->enterGuestIndividual();
+        return $this->enterGuestIndividual(self::locale() === 'en' ? 'Guest' : 'Tamu');
     }
 
     public function logout(): void
@@ -43,22 +50,23 @@ class TuntasAuthService
         ]);
     }
 
-    public function registerStudent(string $classCode, string $learnerCode, ?string $pin = null): array
+    public function registerStudent(string $classCode, string $learnerCode, ?string $pin = null, string $lang = 'id'): array
     {
+        $en = $lang === 'en';
         $code = $this->normalizeCode($learnerCode);
         $class = $this->normalizeClassName($classCode);
 
         if ($code === '' || strlen($code) > 20 || ! preg_match('/^[A-Z0-9_-]+$/', $code)) {
-            return ['ok' => false, 'error' => 'Kode Pelajar wajib berupa huruf/angka (misal S06), maksimal 20 karakter.'];
+            return ['ok' => false, 'error' => $en ? 'Student code must use letters/numbers (e.g. S06), max 20 characters.' : 'Kode Pelajar wajib berupa huruf/angka (misal S06), maksimal 20 karakter.'];
         }
 
         if ($class === '') {
-            return ['ok' => false, 'error' => 'Kode Kelas wajib diisi (misal 10A atau X-2).'];
+            return ['ok' => false, 'error' => $en ? 'Class code is required (e.g. 10A or X-2).' : 'Kode Kelas wajib diisi (misal 10A atau X-2).'];
         }
 
         $exists = DB::table('learners')->where('code', $code)->first();
         if ($exists) {
-            return ['ok' => false, 'error' => "Kode Pelajar {$code} sudah terdaftar. Silakan masuk atau gunakan kode lain."];
+            return ['ok' => false, 'error' => $en ? "Student code {$code} is already registered. Please sign in or pick another code." : "Kode Pelajar {$code} sudah terdaftar. Silakan masuk atau gunakan kode lain."];
         }
 
         $pinTrim = trim((string) $pin);
@@ -84,13 +92,14 @@ class TuntasAuthService
         return ['ok' => true, 'auth' => $auth];
     }
 
-    public function loginStudent(string $classCode, string $learnerCode, ?string $pin = null): array
+    public function loginStudent(string $classCode, string $learnerCode, ?string $pin = null, string $lang = 'id'): array
     {
+        $en = $lang === 'en';
         $code = $this->normalizeCode($learnerCode);
         $classInput = mb_strtolower(trim($classCode));
 
         if ($code === '' || $classInput === '') {
-            return ['ok' => false, 'error' => 'Masukkan Kode Kelas dan Kode Pelajar anonimmu.'];
+            return ['ok' => false, 'error' => $en ? 'Enter your Class Code and anonymous Student Code.' : 'Masukkan Kode Kelas dan Kode Pelajar anonimmu.'];
         }
 
         $learner = DB::table('learners')
@@ -99,11 +108,11 @@ class TuntasAuthService
             ->first();
 
         if (! $learner || ! self::classesMatch($learner->class_name, $classInput)) {
-            return ['ok' => false, 'error' => 'Kombinasi Kode Kelas dan Kode Pelajar tidak ditemukan.'];
+            return ['ok' => false, 'error' => $en ? 'Class Code and Student Code combination was not found.' : 'Kombinasi Kode Kelas dan Kode Pelajar tidak ditemukan.'];
         }
 
         if ($learner->pin_hash && ! Hash::check(trim((string) $pin), $learner->pin_hash)) {
-            return ['ok' => false, 'error' => 'PIN akses tidak sesuai untuk kode pelajar ini.'];
+            return ['ok' => false, 'error' => $en ? 'Invalid access PIN for this student code.' : 'PIN akses tidak sesuai untuk kode pelajar ini.'];
         }
 
         $auth = [
@@ -119,22 +128,23 @@ class TuntasAuthService
         return ['ok' => true, 'auth' => $auth];
     }
 
-    public function registerTeacher(string $name, string $email, string $classCode, string $password): array
+    public function registerTeacher(string $name, string $email, string $classCode, string $password, string $lang = 'id'): array
     {
+        $en = $lang === 'en';
         $cleanName = trim($name);
         $cleanEmail = mb_strtolower(trim($email));
         $class = $this->normalizeClassName($classCode);
 
         if ($cleanName === '' || ! filter_var($cleanEmail, FILTER_VALIDATE_EMAIL) || $class === '') {
-            return ['ok' => false, 'error' => 'Lengkapi nama, email valid, dan kode kelas yang diajar.'];
+            return ['ok' => false, 'error' => $en ? 'Complete your name, valid email, and the class code you teach.' : 'Lengkapi nama, email valid, dan kode kelas yang diajar.'];
         }
 
         if (strlen($password) < 6) {
-            return ['ok' => false, 'error' => 'Kata sandi minimal 6 karakter.'];
+            return ['ok' => false, 'error' => $en ? 'Password must be at least 6 characters.' : 'Kata sandi minimal 6 karakter.'];
         }
 
         if (DB::table('users')->where('email', $cleanEmail)->exists()) {
-            return ['ok' => false, 'error' => 'Email tersebut sudah terdaftar. Silakan masuk ke akunmu.'];
+            return ['ok' => false, 'error' => $en ? 'That email is already registered. Please sign in.' : 'Email tersebut sudah terdaftar. Silakan masuk ke akunmu.'];
         }
 
         $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $class, $password) {
@@ -174,8 +184,9 @@ class TuntasAuthService
         return ['ok' => true, 'auth' => $auth];
     }
 
-    public function loginTeacher(string $email, string $password): array
+    public function loginTeacher(string $email, string $password, string $lang = 'id'): array
     {
+        $en = $lang === 'en';
         $cleanEmail = mb_strtolower(trim($email));
         $user = DB::table('users')
             ->where('email', $cleanEmail)
@@ -183,7 +194,7 @@ class TuntasAuthService
             ->first();
 
         if (! $user || ! Hash::check($password, $user->password)) {
-            return ['ok' => false, 'error' => 'Email atau kata sandi Guru tidak valid.'];
+            return ['ok' => false, 'error' => $en ? 'Invalid Teacher email or password.' : 'Email atau kata sandi Guru tidak valid.'];
         }
 
         $simLearnerId = $user->learner_id ?: $this->ensurePrivateLearnerForUser($user->id, 'SIM', $user->class_name ?? 'Class X-2');
@@ -203,21 +214,22 @@ class TuntasAuthService
         return ['ok' => true, 'auth' => $auth];
     }
 
-    public function registerIndividual(string $name, string $email, string $password): array
+    public function registerIndividual(string $name, string $email, string $password, string $lang = 'id'): array
     {
+        $en = $lang === 'en';
         $cleanName = trim($name);
         $cleanEmail = mb_strtolower(trim($email));
 
         if ($cleanName === '' || ! filter_var($cleanEmail, FILTER_VALIDATE_EMAIL)) {
-            return ['ok' => false, 'error' => 'Masukkan nama panggilan dan email yang valid.'];
+            return ['ok' => false, 'error' => $en ? 'Enter a display name and valid email address.' : 'Masukkan nama panggilan dan email yang valid.'];
         }
 
         if (strlen($password) < 6) {
-            return ['ok' => false, 'error' => 'Kata sandi minimal 6 karakter.'];
+            return ['ok' => false, 'error' => $en ? 'Password must be at least 6 characters.' : 'Kata sandi minimal 6 karakter.'];
         }
 
         if (DB::table('users')->where('email', $cleanEmail)->exists()) {
-            return ['ok' => false, 'error' => 'Email sudah terdaftar. Silakan masuk melalui tab Masuk.'];
+            return ['ok' => false, 'error' => $en ? 'Email is already registered. Please sign in via the Sign in tab.' : 'Email sudah terdaftar. Silakan masuk melalui tab Masuk.'];
         }
 
         $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $password) {
@@ -257,8 +269,9 @@ class TuntasAuthService
         return ['ok' => true, 'auth' => $auth];
     }
 
-    public function loginIndividual(string $email, string $password): array
+    public function loginIndividual(string $email, string $password, string $lang = 'id'): array
     {
+        $en = $lang === 'en';
         $cleanEmail = mb_strtolower(trim($email));
         $user = DB::table('users')
             ->where('email', $cleanEmail)
@@ -266,7 +279,7 @@ class TuntasAuthService
             ->first();
 
         if (! $user || ! Hash::check($password, $user->password)) {
-            return ['ok' => false, 'error' => 'Email atau kata sandi akun Individual tidak sesuai.'];
+            return ['ok' => false, 'error' => $en ? 'Invalid Individual account email or password.' : 'Email atau kata sandi akun Individual tidak sesuai.'];
         }
 
         $learnerId = $user->learner_id ?: $this->ensurePrivateLearnerForUser($user->id, 'IND', 'Mandiri');

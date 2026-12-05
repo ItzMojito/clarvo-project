@@ -437,7 +437,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                             </li>
                             <li class="flex items-start gap-2.5">
                                 <x-icon name="check" :size="18" class="mt-0.5 text-[#0E4D42]" />
-                                <span>{{ $en ? 'Your teacher is alerted after three missed gates' : 'Guru diberi tanda setelah tiga kali gagal di gerbang' }}</span>
+                                <span>{{ $en ? 'Your teacher sees a flag after three missed gates' : 'Guru diberi tanda setelah tiga kali gagal di gerbang' }}</span>
                             </li>
                     </ul>
                     <button

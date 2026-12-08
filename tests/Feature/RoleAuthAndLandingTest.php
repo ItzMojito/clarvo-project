@@ -111,11 +111,12 @@ class RoleAuthAndLandingTest extends TestCase
         $this->assertSame('individual', $auth['role']);
         $this->assertTrue($auth['is_private']);
 
-        // Pastikan navigasi atas tanpa Dasbor Guru dan tampil pil Mandiri · Bintang
+        // Pastikan navigasi atas tanpa Dasbor Guru dan hanya tampil nama akun (tanpa label 100% Pribadi / Mandiri)
         $this->get(route('tuntas.workspace'))
             ->assertStatus(200)
-            ->assertSee('100% Pribadi')
-            ->assertSee('Mandiri · Bintang')
+            ->assertSee('Bintang')
+            ->assertDontSee('100% Pribadi')
+            ->assertDontSee('Mandiri · Bintang')
             ->assertDontSee(route('tuntas.teacher'), false)
             ->assertDontSee('Dasbor Guru')
             ->assertDontSee('Kode Pelajar');
@@ -149,7 +150,9 @@ class RoleAuthAndLandingTest extends TestCase
 
         $this->get(route('tuntas.workspace'))
             ->assertStatus(200)
-            ->assertSee('Mandiri · Tamu')
+            ->assertSee('Tamu')
+            ->assertDontSee('100% Pribadi')
+            ->assertDontSee('Mandiri · Tamu')
             ->assertDontSee(route('tuntas.teacher'), false)
             ->assertDontSee('Dasbor Guru');
 

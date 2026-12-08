@@ -171,18 +171,11 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 @endphp
 
 <div class="min-h-dvh flex flex-col bg-[#F3F6F5] text-[#132A25]">
-    {{-- HERO + TOP NAVBAR BATIK KAWUNG --}}
-    <header class="kawung-banner">
-        <div class="kawung-pattern-wrap" aria-hidden="true">
-            <div class="kawung-pattern-layer"></div>
-            <div class="kawung-glow-layer"></div>
-        </div>
-
-        {{-- Bilah atas berwarna solid agar navigasi terpisah jelas dari hero --}}
-        <div class="landing-topbar relative z-20">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    {{-- FIXED TOP NAVBAR: tetap di atas layar saat halaman digulir --}}
+    <div class="landing-topbar landing-topbar--fixed">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="py-3 flex items-center justify-between gap-4">
-                <a href="{{ route('tuntas.landing') }}" class="flex items-center gap-3 group min-h-[44px]">
+                <a href="{{ route('tuntas.landing') }}" data-landing-top class="flex items-center gap-3 group min-h-[44px]">
                     <x-logo-mark :size="36" class="text-[#F3F7F5]" />
                     <span class="font-bold tracking-wider text-lg sm:text-xl text-white">Clarvo</span>
                     <span class="text-xs sm:text-sm font-medium text-[#EBB134] hidden sm:inline">
@@ -226,7 +219,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     <button
                         type="button"
                         wire:click="openAuth('login', 'student')"
-                        class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/25 bg-white/5 hover:bg-white/15 text-xs sm:text-sm font-semibold text-white transition min-h-11 cursor-pointer"
+                        class="clarvo-glass-btn hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white min-h-11 cursor-pointer"
                     >
                         <span>{{ $en ? 'Sign in' : 'Masuk' }}</span>
                     </button>
@@ -290,12 +283,19 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     </ul>
                 </nav>
             </div>
-            </div>
+        </div>
+    </div>
+
+    {{-- FULL-SCREEN HERO BATIK KAWUNG --}}
+    <header class="kawung-banner landing-hero" data-landing-hero>
+        <div class="kawung-pattern-wrap" aria-hidden="true">
+            <div class="kawung-pattern-layer" data-parallax-batik></div>
+            <div class="kawung-glow-layer" data-parallax-glow></div>
         </div>
 
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="landing-hero-content max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex-1 flex items-center" data-parallax-content>
             {{-- Hero Split Layout --}}
-            <div class="pt-10 pb-12 sm:pt-14 sm:pb-14 lg:pt-16 lg:pb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div class="w-full py-10 sm:py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                 {{-- Left Headline & CTA --}}
                 <div class="lg:col-span-7 space-y-6 animate-flow-in">
                     <h1 class="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold text-white leading-[1.08] tracking-tight text-balance">
@@ -329,7 +329,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         <button
                             type="button"
                             wire:click="openAuth('login', 'student')"
-                            class="px-6 py-3 rounded-xl border-[1.5px] border-white/45 hover:bg-white/10 text-white text-base font-semibold transition-colors cursor-pointer inline-flex items-center min-h-12"
+                            class="clarvo-glass-btn px-6 py-3 rounded-xl text-white text-base font-semibold cursor-pointer inline-flex items-center min-h-12"
                         >
                             <span>{{ $en ? 'Sign in' : 'Masuk ke akun' }}</span>
                         </button>
@@ -402,11 +402,25 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                 </div>
             </div>
         </div>
+
+        <div class="relative z-10 pb-5 sm:pb-6 flex justify-center">
+            <a
+                href="#opsi-akun"
+                data-hero-scroll-btn
+                aria-label="{{ $en ? 'Scroll down to account options' : 'Gulir ke pilihan akun' }}"
+                class="clarvo-glass-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium text-[#D2E3DB] hover:text-white min-h-10"
+            >
+                <span>{{ $en ? 'Explore Clarvo' : 'Lihat selengkapnya' }}</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 9l6 6 6-6" />
+                </svg>
+            </a>
+        </div>
     </header>
 
     <main id="main-content" tabindex="-1" class="flex-1">
         {{-- SECTION 2: TIGA OPSI PENDAFTARAN --}}
-        <section id="opsi-akun" class="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="options-heading">
+        <section id="opsi-akun" tabindex="-1" class="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="options-heading">
             <div class="max-w-2xl space-y-3">
                 <h2 id="options-heading" class="text-3xl sm:text-4xl font-bold text-[#0B352D] tracking-tight text-balance">
                     {{ $en ? 'Choose how you use Clarvo' : 'Pilih cara kamu memakai Clarvo' }}
@@ -512,7 +526,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
         </section>
 
         {{-- SECTION 3: ARSITEKTUR PEDAGOGIS --}}
-        <section id="cara-kerja" class="bg-white border-t border-[#E6EEEC] py-16 sm:py-20" aria-labelledby="how-heading">
+        <section id="cara-kerja" tabindex="-1" class="bg-white border-t border-[#E6EEEC] py-16 sm:py-20" aria-labelledby="how-heading">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="max-w-2xl space-y-3">
                     <h2 id="how-heading" class="text-3xl sm:text-4xl font-bold text-[#0B352D] tracking-tight text-balance">
@@ -567,7 +581,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
         </section>
 
         {{-- Tanya jawab: hanya pertanyaan nyata dari guru dan pelajar, dengan jawaban yang bisa dicek di kode. --}}
-        <section id="tanya-jawab" class="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="faq-heading">
+        <section id="tanya-jawab" tabindex="-1" class="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="faq-heading">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
                 <div class="lg:col-span-4 space-y-3">
                     <h2 id="faq-heading" class="text-3xl sm:text-4xl font-bold text-[#0B352D] tracking-tight text-balance">
@@ -632,7 +646,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                                     <path d="M6 9l6 6 6-6"/>
                                 </svg>
                             </summary>
-                            <p class="px-5 pb-5 -mt-1 text-base text-[#33504A] leading-relaxed max-w-prose">
+                            <p class="px-5 pb-5 text-base text-[#33504A] leading-relaxed max-w-prose">
                                 {{ $en ? $faq['a_en'] : $faq['a_id'] }}
                             </p>
                         </details>

@@ -288,9 +288,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             $badgeFull = ($en ? 'Teacher · ' : 'Guru · ') . ($displayName ?: ($en ? 'Instructor' : 'Pengajar'));
             $badgeShort = $en ? 'Teacher' : 'Guru';
         } else {
-            $privacyTag = $en ? '100% Private' : '100% Pribadi';
-            $badgeFull = ($en ? 'Private · ' : 'Mandiri · ') . $shownName;
-            $badgeShort = $en ? 'Private' : 'Mandiri';
+            $privacyTag = null;
+            $badgeFull = $shownName;
+            $badgeShort = $shownName;
         }
     @endphp
 

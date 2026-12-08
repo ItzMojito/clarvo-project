@@ -197,6 +197,7 @@ document.addEventListener('livewire:init', () => {
             requestAnimationFrame(scrollChatFeedToBottom);
             markLearningMoments();
             syncMathKeypads();
+            initLandingHeroParallaxFallback();
         });
     }
 });
@@ -355,9 +356,373 @@ document.addEventListener('keydown', (event) => {
     }
 });
 
+// Fallback ringan untuk browser tanpa CSS scroll-driven animations pada hero Batik Kawung
+function initLandingHeroParallaxFallback() {
+    if (
+        window.CSS?.supports?.('(animation-timeline: view()) and (animation-range: entry)') ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+        return;
+    }
+
+    const hero = document.querySelector('[data-landing-hero]');
+    if (!hero || hero.dataset.parallaxBound === 'true') return;
+    hero.dataset.parallaxBound = 'true';
+
+    const batik = hero.querySelector('[data-parallax-batik]');
+    const glow = hero.querySelector('[data-parallax-glow]');
+    const content = hero.querySelector('[data-parallax-content]');
+    let ticking = false;
+
+    const update = () => {
+        ticking = false;
+        const rect = hero.getBoundingClientRect();
+        const height = Math.max(rect.height, 1);
+        const progress = Math.min(Math.max(-rect.top / height, 0), 1);
+
+        if (batik) {
+            const scale = 1 + 0.04 * progress;
+            batik.style.transform = `translate3d(0, ${(-140 * progress).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        }
+        if (glow) {
+            glow.style.transform = `translate3d(0, ${(-70 * progress).toFixed(2)}px, 0)`;
+            glow.style.opacity = (1 - 0.55 * progress).toFixed(3);
+        }
+        if (content) {
+            content.style.transform = `translate3d(0, ${(-44 * progress).toFixed(2)}px, 0)`;
+            content.style.opacity = (1 - 0.75 * progress).toFixed(3);
+        }
+    };
+
+    const onScroll = () => {
+        if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(update);
+        }
+    };
+
+    const observer = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    window.addEventListener('scroll', onScroll, { passive: true });
+                    update();
+                } else {
+                    window.removeEventListener('scroll', onScroll);
+                }
+            });
+        },
+        { threshold: 0 },
+    );
+
+    observer.observe(hero);
+    update();
+}
+
+// Transisi ease-out penuh antara hero Batik Kawung dan bagian konten agar tidak berhenti setengah jalan (half-scroll)
+let landingScrollControllerBound = false;
+
+function initLandingHeroScrollController() {
+    if (landingScrollControllerBound || !document.querySelector('[data-landing-hero]')) {
+        return;
+    }
+    landingScrollControllerBound = true;
+
+    let animFrame = null;
+    let isAnimating = false;
+    let animTargetY = null;
+    let cooldownUntil = 0;
+    let cooldownDir = 0;
+    let settleTimer = null;
+    let lastScrollY = window.scrollY;
+    let lastScrollDir = 1;
+    let lastWheelUpAt = 0;
+    let upBurstAt = 0;
+    let upBurstDelta = 0;
+    let touchStartY = null;
+    let touchStartedInHeroZone = false;
+    let touchStartedInUpperContent = false;
+
+    const getHero = () => document.querySelector('[data-landing-hero]');
+    const getNavHeight = () => {
+        const nav = document.querySelector('.landing-topbar--fixed');
+        return nav ? Math.round(nav.getBoundingClientRect().height) : 72;
+    };
+    const getHeroTargetY = () => {
+        const hero = getHero();
+        if (!hero) return 0;
+        return Math.max(0, Math.round(hero.offsetHeight - getNavHeight()));
+    };
+    const getHeroBottomScrollY = () => {
+        const hero = getHero();
+        if (!hero) return 0;
+        return Math.max(0, Math.round(hero.offsetHeight - window.innerHeight));
+    };
+    const hasOpenOverlay = () => {
+        if (document.querySelector('dialog[open], [popover].\\:popover-open')) return true;
+        try {
+            return Boolean(document.querySelector('[popover]:popover-open'));
+        } catch {
+            return false;
+        }
+    };
+    const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+    const animateScrollTo = (targetY, { duration = 660, focusEl = null, withCooldown = true } = {}) => {
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const clampedTarget = Math.min(Math.max(0, Math.round(targetY)), maxScroll);
+        const startY = window.scrollY;
+        const delta = clampedTarget - startY;
+        const dir = delta >= 0 ? 1 : -1;
+
+        if (animFrame !== null) {
+            cancelAnimationFrame(animFrame);
+            animFrame = null;
+        }
+        clearTimeout(settleTimer);
+
+        if (Math.abs(delta) < 2 || prefersReducedMotion()) {
+            window.scrollTo({ top: clampedTarget, behavior: 'instant' });
+            isAnimating = false;
+            animTargetY = null;
+            if (withCooldown) {
+                cooldownUntil = performance.now() + 180;
+                cooldownDir = dir;
+            }
+            focusEl?.focus?.({ preventScroll: true });
+            return;
+        }
+
+        isAnimating = true;
+        animTargetY = clampedTarget;
+        const startTime = performance.now();
+        const refDistance = Math.max(getHeroTargetY(), 360);
+        const effectiveDuration = Math.max(
+            320,
+            Math.min(duration, Math.round(duration * (0.35 + 0.65 * Math.min(Math.abs(delta) / refDistance, 1)))),
+        );
+
+        const step = (now) => {
+            const elapsed = now - startTime;
+            const t = Math.min(elapsed / effectiveDuration, 1);
+            const eased = easeOutCubic(t);
+            window.scrollTo({ top: startY + delta * eased, behavior: 'instant' });
+
+            if (t < 1) {
+                animFrame = requestAnimationFrame(step);
+            } else {
+                animFrame = null;
+                isAnimating = false;
+                animTargetY = null;
+                lastScrollY = window.scrollY;
+                if (withCooldown) {
+                    cooldownUntil = performance.now() + 260;
+                    cooldownDir = dir;
+                }
+                focusEl?.focus?.({ preventScroll: true });
+            }
+        };
+
+        animFrame = requestAnimationFrame(step);
+    };
+
+    const resolveAnchorTargetY = (hash) => {
+        if (hash === '#opsi-akun') {
+            return { y: getHeroTargetY(), el: document.getElementById('opsi-akun') };
+        }
+        const el = hash ? document.querySelector(hash) : null;
+        if (!el) return null;
+        const top = Math.round(el.getBoundingClientRect().top + window.scrollY - getNavHeight());
+        return { y: Math.max(0, top), el };
+    };
+
+    document.addEventListener('click', (event) => {
+        if (!getHero()) return;
+
+        const topLink = event.target.closest?.('a[data-landing-top]');
+        if (topLink && window.scrollY > 2) {
+            event.preventDefault();
+            animateScrollTo(0, { duration: 680, withCooldown: false });
+            return;
+        }
+
+        const anchor = event.target.closest?.('a[href^="#"]');
+        if (!anchor) return;
+        const hash = anchor.getAttribute('href');
+        if (!hash || hash === '#') return;
+
+        const target = resolveAnchorTargetY(hash);
+        if (!target) return;
+
+        event.preventDefault();
+        const mobileMenu = document.getElementById('landing-mobile-menu');
+        if (mobileMenu?.matches(':popover-open')) {
+            mobileMenu.hidePopover?.();
+        }
+        const isKeyboardClick = event.detail === 0;
+        animateScrollTo(target.y, {
+            duration: 700,
+            focusEl: isKeyboardClick ? target.el : null,
+            withCooldown: true,
+        });
+    });
+
+    window.addEventListener(
+        'wheel',
+        (event) => {
+            if (!getHero() || hasOpenOverlay() || event.ctrlKey) return;
+
+            const now = performance.now();
+            const wheelDir = event.deltaY > 0 ? 1 : event.deltaY < 0 ? -1 : 0;
+            if (wheelDir === 0) return;
+
+            if (isAnimating) {
+                if (wheelDir < 0 && animTargetY !== 0 && Math.abs(event.deltaY) > 12) {
+                    event.preventDefault();
+                    animateScrollTo(0, { duration: 620 });
+                    return;
+                }
+                if (wheelDir > 0 && animTargetY === 0 && Math.abs(event.deltaY) > 12) {
+                    event.preventDefault();
+                    animateScrollTo(getHeroTargetY(), { duration: 640 });
+                    return;
+                }
+                event.preventDefault();
+                return;
+            }
+
+            // Hanya tahan sisa inersia di arah yang sama setelah transisi selesai; arah berlawanan selalu bebas
+            if (now < cooldownUntil && wheelDir === cooldownDir) {
+                event.preventDefault();
+                return;
+            }
+            cooldownUntil = 0;
+
+            const y = window.scrollY;
+            const targetY = getHeroTargetY();
+            if (targetY <= 0) return;
+
+            const heroBottomScrollY = getHeroBottomScrollY();
+
+            if (wheelDir > 0) {
+                upBurstDelta = 0;
+                // Gulir ke bawah dari hero -> ease-out penuh ke konten
+                if (event.deltaY > 4 && y >= heroBottomScrollY - 4 && y < targetY - 2) {
+                    event.preventDefault();
+                    animateScrollTo(targetY, { duration: 680 });
+                }
+                return;
+            }
+
+            // Catat kecepatan/momentum gulir ke atas
+            lastWheelUpAt = now;
+            if (now - upBurstAt > 260) {
+                upBurstDelta = 0;
+            }
+            upBurstAt = now;
+            upBurstDelta += Math.abs(event.deltaY);
+
+            const isFastUpward = Math.abs(event.deltaY) >= 45 || upBurstDelta >= 110;
+            const inUpperAccountZone = y <= targetY + 260;
+
+            // Dari area atas konten putih (atau tepat di batasnya), gulir ke atas langsung naik mulus ke hero tanpa mentok dulu
+            if (y > 2 && (y <= targetY + 28 || (isFastUpward && inUpperAccountZone))) {
+                event.preventDefault();
+                animateScrollTo(0, { duration: 640 });
+            }
+        },
+        { passive: false },
+    );
+
+    window.addEventListener(
+        'touchstart',
+        (event) => {
+            if (!getHero() || hasOpenOverlay() || event.touches.length !== 1) return;
+            touchStartY = event.touches[0].clientY;
+            const y = window.scrollY;
+            const targetY = getHeroTargetY();
+            const heroBottomScrollY = getHeroBottomScrollY();
+            touchStartedInHeroZone = targetY > 0 && y >= heroBottomScrollY - 4 && y < targetY - 2;
+            touchStartedInUpperContent = targetY > 0 && y > 2 && y <= targetY + 140;
+        },
+        { passive: true },
+    );
+
+    window.addEventListener(
+        'touchend',
+        (event) => {
+            if (touchStartY === null || !getHero() || hasOpenOverlay() || isAnimating) {
+                touchStartY = null;
+                return;
+            }
+            const endY = event.changedTouches[0]?.clientY ?? touchStartY;
+            const deltaY = touchStartY - endY;
+            touchStartY = null;
+
+            const targetY = getHeroTargetY();
+            if (touchStartedInHeroZone && deltaY > 28) {
+                animateScrollTo(targetY, { duration: 660 });
+            } else if (touchStartedInUpperContent && deltaY < -28) {
+                animateScrollTo(0, { duration: 640 });
+            }
+        },
+        { passive: true },
+    );
+
+    // Jika user menyeret scrollbar / memakai tombol panah dan berhenti di tengah hero, selesaikan otomatis tanpa half-scroll
+    const settleHalfScroll = () => {
+        if (!getHero() || isAnimating || hasOpenOverlay()) return;
+        const y = window.scrollY;
+        const targetY = getHeroTargetY();
+        const heroBottomScrollY = getHeroBottomScrollY();
+        if (targetY <= 0) return;
+
+        if (y > heroBottomScrollY + 2 && y < targetY - 2) {
+            animateScrollTo(lastScrollDir >= 0 ? targetY : 0, { duration: 540, withCooldown: false });
+        }
+    };
+
+    const supportsScrollEnd = 'onscrollend' in window;
+
+    window.addEventListener(
+        'scroll',
+        () => {
+            const currentY = window.scrollY;
+            if (Math.abs(currentY - lastScrollY) > 1) {
+                lastScrollDir = currentY > lastScrollY ? 1 : -1;
+                lastScrollY = currentY;
+            }
+            if (isAnimating) return;
+
+            // Jika momentum wheel/trackpad ke atas menembus batas atas bagian putih, langsung lanjut naik ke hero tanpa menunggu berhenti
+            const now = performance.now();
+            const targetY = getHeroTargetY();
+            if (lastScrollDir < 0 && targetY > 0 && currentY > 2 && currentY < targetY - 2 && now - lastWheelUpAt < 600) {
+                animateScrollTo(0, { duration: 600 });
+                return;
+            }
+
+            if (supportsScrollEnd) return;
+            clearTimeout(settleTimer);
+            settleTimer = setTimeout(settleHalfScroll, 150);
+        },
+        { passive: true },
+    );
+
+    if (supportsScrollEnd) {
+        window.addEventListener('scrollend', () => {
+            settleHalfScroll();
+        });
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     scrollChatFeedToBottom();
     syncMathInputModes();
+    initLandingHeroParallaxFallback();
+    initLandingHeroScrollController();
     learningState = readLearningState();
     document.querySelectorAll('dialog[data-auto-open="true"]').forEach((dialog) => {
         if (!dialog.open && typeof dialog.showModal === 'function') {

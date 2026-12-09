@@ -270,7 +270,7 @@ class RoleAuthAndLandingTest extends TestCase
             ->call('changeProblem')
             ->assertSee('Batas mode coba tercapai (3/3 soal)')
             ->assertSee('Masuk ke akun')
-            ->assertSee('Daftar gratis')
+            ->assertSee('Buat akun baru')
             ->set('problemInput', 'sqrt(144)')
             ->call('startNewProblem')
             ->assertSet('sessionId', null)

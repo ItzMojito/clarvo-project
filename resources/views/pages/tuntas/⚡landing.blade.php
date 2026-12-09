@@ -358,8 +358,8 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 
                     <p class="text-xs sm:text-sm text-[#BFD8CC] pt-0.5">
                         {{ $en
-                            ? 'Free trial includes 3 problem sessions without an account — sign in anytime to continue unlimited.'
-                            : 'Mode coba gratis hingga 3 sesi soal tanpa akun — masuk kapan saja untuk lanjut tanpa batas.' }}
+                            ? 'Want to try it first? You get 3 problems without signing in.'
+                            : 'Mau coba dulu tanpa daftar? Bisa dipakai untuk 3 soal pertama.' }}
                     </p>
                 </div>
 

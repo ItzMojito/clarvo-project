@@ -483,8 +483,8 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                         <p class="text-xs sm:text-sm text-[#526B65]">
                             @if ($isGuest)
                                 {{ $en
-                                    ? "Try Clarvo's Socratic tutoring for up to {$guestSessionLimit} free problem sessions without signing in. Sign in or sign up anytime for unlimited practice."
-                                    : "Coba bimbingan Sokratik Clarvo gratis hingga {$guestSessionLimit} sesi soal tanpa akun. Masuk atau daftar kapan saja untuk berlatih tanpa batas." }}
+                                    ? "Trial mode lets you work on up to {$guestSessionLimit} problems without signing in. Sign in afterward to continue."
+                                    : "Mode coba bisa dipakai untuk {$guestSessionLimit} soal dulu tanpa akun. Setelahnya, masuk atau daftar untuk lanjut." }}
                             @elseif ($role === 'individual')
                                 {{ $en
                                     ? 'This practice space is completely private: no class code is needed, and your sessions never appear on any teacher dashboard.'
@@ -509,12 +509,12 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 </div>
                                 <div class="space-y-1.5">
                                     <h3 class="text-base sm:text-lg font-bold text-white leading-snug">
-                                        {{ $en ? 'Sign in to keep practicing without limits' : 'Masuk untuk lanjut belajar tanpa batas' }}
+                                        {{ $en ? 'Sign in to keep practicing' : 'Masuk untuk lanjut latihan' }}
                                     </h3>
                                     <p class="text-xs sm:text-sm text-[#D2E3DB] leading-relaxed">
                                         {{ $en
-                                            ? "You have used all {$guestSessionLimit} free trial problem sessions. Sign in to your account or sign up free to practice unlimited problems and save your mastery progress."
-                                            : "Kamu sudah memakai {$guestSessionLimit} sesi soal gratis di mode coba. Masuk ke akunmu atau daftar gratis untuk berlatih soal berikutnya tanpa batas dan menyimpan progres penguasaanmu." }}
+                                            ? "You have used {$guestSessionLimit} problems in trial mode. Sign in or create an account to keep solving and save your progress."
+                                            : "Jatah {$guestSessionLimit} soal di mode coba sudah terpakai. Masuk ke akunmu atau daftar dulu supaya bisa lanjut ke soal berikutnya." }}
                                     </p>
                                 </div>
                                 <div class="pt-1 flex flex-wrap gap-2.5">
@@ -528,7 +528,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                         href="{{ route('tuntas.landing', ['auth' => 'register', 'role' => 'individual']) }}"
                                         class="clarvo-glass-btn px-5 py-3 rounded-xl text-white text-sm font-semibold inline-flex items-center min-h-[44px]"
                                     >
-                                        {{ $en ? 'Sign up free' : 'Daftar gratis' }}
+                                        {{ $en ? 'Create account' : 'Buat akun baru' }}
                                     </a>
                                 </div>
                             </div>
@@ -779,7 +779,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                         href="{{ route('tuntas.landing', ['auth' => 'register', 'role' => 'individual']) }}"
                                         class="clarvo-glass-btn px-5 py-3 rounded-xl text-white text-sm font-semibold inline-flex items-center min-h-[44px]"
                                     >
-                                        {{ $en ? 'Sign up free' : 'Daftar gratis' }}
+                                        {{ $en ? 'Create account' : 'Buat akun baru' }}
                                     </a>
                                 @else
                                     <button

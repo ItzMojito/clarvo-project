@@ -847,8 +847,20 @@ document.addEventListener('DOMContentLoaded', () => {
     initLandingHeroScrollController();
     learningState = readLearningState();
     document.querySelectorAll('dialog[data-auto-open="true"]').forEach((dialog) => {
+        dialog.setAttribute('data-auto-open', 'false');
         if (!dialog.open && typeof dialog.showModal === 'function') {
             requestAnimationFrame(() => showDialogSmoothly(dialog));
         }
     });
+
+    if (window.location.search) {
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('auth') || params.has('role')) {
+            params.delete('auth');
+            params.delete('role');
+            const qs = params.toString();
+            const cleanUrl = window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash;
+            window.history.replaceState(window.history.state, '', cleanUrl);
+        }
+    }
 });

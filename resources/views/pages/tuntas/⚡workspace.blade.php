@@ -519,13 +519,13 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 </div>
                                 <div class="pt-1 flex flex-wrap gap-2.5">
                                     <a
-                                        href="{{ route('tuntas.landing', ['auth' => 'login', 'role' => 'student']) }}"
+                                        href="{{ route('tuntas.auth-redirect', ['mode' => 'login', 'role' => 'student']) }}"
                                         class="px-5 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-[#092B24] text-sm font-bold transition inline-flex items-center min-h-[44px]"
                                     >
                                         {{ $en ? 'Sign in' : 'Masuk ke akun' }}
                                     </a>
                                     <a
-                                        href="{{ route('tuntas.landing', ['auth' => 'register', 'role' => 'individual']) }}"
+                                        href="{{ route('tuntas.auth-redirect', ['mode' => 'register', 'role' => 'individual']) }}"
                                         class="clarvo-glass-btn px-5 py-3 rounded-xl text-white text-sm font-semibold inline-flex items-center min-h-[44px]"
                                     >
                                         {{ $en ? 'Create account' : 'Buat akun baru' }}
@@ -770,13 +770,13 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                             <div class="pt-1 flex flex-wrap gap-2.5">
                                 @if ($guestSessionLimitReached)
                                     <a
-                                        href="{{ route('tuntas.landing', ['auth' => 'login', 'role' => 'student']) }}"
+                                        href="{{ route('tuntas.auth-redirect', ['mode' => 'login', 'role' => 'student']) }}"
                                         class="px-5 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-[#092B24] text-sm font-bold transition inline-flex items-center min-h-[44px]"
                                     >
                                         {{ $en ? 'Sign in for more problems' : 'Masuk untuk soal berikutnya' }}
                                     </a>
                                     <a
-                                        href="{{ route('tuntas.landing', ['auth' => 'register', 'role' => 'individual']) }}"
+                                        href="{{ route('tuntas.auth-redirect', ['mode' => 'register', 'role' => 'individual']) }}"
                                         class="clarvo-glass-btn px-5 py-3 rounded-xl text-white text-sm font-semibold inline-flex items-center min-h-[44px]"
                                     >
                                         {{ $en ? 'Create account' : 'Buat akun baru' }}

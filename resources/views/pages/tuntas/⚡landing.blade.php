@@ -2,17 +2,10 @@
 
 use App\Services\Tuntas\TuntasAuthService;
 use Livewire\Attributes\Title;
-use Livewire\Attributes\Url;
 use Livewire\Component;
 
 new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 {
-    #[Url(as: 'auth')]
-    public ?string $queryAuth = null;
-
-    #[Url(as: 'role')]
-    public ?string $queryRole = null;
-
     public string $lang = 'id';
     public string $authMode = 'register'; // 'login' | 'register'
     public string $authRole = 'student';  // 'student' | 'teacher' | 'individual'
@@ -40,12 +33,28 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
     {
         $this->lang = TuntasAuthService::locale();
 
-        if (in_array($this->queryAuth, ['login', 'register'], true)) {
-            $this->authMode = $this->queryAuth;
+        $flashAuth = session()->pull('clarvo_open_auth');
+        if (is_array($flashAuth)) {
+            $mode = $flashAuth['mode'] ?? null;
+            $role = $flashAuth['role'] ?? null;
+            if (in_array($mode, ['login', 'register'], true)) {
+                $this->authMode = $mode;
+                $this->autoOpenAuth = true;
+            }
+            if (in_array($role, ['student', 'teacher', 'individual'], true)) {
+                $this->authRole = $role;
+                $this->autoOpenAuth = true;
+            }
+        }
+
+        $queryAuth = request()->query('auth');
+        $queryRole = request()->query('role');
+        if (in_array($queryAuth, ['login', 'register'], true)) {
+            $this->authMode = $queryAuth;
             $this->autoOpenAuth = true;
         }
-        if (in_array($this->queryRole, ['student', 'teacher', 'individual'], true)) {
-            $this->authRole = $this->queryRole;
+        if (in_array($queryRole, ['student', 'teacher', 'individual'], true)) {
+            $this->authRole = $queryRole;
             $this->autoOpenAuth = true;
         }
     }

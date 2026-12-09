@@ -299,7 +299,13 @@ class RoleAuthAndLandingTest extends TestCase
 
     public function test_auth_modal_renders_sliding_mode_switch_and_fading_inputs_stage(): void
     {
+        $this->get(route('tuntas.landing'))
+            ->assertOk()
+            ->assertSee('id="tuntas-auth-dialog"', false)
+            ->assertSee('data-auto-open="false"', false);
+
         Livewire::test('pages::tuntas.landing')
+            ->assertSet('autoOpenAuth', false)
             ->assertSee('data-auth-mode-switch', false)
             ->assertSee('data-auth-role-tablist', false)
             ->assertSee('data-auth-inputs', false)
@@ -308,5 +314,22 @@ class RoleAuthAndLandingTest extends TestCase
             ->assertSee('data-auth-state="login-student"', false)
             ->call('setAuthRole', 'individual')
             ->assertSee('data-auth-state="login-individual"', false);
+    }
+
+    public function test_auth_redirect_opens_modal_once_without_leaving_sticky_query_on_landing(): void
+    {
+        $response = $this->get(route('tuntas.auth-redirect', ['mode' => 'login', 'role' => 'student']));
+        $response->assertRedirect(route('tuntas.landing'));
+
+        // Kunjungan pertama setelah redirect dari /workspace langsung membuka dialog sesuai pilihan
+        $this->get(route('tuntas.landing'))
+            ->assertOk()
+            ->assertSee('data-auto-open="true"', false)
+            ->assertSee('data-auth-state="login-student"', false);
+
+        // Refresh berikutnya pada "/" tetap tertutup (tidak terus-terusan membuka popup login)
+        $this->get(route('tuntas.landing'))
+            ->assertOk()
+            ->assertSee('data-auto-open="false"', false);
     }
 }

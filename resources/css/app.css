@@ -481,31 +481,36 @@ var.math-var {
 }
 
 .kawung-mobile-menu::backdrop {
-    background: rgba(7, 38, 32, 0.45);
-    backdrop-filter: blur(2px);
+    background: rgba(7, 38, 32, 0.5);
 }
 
-/* Native <dialog> Modals (modern-web-guidance: animate-to-from-top-layer) */
+/* Native <dialog> Modals: GPU-friendly opacity + minimal vertical slide (no blur/scale lag) */
 dialog.kawung-dialog {
     margin: auto;
     inline-size: min(92dvw, 34rem);
     max-block-size: calc(100dvh - 3rem);
+    contain: layout style;
     border: 1px solid var(--kawung-border);
     border-radius: 1.25rem;
     padding: 0;
     background-color: #FFFFFF;
     color: #132A25;
-    box-shadow: 0 24px 60px rgba(7, 38, 32, 0.28);
+    box-shadow: 0 16px 36px rgba(7, 38, 32, 0.22);
     opacity: 0;
     transition-property: opacity, transform, display, overlay;
-    transition-duration: 0.34s;
-    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-duration: 0.18s;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     transition-behavior: allow-discrete;
+}
+
+dialog.kawung-dialog .kawung-pattern-layer {
+    inset: 0;
+    will-change: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {
     dialog.kawung-dialog {
-        transform: translateY(14px) scale(0.96);
+        transform: translateY(8px);
     }
 }
 
@@ -517,29 +522,28 @@ dialog.kawung-dialog[open]:not([data-closing]) {
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        transform: translateY(0) scale(1);
+        transform: translateY(0);
 
         @starting-style {
-            transform: translateY(14px) scale(0.96);
+            transform: translateY(8px);
         }
     }
 }
 
 dialog.kawung-dialog[data-closing] {
     opacity: 0;
-    transition-duration: 0.24s;
+    transition-duration: 0.14s;
 
     @media (prefers-reduced-motion: no-preference) {
-        transform: translateY(10px) scale(0.97);
+        transform: translateY(6px);
     }
 }
 
 dialog.kawung-dialog::backdrop {
-    background-color: rgba(7, 38, 32, 0.58);
-    backdrop-filter: blur(3px);
+    background-color: rgba(7, 38, 32, 0.56);
     opacity: 0;
     transition-property: opacity, display, overlay;
-    transition-duration: 0.32s;
+    transition-duration: 0.18s;
     transition-timing-function: ease-out;
     transition-behavior: allow-discrete;
 }
@@ -554,7 +558,7 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
 
 dialog.kawung-dialog[data-closing]::backdrop {
     opacity: 0;
-    transition-duration: 0.24s;
+    transition-duration: 0.14s;
 }
 
 /* Auth Modal Mode Switch (Daftar akun baru <-> Masuk ke akun) with Anchor Positioning slide */

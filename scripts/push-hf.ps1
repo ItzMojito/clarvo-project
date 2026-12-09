@@ -37,7 +37,8 @@ try {
         $readmeBody = $header + $readmeBody
     }
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText($readmePath, $readmeBody -replace "`r`n", "`n", $utf8NoBom)
+    $normalized = ($readmeBody -replace "`r`n", "`n")
+    [System.IO.File]::WriteAllText($readmePath, $normalized, $utf8NoBom)
 
     Push-Location $worktreeDir
     try {

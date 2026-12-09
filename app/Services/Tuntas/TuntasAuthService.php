@@ -14,6 +14,10 @@ class TuntasAuthService
 
     public const LOCALE_SESSION_KEY = 'clarvo_locale';
 
+    public const GUEST_CHAT_LIMIT = 3;
+
+    public const GUEST_CHAT_COUNT_SESSION_KEY = 'clarvo_guest_chat_count';
+
     public static function locale(): string
     {
         return session(self::LOCALE_SESSION_KEY, 'id') === 'en' ? 'en' : 'id';
@@ -24,6 +28,38 @@ class TuntasAuthService
         $auth = session(self::SESSION_KEY);
 
         return is_array($auth) ? $auth : null;
+    }
+
+    public function isGuest(?array $auth = null): bool
+    {
+        $target = $auth ?? $this->current();
+
+        return is_array($target)
+            && ($target['role'] ?? null) === 'individual'
+            && empty($target['user_id']);
+    }
+
+    public function guestChatsUsed(): int
+    {
+        return max(0, (int) session(self::GUEST_CHAT_COUNT_SESSION_KEY, 0));
+    }
+
+    public function guestChatsRemaining(): int
+    {
+        return max(0, self::GUEST_CHAT_LIMIT - $this->guestChatsUsed());
+    }
+
+    public function hasReachedGuestChatLimit(?array $auth = null): bool
+    {
+        return $this->isGuest($auth) && $this->guestChatsUsed() >= self::GUEST_CHAT_LIMIT;
+    }
+
+    public function incrementGuestChatCount(): int
+    {
+        $next = $this->guestChatsUsed() + 1;
+        session([self::GUEST_CHAT_COUNT_SESSION_KEY => $next]);
+
+        return $next;
     }
 
     public function ensureWorkspaceAuth(): array
@@ -44,6 +80,10 @@ class TuntasAuthService
 
     private function establishAuthSession(array $auth): void
     {
+        if (! $this->isGuest($auth)) {
+            session()->forget(self::GUEST_CHAT_COUNT_SESSION_KEY);
+        }
+
         session([
             self::SESSION_KEY => $auth,
             self::WELCOME_SESSION_KEY => true,
@@ -313,6 +353,7 @@ class TuntasAuthService
         $auth = [
             'role' => 'individual',
             'user_id' => null,
+            'is_guest' => true,
             'learner_id' => $learnerId,
             'code' => $privCode,
             'class_name' => 'Mandiri',

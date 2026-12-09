@@ -271,6 +271,11 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                             </div>
                         </li>
                         <li>
+                            <button type="button" wire:click="startQuickIndividual" class="w-full text-left px-3.5 py-3 rounded-xl text-[#F7D782] hover:bg-white/10 font-semibold cursor-pointer">
+                                {{ $en ? 'Try free (3 chats)' : 'Coba dulu (3 chat)' }}
+                            </button>
+                        </li>
+                        <li>
                             <button type="button" wire:click="openAuth('login', 'student')" class="w-full text-left px-3.5 py-3 rounded-xl text-white hover:bg-white/10 font-semibold cursor-pointer">
                                 {{ $en ? 'Sign in' : 'Masuk ke akun' }}
                             </button>
@@ -295,10 +300,10 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 
         <div class="landing-hero-content max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex-1 flex items-center" data-parallax-content>
             {{-- Hero Split Layout --}}
-            <div class="w-full py-10 sm:py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div class="landing-hero-grid w-full py-6 sm:py-8 lg:py-6 xl:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                 {{-- Left Headline & CTA --}}
-                <div class="lg:col-span-7 space-y-6 animate-flow-in">
-                    <h1 class="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold text-white leading-[1.08] tracking-tight text-balance">
+                <div class="lg:col-span-7 space-y-4 sm:space-y-5 animate-flow-in">
+                    <h1 class="text-3xl sm:text-5xl lg:text-[2.85rem] xl:text-[3.3rem] font-bold text-white leading-[1.08] tracking-tight text-balance">
                         @if ($en)
                             Not just instant answers.
                             <span class="text-[#EBB134]">Understand first, then move on.</span>
@@ -308,7 +313,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         @endif
                     </h1>
 
-                    <p class="text-base sm:text-lg text-[#D2E3DB] max-w-[58ch] leading-relaxed">
+                    <p class="text-sm sm:text-base lg:text-[1.05rem] text-[#D2E3DB] max-w-[58ch] leading-relaxed">
                         @if ($en)
                             Clarvo guides you step by step, traces missed prerequisite concepts backward, verifies algebra with SymPy, and keeps the next step locked until you master it independently.
                         @else
@@ -316,11 +321,11 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         @endif
                     </p>
 
-                    <div class="flex flex-wrap items-center gap-3.5 pt-1">
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
                         <button
                             type="button"
                             wire:click="openAuth('register', 'student')"
-                            class="px-6 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-[#092B24] text-base font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 min-h-12"
+                            class="px-5 sm:px-6 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-[#092B24] text-sm sm:text-base font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 min-h-12"
                         >
                             <span>{{ $en ? 'Sign up now' : 'Daftar sekarang' }}</span>
                             <x-icon name="chevron" :size="18" />
@@ -329,26 +334,32 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         <button
                             type="button"
                             wire:click="openAuth('login', 'student')"
-                            class="clarvo-glass-btn px-6 py-3 rounded-xl text-white text-base font-semibold cursor-pointer inline-flex items-center min-h-12"
+                            class="clarvo-glass-btn px-5 sm:px-6 py-3 rounded-xl text-white text-sm sm:text-base font-semibold cursor-pointer inline-flex items-center min-h-12"
                         >
                             <span>{{ $en ? 'Sign in' : 'Masuk ke akun' }}</span>
                         </button>
-                    </div>
 
-                    <p class="text-sm text-[#D2E3DB] flex flex-wrap items-center gap-x-2 pt-1">
-                        <span>{{ $en ? 'Want solo practice without a class code or teacher?' : 'Mau iseng latihan sendiri tanpa kode kelas atau guru?' }}</span>
                         <button
                             type="button"
                             wire:click="startQuickIndividual"
-                            class="text-white hover:text-[#EBB134] font-semibold underline underline-offset-4 transition-colors cursor-pointer inline-flex items-center min-h-11"
+                            class="clarvo-glass-btn clarvo-try-btn px-5 sm:px-6 py-3 rounded-xl text-[#F7D782] hover:text-white text-sm sm:text-base font-semibold cursor-pointer inline-flex items-center gap-2 min-h-12"
                         >
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.86-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
+                            </svg>
                             <span wire:loading.remove wire:target="startQuickIndividual">
-                                {{ $en ? 'Try individual mode now' : 'Coba mode individual langsung' }}
+                                {{ $en ? 'Try' : 'Coba' }}
                             </span>
                             <span wire:loading wire:target="startQuickIndividual">
-                                {{ $en ? 'Opening private mode...' : 'Membuka ruang pribadi...' }}
+                                {{ $en ? 'Opening...' : 'Membuka...' }}
                             </span>
                         </button>
+                    </div>
+
+                    <p class="text-xs sm:text-sm text-[#BFD8CC] pt-0.5">
+                        {{ $en
+                            ? 'Free trial includes 3 chats without an account — sign in anytime to continue unlimited.'
+                            : 'Mode coba gratis hingga 3 chat tanpa akun — masuk kapan saja untuk lanjut tanpa batas.' }}
                     </p>
                 </div>
 
@@ -403,7 +414,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
             </div>
         </div>
 
-        <div class="relative z-10 pb-5 sm:pb-6 flex justify-center">
+        <div class="relative z-10 pb-4 sm:pb-5 pt-1 flex justify-center shrink-0">
             <a
                 href="#opsi-akun"
                 data-hero-scroll-btn

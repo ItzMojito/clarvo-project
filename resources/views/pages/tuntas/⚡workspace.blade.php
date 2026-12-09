@@ -19,6 +19,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
     public string $className = 'Mandiri';
     public string $displayName = 'Tamu';
     public bool $isPrivate = true;
+    public bool $isGuest = false;
+    public int $guestChatsUsed = 0;
+    public int $guestChatLimit = TuntasAuthService::GUEST_CHAT_LIMIT;
     public string $problemInput = 'x^2 - 5x + 6 = 0';
     public string $microAnswer = '';
     public array $messages = []; // In-memory only (tidak disimpan ke DB sesuai esai)
@@ -34,6 +37,8 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $this->className = $auth['class_name'] ?? 'Mandiri';
         $this->displayName = $auth['name'] ?? ($this->lang === 'en' ? 'Guest' : 'Tamu');
         $this->isPrivate = (bool) ($auth['is_private'] ?? true);
+        $this->isGuest = $authService->isGuest($auth);
+        $this->guestChatsUsed = $this->isGuest ? $authService->guestChatsUsed() : 0;
     }
 
     public function setLang(string $lang): void
@@ -47,9 +52,10 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         );
     }
 
-    public function changeProblem(): void
+    public function changeProblem(TuntasAuthService $authService): void
     {
         $this->reset('sessionId', 'messages', 'lastResult');
+        $this->guestChatsUsed = $this->isGuest ? $authService->guestChatsUsed() : 0;
     }
 
     public function selectPreset(string $equation): void
@@ -58,9 +64,20 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $this->formError = null;
     }
 
-    public function startNewProblem(GateControllerService $gate): void
+    public function startNewProblem(GateControllerService $gate, TuntasAuthService $authService): void
     {
         $this->formError = null;
+        if ($this->isGuest) {
+            $this->guestChatsUsed = $authService->guestChatsUsed();
+            if ($this->guestChatsUsed >= $this->guestChatLimit) {
+                $this->formError = $this->lang === 'en'
+                    ? 'You have used all 3 free trial chats. Please sign in or sign up to continue.'
+                    : 'Batas 3 chat gratis di mode coba sudah tercapai. Silakan masuk atau daftar untuk melanjutkan.';
+
+                return;
+            }
+        }
+
         $res = $gate->startSession($this->learnerCode, $this->problemInput, $this->className, $this->isPrivate, $this->lang);
 
         if (!$res['ok']) {
@@ -91,9 +108,14 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $this->microAnswer = '';
     }
 
-    public function submitAnswer(GateControllerService $gate): void
+    public function submitAnswer(GateControllerService $gate, TuntasAuthService $authService): void
     {
         if (!$this->sessionId || trim($this->microAnswer) === '') {
+            return;
+        }
+
+        if ($this->isGuest && $authService->hasReachedGuestChatLimit()) {
+            $this->guestChatsUsed = $authService->guestChatsUsed();
             return;
         }
 
@@ -110,11 +132,20 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             'tier'       => $res['theory_tier'] ?? null,
             'tier_label' => $res['theory_tier_label'] ?? null,
         ];
+
+        if ($this->isGuest) {
+            $this->guestChatsUsed = $authService->incrementGuestChatCount();
+        }
     }
 
-    public function askHint(GateControllerService $gate): void
+    public function askHint(GateControllerService $gate, TuntasAuthService $authService): void
     {
         if (!$this->sessionId) {
+            return;
+        }
+
+        if ($this->isGuest && $authService->hasReachedGuestChatLimit()) {
+            $this->guestChatsUsed = $authService->guestChatsUsed();
             return;
         }
 
@@ -126,11 +157,20 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             'tier'       => $res['theory_tier'] ?? null,
             'tier_label' => $res['theory_tier_label'] ?? null,
         ];
+
+        if ($this->isGuest) {
+            $this->guestChatsUsed = $authService->incrementGuestChatCount();
+        }
     }
 
-    public function continueReview(GateControllerService $gate): void
+    public function continueReview(GateControllerService $gate, TuntasAuthService $authService): void
     {
         if (!$this->sessionId) {
+            return;
+        }
+
+        if ($this->isGuest && $authService->hasReachedGuestChatLimit()) {
+            $this->guestChatsUsed = $authService->guestChatsUsed();
             return;
         }
 
@@ -278,6 +318,8 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 <div class="min-h-dvh flex flex-col">
     @php
         $en = $lang === 'en';
+        $guestChatsRemaining = max(0, $guestChatLimit - $guestChatsUsed);
+        $guestChatLimitReached = $isGuest && $guestChatsUsed >= $guestChatLimit;
         $shownName = ($displayName === 'Tamu' || !$displayName) ? ($en ? 'Guest' : 'Tamu') : $displayName;
         if ($role === 'student') {
             $privacyTag = $en ? 'Anonymous' : 'Anonim';
@@ -441,11 +483,23 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EAF2EF] text-[#0B352D] text-xs font-bold">
                                     {{ $en ? 'Teacher Workspace Simulation' : 'Simulasi Ruang Belajar Guru' }}
                                 </span>
+                            @elseif ($isGuest)
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold tabular-nums {{ $guestChatLimitReached ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-[#EAF2EF] text-[#0B352D]' }}">
+                                    @if ($guestChatLimitReached)
+                                        {{ $en ? "Trial limit reached ({$guestChatLimit}/{$guestChatLimit})" : "Batas mode coba ({$guestChatLimit}/{$guestChatLimit} chat)" }}
+                                    @else
+                                        {{ $en ? "Trial · {$guestChatsRemaining}/{$guestChatLimit} chats left" : "Mode coba · Sisa {$guestChatsRemaining}/{$guestChatLimit} chat" }}
+                                    @endif
+                                </span>
                             @endif
                         </div>
 
                         <p class="text-xs sm:text-sm text-[#526B65]">
-                            @if ($role === 'individual')
+                            @if ($isGuest)
+                                {{ $en
+                                    ? "Try Clarvo's Socratic tutoring for up to {$guestChatLimit} free chats without signing in. Sign in or sign up anytime for unlimited practice."
+                                    : "Coba bimbingan Sokratik Clarvo gratis hingga {$guestChatLimit} chat tanpa akun. Masuk atau daftar kapan saja untuk berlatih tanpa batas." }}
+                            @elseif ($role === 'individual')
                                 {{ $en
                                     ? 'This practice space is completely private: no class code is needed, and your sessions never appear on any teacher dashboard.'
                                     : 'Ruang latihan ini sepenuhnya pribadi: tanpa kode kelas, dan sesimu tidak muncul di daftar pantauan kelas mana pun.' }}
@@ -460,6 +514,39 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                             @endif
                         </p>
 
+                        @if ($guestChatLimitReached)
+                            <div class="mt-6 rounded-2xl bg-[#0B352D] text-white p-5 sm:p-6 border border-[#1B574B] shadow-md space-y-4">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-1 rounded-md bg-[#EBB134] text-[#092B24] text-xs font-bold tabular-nums">
+                                        {{ $en ? "Trial limit reached ({$guestChatLimit}/{$guestChatLimit} chats)" : "Batas mode coba tercapai ({$guestChatLimit}/{$guestChatLimit} chat)" }}
+                                    </span>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <h3 class="text-base sm:text-lg font-bold text-white leading-snug">
+                                        {{ $en ? 'Sign in to keep practicing without limits' : 'Masuk untuk lanjut belajar tanpa batas' }}
+                                    </h3>
+                                    <p class="text-xs sm:text-sm text-[#D2E3DB] leading-relaxed">
+                                        {{ $en
+                                            ? "You have used all {$guestChatLimit} free trial chats. Sign in to your account or sign up free to unlock unlimited chats and save your mastery progress."
+                                            : "Kamu sudah memakai {$guestChatLimit} chat gratis di mode coba. Masuk ke akunmu atau daftar gratis untuk melanjutkan latihan tanpa batas dan menyimpan progres penguasaanmu." }}
+                                    </p>
+                                </div>
+                                <div class="pt-1 flex flex-wrap gap-2.5">
+                                    <a
+                                        href="{{ route('tuntas.landing', ['auth' => 'login', 'role' => 'student']) }}"
+                                        class="px-5 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-[#092B24] text-sm font-bold transition inline-flex items-center min-h-[44px]"
+                                    >
+                                        {{ $en ? 'Sign in' : 'Masuk ke akun' }}
+                                    </a>
+                                    <a
+                                        href="{{ route('tuntas.landing', ['auth' => 'register', 'role' => 'individual']) }}"
+                                        class="clarvo-glass-btn px-5 py-3 rounded-xl text-white text-sm font-semibold inline-flex items-center min-h-[44px]"
+                                    >
+                                        {{ $en ? 'Sign up free' : 'Daftar gratis' }}
+                                    </a>
+                                </div>
+                            </div>
+                        @else
                         <form wire:submit="startNewProblem" class="mt-6 space-y-5">
                             <div data-math-wrapper>
                                 <label for="problem-input" class="block text-xs font-bold text-[#0B352D] mb-1.5">
@@ -552,6 +639,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 <span wire:loading wire:target="startNewProblem">{{ $en ? 'Preparing workspace...' : 'Menyiapkan ruang belajar...' }}</span>
                             </button>
                         </form>
+                        @endif
 
                         <div class="mt-5 pt-4 border-t border-[#EAF0EE] flex flex-wrap items-center justify-between gap-2 text-xs text-[#526B65]">
                             <span class="flex items-center gap-2">
@@ -573,11 +661,22 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 {{-- KOLOM UTAMA (KIRI/TENGAH): TUTOR & KOTAK AKSI KAWUNG --}}
                 <section class="lg:col-span-8 bg-white rounded-2xl border border-[#D9E4E0] p-4 sm:p-6 shadow-xs flex flex-col gap-4 animate-flow-in animate-flow-delay-1" aria-labelledby="tutor-heading">
-                    <div class="flex items-center justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 id="tutor-heading" class="text-sm font-bold text-[#132A25]">Tutor</h2>
-                        <span class="text-xs font-semibold text-[#526B65] bg-[#EAF2EF] px-2.5 py-1 rounded-full">
-                            {{ $en ? 'Socratic guidance' : 'Bimbingan Sokratik' }}
-                        </span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            @if ($isGuest)
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-full tabular-nums {{ $guestChatLimitReached ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-[#FDF5DE] text-[#8A5F0A] border border-[#EBB134]/50' }}">
+                                    @if ($guestChatLimitReached)
+                                        {{ $en ? "Trial limit: {$guestChatLimit}/{$guestChatLimit}" : "Batas coba: {$guestChatLimit}/{$guestChatLimit} chat" }}
+                                    @else
+                                        {{ $en ? "Trial · {$guestChatsRemaining}/{$guestChatLimit} chats left" : "Mode coba · Sisa {$guestChatsRemaining}/{$guestChatLimit} chat" }}
+                                    @endif
+                                </span>
+                            @endif
+                            <span class="text-xs font-semibold text-[#526B65] bg-[#EAF2EF] px-2.5 py-1 rounded-full">
+                                {{ $en ? 'Socratic guidance' : 'Bimbingan Sokratik' }}
+                            </span>
+                        </div>
                     </div>
 
                     {{-- Feed Dialog (In-memory Livewire) --}}
@@ -627,8 +726,45 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                         @endforeach
                     </div>
 
-                    {{-- Kotak Aksi Aktif (Remedial / Completed / Micro-Check) --}}
-                    @if ($session->status === 'remedial')
+                    {{-- Kotak Aksi Aktif (Guest Limit / Remedial / Completed / Micro-Check) --}}
+                    @if ($guestChatLimitReached && $session->status !== 'completed')
+                        <div class="gate-card-flow rounded-2xl bg-[#0B352D] text-white p-5 sm:p-6 border-2 border-[#EBB134] shadow-md space-y-4">
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <span class="px-2.5 py-1 rounded-md bg-[#EBB134] text-[#092B24] text-xs font-bold tabular-nums">
+                                    {{ $en ? "Trial limit ({$guestChatLimit}/{$guestChatLimit} chats)" : "Batas mode coba ({$guestChatLimit}/{$guestChatLimit} chat)" }}
+                                </span>
+                                <span class="text-xs font-medium text-[#BFD8CC]">
+                                    {{ $en ? 'sign in to continue' : 'masuk untuk melanjutkan' }}
+                                </span>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <p class="text-base sm:text-lg font-bold text-white leading-snug">
+                                    {{ $en ? 'Want to continue to the next step?' : 'Mau lanjut ke langkah berikutnya?' }}
+                                </p>
+                                <p class="text-xs sm:text-sm text-[#D2E3DB] leading-relaxed">
+                                    {{ $en
+                                        ? "You have reached the {$guestChatLimit}-chat trial limit. Sign in to your account or sign up free to continue unlimited Socratic guidance."
+                                        : "Kamu sudah memakai batas {$guestChatLimit} chat di mode coba. Masuk ke akunmu atau daftar gratis untuk lanjut belajar tanpa batas." }}
+                                </p>
+                            </div>
+
+                            <div class="pt-1 flex flex-wrap gap-2.5">
+                                <a
+                                    href="{{ route('tuntas.landing', ['auth' => 'login', 'role' => 'student']) }}"
+                                    class="px-5 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-[#092B24] text-sm font-bold transition inline-flex items-center min-h-[44px]"
+                                >
+                                    {{ $en ? 'Sign in' : 'Masuk ke akun' }}
+                                </a>
+                                <a
+                                    href="{{ route('tuntas.landing', ['auth' => 'register', 'role' => 'individual']) }}"
+                                    class="clarvo-glass-btn px-5 py-3 rounded-xl text-white text-sm font-semibold inline-flex items-center min-h-[44px]"
+                                >
+                                    {{ $en ? 'Sign up free' : 'Daftar gratis' }}
+                                </a>
+                            </div>
+                        </div>
+                    @elseif ($session->status === 'remedial')
                         <div class="gate-card-flow rounded-2xl bg-[#0B352D] text-white p-5 sm:p-6 border border-[#1B574B] shadow-md space-y-4">
                             <div class="flex flex-wrap items-center gap-2.5">
                                 <span class="px-2.5 py-1 rounded-md bg-[#EBB134] text-[#092B24] text-xs font-bold">

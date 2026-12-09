@@ -237,6 +237,22 @@ html {
     scale: 0.98;
 }
 
+.clarvo-try-btn {
+    border-color: rgba(235, 177, 52, 0.55);
+    background-color: rgba(235, 177, 52, 0.14);
+}
+
+.clarvo-try-btn:hover {
+    border-color: rgba(235, 177, 52, 0.85);
+    background-color: rgba(235, 177, 52, 0.24);
+}
+
+@media (min-width: 1024px) and (max-height: 760px) {
+    .landing-hero-grid {
+        padding-block: 1rem;
+    }
+}
+
 /* Panah tanya jawab dan isi akordeon membuka/menutup halus; tanpa animasi gerak bila gerak dikurangi. */
 .faq-item {
     transition: border-color 240ms ease;

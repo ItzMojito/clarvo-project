@@ -213,4 +213,79 @@ class RoleAuthAndLandingTest extends TestCase
             ->assertDontSee('S01')
             ->assertDontSee('B02');
     }
+
+    public function test_landing_shows_try_button_and_scroll_cue_in_both_languages(): void
+    {
+        $this->get(route('tuntas.landing'))
+            ->assertOk()
+            ->assertSee('Coba')
+            ->assertSee('Lihat selengkapnya')
+            ->assertSee('data-hero-scroll-btn', false);
+
+        Livewire::test('pages::tuntas.landing')
+            ->call('setLang', 'en')
+            ->assertSee('Try')
+            ->assertSee('Explore Clarvo');
+    }
+
+    public function test_guest_trial_mode_is_limited_to_three_chats_then_prompts_login(): void
+    {
+        Livewire::test('pages::tuntas.landing')
+            ->call('startQuickIndividual')
+            ->assertRedirect(route('tuntas.workspace'));
+
+        $component = Livewire::test('pages::tuntas.workspace')
+            ->assertSet('isGuest', true)
+            ->assertSet('guestChatsUsed', 0)
+            ->assertSee('Mode coba · Sisa 3/3 chat')
+            ->set('problemInput', 'x^2 - 5x + 6 = 0')
+            ->call('startNewProblem')
+            ->call('askHint')
+            ->assertSet('guestChatsUsed', 1)
+            ->assertSee('Mode coba · Sisa 2/3 chat')
+            ->call('askHint')
+            ->assertSet('guestChatsUsed', 2)
+            ->assertSee('Mode coba · Sisa 1/3 chat')
+            ->call('askHint')
+            ->assertSet('guestChatsUsed', 3)
+            ->assertSee('Batas mode coba (3/3 chat)')
+            ->assertSee('Masuk ke akun')
+            ->assertSee('Daftar gratis');
+
+        $messageCountAtLimit = count($component->get('messages'));
+
+        // Percobaan chat ke-4 harus diblokir di sisi server
+        $component
+            ->set('microAnswer', '-2, -3')
+            ->call('submitAnswer')
+            ->call('askHint')
+            ->assertSet('guestChatsUsed', 3);
+
+        $this->assertCount($messageCountAtLimit, $component->get('messages'));
+
+        // Ganti soal setelah batas tercapai tetap menampilkan gerbang login dan menolak sesi baru
+        $component
+            ->call('changeProblem')
+            ->assertSee('Batas mode coba tercapai (3/3 chat)')
+            ->call('startNewProblem')
+            ->assertSet('sessionId', null);
+    }
+
+    public function test_authenticated_individual_has_no_three_chat_limit(): void
+    {
+        app(TuntasAuthService::class)->loginIndividual('raka@tuntas.local', 'tuntas123');
+
+        $component = Livewire::test('pages::tuntas.workspace')
+            ->assertSet('isGuest', false)
+            ->set('problemInput', 'x^2 - 5x + 6 = 0')
+            ->call('startNewProblem')
+            ->call('askHint')
+            ->call('askHint')
+            ->call('askHint')
+            ->call('askHint')
+            ->assertSet('guestChatsUsed', 0)
+            ->assertDontSee('Batas mode coba');
+
+        $this->assertGreaterThanOrEqual(5, count($component->get('messages')));
+    }
 }

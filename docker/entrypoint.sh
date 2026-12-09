@@ -11,8 +11,17 @@ mkdir -p /tmp/caddy-data /tmp/caddy-config \
     /app/bootstrap/cache \
     /app/database
 
-if [ -z "${APP_URL:-}" ] && [ -n "${SPACE_HOST:-}" ]; then
-    export APP_URL="https://${SPACE_HOST}"
+if [ -z "${APP_URL:-}" ]; then
+    if [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+        export APP_URL="${RENDER_EXTERNAL_URL}"
+    elif [ -n "${SPACE_HOST:-}" ]; then
+        export APP_URL="https://${SPACE_HOST}"
+    fi
+fi
+
+if [ -n "${SPACE_HOST:-}" ] && [ "${SESSION_SAME_SITE:-lax}" = "lax" ]; then
+    export SESSION_SAME_SITE=none
+    export SESSION_PARTITIONED_COOKIE=true
 fi
 
 if [ -z "${APP_KEY:-}" ]; then

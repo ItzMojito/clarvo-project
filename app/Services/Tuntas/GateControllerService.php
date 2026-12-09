@@ -370,14 +370,25 @@ class GateControllerService
                             $extraForbidden = $nextActive['item']['forbidden'] ?? [];
                             $useAdaptiveTheory = true;
 
+                            $solvedNotice = '';
+                            if ($this->items->isMainProblemSolvingStep((int) $step->step_order, $params)) {
+                                $solved = $this->items->formatSolvedSummary($params, $lang);
+                                $solvedNotice = $en
+                                    ? "\n\nYour problem is solved: {$solved['summary']}."
+                                    : "\n\nJawaban soalmu terverifikasi: {$solved['summary']}.";
+                            }
+
                             $systemFeedback = $this->masteryLine($step, $shouldScore, $hintUsed, $pBefore, $pAfter, $lang)
                                 .($en
-                                    ? " The next step gate is now open.\n\n{$nextTheory}\n\nNext step: {$nextActive['item']['prompt']}"
-                                    : " Gerbang langkah berikutnya terbuka.\n\n{$nextTheory}\n\nLangkah berikutnya: {$nextActive['item']['prompt']}");
+                                    ? " The next step gate is now open.{$solvedNotice}\n\n{$nextTheory}\n\nNext step: {$nextActive['item']['prompt']}"
+                                    : " Gerbang langkah berikutnya terbuka.{$solvedNotice}\n\n{$nextTheory}\n\nLangkah berikutnya: {$nextActive['item']['prompt']}");
                         } else {
                             $tier = $this->theory->resolveTier($pAfter, 0, 0, false);
+                            $solved = $this->items->formatSolvedSummary($params, $lang);
                             $systemFeedback = $this->masteryLine($step, $shouldScore, $hintUsed, $pBefore, $pAfter, $lang)
-                                .($en ? ' Well done — all steps in this problem are complete!' : ' Selamat, seluruh langkah soal ini telah tuntas!');
+                                .($en
+                                    ? " Well done — all steps and the transfer problem are complete!\n\nFinal answer to your problem: {$solved['summary']}."
+                                    : " Selamat, seluruh langkah dan soal transfer telah tuntas!\n\nJawaban akhir soalmu: {$solved['summary']}.");
                         }
                     } else {
                         $fresh = $this->items->regenerateStepItem((int) $step->step_order, $params, [$item['expected_expr']], $lang);
@@ -461,7 +472,9 @@ class GateControllerService
         });
 
         // Parafrase opsional lewat Gemini dengan guard isSafe()
-        $forbidden = array_values(array_unique(array_merge($item['forbidden'] ?? [], $extraForbidden)));
+        $forbidden = $gateOpened
+            ? array_values(array_unique($extraForbidden))
+            : array_values(array_unique(array_merge($item['forbidden'] ?? [], $extraForbidden)));
         $finalMessage = $useAdaptiveTheory
             ? $this->gemini->adaptTheoryMessage($systemFeedback, $tier, $forbidden, $lang)
             : $this->gemini->rewordFeedback($systemFeedback, $forbidden, $lang);
@@ -589,6 +602,23 @@ class GateControllerService
         );
 
         return $this->theory->buildRemedialReview($active['step']->required_form, $params, $tier, $lang);
+    }
+
+    /**
+     * Mengembalikan ringkasan jawaban akhir soal asli HANYA ketika sesi sudah tuntas (completed).
+     *
+     * @return array{problem: string, answer: string, summary: string}|null
+     */
+    public function getSolvedSummary(int $sessionId, string $lang = 'id'): ?array
+    {
+        $session = DB::table('learning_sessions')->where('id', $sessionId)->first(['status', 'problem_params_json']);
+        if (! $session || $session->status !== 'completed') {
+            return null;
+        }
+
+        $params = json_decode((string) $session->problem_params_json, true) ?: [];
+
+        return $this->items->formatSolvedSummary($params, $lang);
     }
 
     public function requestHint(int $sessionId, string $lang = 'id'): array
@@ -806,6 +836,7 @@ class GateControllerService
                 'status' => 'completed',
                 'current_step_label' => 'Completed',
                 'completed_steps_count' => $currentOrder,
+                'final_answer_shown' => true,
                 'updated_at' => now(),
             ]);
         }

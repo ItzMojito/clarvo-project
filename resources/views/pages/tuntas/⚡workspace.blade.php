@@ -233,6 +233,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                 'targetConceptCode' => 'quadratic_equations',
                 'targetConceptLabel' => $en ? 'Mathematics' : 'Matematika',
                 'remedialReview' => null,
+                'solvedSummary' => null,
             ];
         }
 
@@ -280,6 +281,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $remedialReview = ($session && $session->status === 'remedial')
             ? $gate->getRemedialReview($this->sessionId, $this->lang)
             : null;
+        $solvedSummary = ($session && $session->status === 'completed')
+            ? $gate->getSolvedSummary($this->sessionId, $this->lang)
+            : null;
 
         return [
             'session' => $session,
@@ -291,6 +295,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             'targetConceptCode' => $targetConceptCode,
             'targetConceptLabel' => $targetConceptLabel,
             'remedialReview' => $remedialReview,
+            'solvedSummary' => $solvedSummary,
         ];
     }
 };
@@ -744,6 +749,18 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                     ? 'Well done! You completed every step and the transfer problem independently.'
                                     : 'Selamat! Kamu menyelesaikan seluruh tahapan dan soal transfer secara mandiri.' }}
                             </p>
+
+                            @if ($solvedSummary)
+                                <div class="rounded-xl bg-white/10 border border-[#EBB134]/60 px-4 py-3 space-y-1">
+                                    <p class="text-xs font-bold uppercase tracking-wide text-[#EBB134]">
+                                        {{ $en ? 'Final answer to your problem' : 'Jawaban akhir soalmu' }}
+                                    </p>
+                                    <p class="math-expr text-base sm:text-lg font-bold text-white leading-snug">
+                                        {!! $this->formatMath($solvedSummary['summary']) !!}
+                                    </p>
+                                </div>
+                            @endif
+
                             <p class="text-xs sm:text-sm text-[#D2E3DB]">
                                 {{ $en
                                     ? 'All checks were solved independently without answer spoilers.'

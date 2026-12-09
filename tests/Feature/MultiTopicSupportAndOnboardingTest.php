@@ -267,4 +267,70 @@ class MultiTopicSupportAndOnboardingTest extends TestCase
 
         $this->assertCount(1, $graph->weakestPrerequisites((int) $learnerId, (int) $quadId));
     }
+
+    public function test_solved_summary_covers_all_supported_math_topics_in_id_and_en(): void
+    {
+        $items = app(IsomorphicItemGeneratorService::class);
+
+        $cases = [
+            ['x^2 - 5x + 6 = 0', 'x = 2 atau x = 3', 'x = 2 or x = 3'],
+            ['2x + 6 = 14', 'x = 4', 'x = 4'],
+            ['17 mod 5', '17 mod 5 = 2', '17 mod 5 = 2'],
+            ['19 / 4', '19 ÷ 4 = 4 sisa 3', '19 ÷ 4 = 4 remainder 3'],
+            ['48 / 6', '48 ÷ 6 = 8', '48 ÷ 6 = 8'],
+            ['25% dari 80', '25% dari 80 = 20', '25% of 80 = 20'],
+            ['pythagoras 3, 4', 'Pythagoras (3, 4) → c = 5', 'Pythagoras (3, 4) → c = 5'],
+            ['luas persegi panjang 8 x 5', 'Luas persegi panjang (8 × 5) = 40', 'Rectangle area (8 × 5) = 40'],
+            ['keliling persegi 6', 'Keliling persegi (s = 6) = 24', 'Perimeter of square (s = 6) = 24'],
+            ['luas segitiga 10, 6', 'Luas segitiga (a = 10, t = 6) = 30', 'Triangle area (b = 10, h = 6) = 30'],
+            ['sqrt(144)', '√144 = 12', '√144 = 12'],
+            ['2^5', '2^5 = 32', '2^5 = 32'],
+            ['(12 + 8) * 3', '(12 + 8) × 3 = 60', '(12 + 8) × 3 = 60'],
+        ];
+
+        foreach ($cases as [$input, $expectedId, $expectedEn]) {
+            $parsed = $items->parseProblem($input, 'id');
+            $this->assertNotNull($parsed, "Failed to parse {$input}");
+            $this->assertStringContainsString($expectedId, $items->formatSolvedSummary($parsed, 'id')['summary'], "ID summary mismatch for {$input}");
+            $this->assertStringContainsString($expectedEn, $items->formatSolvedSummary($parsed, 'en')['summary'], "EN summary mismatch for {$input}");
+        }
+    }
+
+    public function test_completing_percent_problem_shows_original_problem_final_answer_only_after_solving(): void
+    {
+        $verifier = $this->mock(SymbolicVerifierService::class);
+        $verifier->shouldReceive('verify')->andReturn([
+            'status' => 'correct',
+            'is_correct' => true,
+            'diagnostic_note' => 'Tepat.',
+        ]);
+
+        $component = Livewire::test('pages::tuntas.workspace')
+            ->call('selectPreset', '25% dari 80')
+            ->call('startNewProblem');
+
+        $sessionId = (int) $component->get('sessionId');
+        $gate = app(GateControllerService::class);
+
+        // Sebelum tuntas, ringkasan jawaban akhir tidak pernah diberikan
+        $this->assertNull($gate->getSolvedSummary($sessionId, 'id'));
+
+        // Langkah 1 (prasyarat), Langkah 2 (gerbang 1), Langkah 3 (25% dari 80 = 20), Langkah 4 (transfer)
+        $component
+            ->set('microAnswer', '2000')
+            ->call('submitAnswer')
+            ->set('microAnswer', '3000')
+            ->call('submitAnswer')
+            ->set('microAnswer', '20')
+            ->call('submitAnswer')
+            ->assertSee('Jawaban soalmu terverifikasi: 25% dari 80 = 20.')
+            ->set('microAnswer', '24')
+            ->call('submitAnswer')
+            ->assertSee('Sesi Tuntas')
+            ->assertSee('Jawaban akhir soalmu')
+            ->assertSee('25% dari 80 = 20');
+
+        $this->assertSame('25% dari 80 = 20', $gate->getSolvedSummary($sessionId, 'id')['summary']);
+        $this->assertTrue((bool) DB::table('learning_sessions')->where('id', $sessionId)->value('final_answer_shown'));
+    }
 }

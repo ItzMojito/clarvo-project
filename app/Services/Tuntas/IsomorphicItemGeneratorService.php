@@ -1442,4 +1442,183 @@ class IsomorphicItemGeneratorService
 
         return null;
     }
+
+    /**
+     * Menentukan apakah step_order ini adalah langkah tempat pelajar baru saja menyelesaikan soal utamanya sendiri.
+     */
+    public function isMainProblemSolvingStep(int $stepOrder, array $params): bool
+    {
+        $family = $params['family'] ?? 'quadratic';
+        if ($family === 'quadratic') {
+            return $stepOrder === 5;
+        }
+        if ($family === 'formula' && ($params['subtype'] ?? '') === 'root') {
+            return $stepOrder === 1;
+        }
+
+        return $stepOrder === 3;
+    }
+
+    /**
+     * Ringkasan jawaban akhir yang sudah dibuktikan pelajar untuk soal aslinya di seluruh topik yang didukung.
+     * Hanya ditampilkan setelah pelajar menyelesaikan soalnya sendiri atau seluruh sesi tuntas.
+     *
+     * @return array{problem: string, answer: string, summary: string}
+     */
+    public function formatSolvedSummary(array $params, string $lang = 'id'): array
+    {
+        $en = $lang === 'en';
+        $family = $params['family'] ?? 'quadratic';
+
+        if ($family === 'quadratic') {
+            $p = isset($params['p']) ? (int) $params['p'] : (isset($params['r1']) ? -(int) $params['r1'] : -2);
+            $q = isset($params['q']) ? (int) $params['q'] : (isset($params['r2']) ? -(int) $params['r2'] : -3);
+            $r1 = isset($params['r1']) ? (int) $params['r1'] : -$p;
+            $r2 = isset($params['r2']) ? (int) $params['r2'] : -$q;
+            $b = isset($params['b']) ? (int) $params['b'] : ($p + $q);
+            $c = isset($params['c']) ? (int) $params['c'] : ($p * $q);
+            $problem = (string) ($params['latex'] ?? $this->formatQuadratic($b, $c, true));
+            $factored = (string) ($params['factored'] ?? $this->formatFactored($p, $q));
+            [$smallRoot, $largeRoot] = $r1 <= $r2 ? [$r1, $r2] : [$r2, $r1];
+            $answer = $smallRoot === $largeRoot
+                ? "x = {$smallRoot}"
+                : ($en ? "x = {$smallRoot} or x = {$largeRoot}" : "x = {$smallRoot} atau x = {$largeRoot}");
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} → {$factored} = 0 → {$answer}",
+            ];
+        }
+
+        if ($family === 'linear') {
+            $a = (int) ($params['a'] ?? 2);
+            $rhs = (int) ($params['rhs'] ?? 8);
+            $problem = (string) ($params['latex'] ?? '2x + 6 = 14');
+            $sol = (string) ($params['expected_x'] ?? $this->formatFraction($rhs, $a));
+            $answer = "x = {$sol}";
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} → {$answer}",
+            ];
+        }
+
+        if ($family === 'modulo') {
+            $a = (int) ($params['a'] ?? 17);
+            $m = (int) ($params['m'] ?? 5);
+            $q = (int) ($params['q'] ?? intdiv($a, $m));
+            $r = (int) ($params['r'] ?? ($a - $q * $m));
+            $problem = "{$a} mod {$m}";
+            $answer = (string) $r;
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} = {$answer}",
+            ];
+        }
+
+        if ($family === 'division') {
+            $a = (int) ($params['a'] ?? 19);
+            $b = (int) ($params['b'] ?? 4);
+            $q = (int) ($params['q'] ?? intdiv($a, $b));
+            $r = (int) ($params['r'] ?? ($a - $q * $b));
+            $problem = "{$a} ÷ {$b}";
+            $answer = $r === 0
+                ? (string) $q
+                : ($en ? "{$q} remainder {$r}" : "{$q} sisa {$r}");
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} = {$answer}",
+            ];
+        }
+
+        $subtype = $params['subtype'] ?? 'arithmetic';
+
+        if ($subtype === 'percent') {
+            $p = (int) ($params['p'] ?? 25);
+            $n = (int) ($params['n'] ?? 80);
+            $prod = (int) ($params['prod'] ?? ($p * $n));
+            $problem = $en ? "{$p}% of {$n}" : "{$p}% dari {$n}";
+            $answer = (string) ($params['expected'] ?? $this->formatFraction($prod, 100));
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} = {$answer}",
+            ];
+        }
+
+        if ($subtype === 'pythagoras') {
+            $a = (int) ($params['a'] ?? 3);
+            $b = (int) ($params['b'] ?? 4);
+            $problem = "Pythagoras ({$a}, {$b})";
+            $expected = (string) ($params['expected'] ?? '5');
+            $answer = "c = {$expected}";
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} → {$answer}",
+            ];
+        }
+
+        if ($subtype === 'geometry') {
+            $shape = (string) ($params['shape'] ?? 'persegi panjang');
+            $metric = (string) ($params['metric'] ?? 'luas');
+            $d1 = (int) ($params['d1'] ?? 8);
+            $d2 = (int) ($params['d2'] ?? 5);
+            $problem = match ($shape) {
+                'persegi' => ($en ? ($metric === 'luas' ? 'Area of square' : 'Perimeter of square') : (ucfirst($metric).' persegi'))." (s = {$d1})",
+                'segitiga' => $en ? "Triangle area (b = {$d1}, h = {$d2})" : "Luas segitiga (a = {$d1}, t = {$d2})",
+                default => ($en ? ($metric === 'luas' ? 'Rectangle area' : 'Rectangle perimeter') : (ucfirst($metric).' persegi panjang'))." ({$d1} × {$d2})",
+            };
+            $answer = (string) ($params['expected'] ?? ($d1 * $d2));
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} = {$answer}",
+            ];
+        }
+
+        if ($subtype === 'root') {
+            $n = (int) ($params['n'] ?? 144);
+            $root = (int) ($params['root'] ?? (int) round(sqrt($n)));
+            $problem = "√{$n}";
+            $answer = (string) $root;
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} = {$answer}",
+            ];
+        }
+
+        if ($subtype === 'power') {
+            $base = (int) ($params['base'] ?? 2);
+            $exp = (int) ($params['exp'] ?? 5);
+            $problem = "{$base}^{$exp}";
+            $answer = (string) ($params['expected'] ?? (int) pow($base, $exp));
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} = {$answer}",
+            ];
+        }
+
+        $problem = (string) ($params['latex'] ?? '');
+        $answer = (string) ($params['expected'] ?? '');
+
+        return [
+            'problem' => $problem,
+            'answer' => $answer,
+            'summary' => "{$problem} = {$answer}",
+        ];
+    }
 }

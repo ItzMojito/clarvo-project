@@ -30,21 +30,39 @@ try {
 
     git worktree add --detach $worktreeDir HEAD | Out-Null
 
-    $header = (Get-Content -Raw -Encoding UTF8 $headerFile).TrimEnd() + "`n`n"
-    $readmePath = Join-Path $worktreeDir 'README.md'
-    $readmeBody = Get-Content -Raw -Encoding UTF8 $readmePath
-    if ($readmeBody -notmatch '^\s*---\r?\n') {
-        $readmeBody = $header + $readmeBody
-    }
-    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-    $normalized = ($readmeBody -replace "`r`n", "`n")
-    [System.IO.File]::WriteAllText($readmePath, $normalized, $utf8NoBom)
-
     Push-Location $worktreeDir
     try {
-        git add README.md
-        git commit -m "chore(hf): prepend Hugging Face Space YAML metadata" | Out-Null
-        Write-Host "Pushing HEAD + HF metadata to $spaceUrl (branch main)..." -ForegroundColor Cyan
+        # Create a single orphan commit with zero old git history so HF Hub never rejects historical binary blobs
+        git checkout --orphan $tempBranch | Out-Null
+
+        # Remove tracked binary files not needed in Docker runtime (HF rejects raw binaries without Xet/LFS)
+        $binaryFiles = @(
+            'docs/images/beranda.png',
+            'docs/images/dasbor-guru.png',
+            'docs/images/ruang-belajar.png',
+            'public/favicon.ico'
+        )
+        foreach ($relPath in $binaryFiles) {
+            $fullPath = Join-Path $worktreeDir ($relPath -replace '/', '\')
+            if (Test-Path $fullPath) {
+                Remove-Item -Force $fullPath
+            }
+        }
+
+        $header = (Get-Content -Raw -Encoding UTF8 $headerFile).TrimEnd() + "`n`n"
+        $readmePath = Join-Path $worktreeDir 'README.md'
+        $readmeBody = Get-Content -Raw -Encoding UTF8 $readmePath
+        if ($readmeBody -notmatch '^\s*---\r?\n') {
+            $readmeBody = $header + $readmeBody
+        }
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        $normalized = ($readmeBody -replace "`r`n", "`n")
+        [System.IO.File]::WriteAllText($readmePath, $normalized, $utf8NoBom)
+
+        git add -A
+        git commit -m "Deploy Clarvo to Hugging Face Spaces" | Out-Null
+
+        Write-Host "Pushing clean single-commit snapshot to $spaceUrl (branch main)..." -ForegroundColor Cyan
         git -c http.sslBackend=openssl push --force $spaceUrl HEAD:refs/heads/main
         if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
@@ -63,4 +81,5 @@ try {
         }
     }
     git worktree prune 2>$null
+    git branch -D $tempBranch 2>$null | Out-Null
 }

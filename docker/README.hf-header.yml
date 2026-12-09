@@ -1,0 +1,9 @@
+---
+title: Clarvo
+emoji: 🧮
+colorFrom: green
+colorTo: yellow
+sdk: docker
+app_port: 7860
+short_description: Mastery-gated math tutor with SymPy checking and Socratic hints
+---

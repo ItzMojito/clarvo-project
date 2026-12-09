@@ -334,6 +334,12 @@ def check_quotient_remainder(raw_in: str, raw_exp: str, lang: str = "id") -> dic
     }
 
 
+@app.get("/")
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "clarvo-sympy"}
+
+
 @app.post("/verify")
 def verify(req: VerifyRequest, x_api_key: str = Header(default="")):
     secret = os.getenv("SYMPY_API_SECRET", "")

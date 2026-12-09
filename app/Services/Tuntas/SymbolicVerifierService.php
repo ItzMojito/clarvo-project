@@ -16,7 +16,7 @@ class SymbolicVerifierService
         try {
             $response = Http::withHeaders([
                 'X-API-KEY' => config('services.sympy.secret'),
-            ])->timeout(8)->post($url, [
+            ])->timeout(15)->post($url, [
                 'student_input' => $studentInput,
                 'expected_expr' => $expectedExpr,
                 'required_form' => $requiredForm,

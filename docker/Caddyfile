@@ -1,0 +1,14 @@
+{
+    frankenphp {
+        num_threads 2
+        max_threads 4
+    }
+    auto_https off
+    admin off
+}
+
+:{$PORT:7860} {
+    root * /app/public
+    encode zstd br gzip
+    php_server
+}

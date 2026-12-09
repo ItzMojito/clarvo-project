@@ -36,7 +36,9 @@ class EnglishModeTest extends TestCase
             ->assertOk()
             ->assertSee('<html lang="en" data-clarvo-lang="en">', false)
             ->assertSee('Enter a math problem')
-            ->assertSee('Private · Guest')
+            ->assertSee('Guest')
+            ->assertDontSee('100% Private')
+            ->assertDontSee('Private · Guest')
             ->assertSee('25% of 80')
             ->assertSee('rectangle area 8 x 5');
 

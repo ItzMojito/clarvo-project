@@ -296,4 +296,17 @@ class RoleAuthAndLandingTest extends TestCase
             ->assertSet('guestSessionsUsed', 0)
             ->assertDontSee('Batas mode coba tercapai');
     }
+
+    public function test_auth_modal_renders_sliding_mode_switch_and_fading_inputs_stage(): void
+    {
+        Livewire::test('pages::tuntas.landing')
+            ->assertSee('data-auth-mode-switch', false)
+            ->assertSee('data-auth-role-tablist', false)
+            ->assertSee('data-auth-inputs', false)
+            ->assertSee('data-auth-state="register-student"', false)
+            ->call('setAuthMode', 'login')
+            ->assertSee('data-auth-state="login-student"', false)
+            ->call('setAuthRole', 'individual')
+            ->assertSee('data-auth-state="login-individual"', false);
+    }
 }

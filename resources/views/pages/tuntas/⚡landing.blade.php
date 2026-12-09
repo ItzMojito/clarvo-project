@@ -744,18 +744,28 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
             </div>
 
             {{-- Mode Toggle: Daftar vs Masuk --}}
-            <div class="relative z-10 mt-4 inline-flex rounded-xl bg-white/10 p-1 border border-white/15">
+            <div
+                class="auth-mode-switch relative z-10 mt-4 inline-flex rounded-xl bg-white/10 p-1 border border-white/15"
+                role="group"
+                aria-label="{{ $en ? 'Account action' : 'Jenis tindakan akun' }}"
+                data-auth-mode-switch
+                data-active-mode="{{ $authMode }}"
+            >
                 <button
                     type="button"
                     wire:click="setAuthMode('register')"
-                    class="px-4 min-h-11 rounded-lg text-sm font-semibold transition cursor-pointer {{ $authMode === 'register' ? 'bg-[#EBB134] text-[#092B24] shadow-xs' : 'text-[#D2E3DB] hover:text-white' }}"
+                    data-auth-mode-btn="register"
+                    aria-pressed="{{ $authMode === 'register' ? 'true' : 'false' }}"
+                    class="auth-mode-btn px-4 min-h-11 rounded-lg text-sm font-semibold cursor-pointer {{ $authMode === 'register' ? 'is-active' : '' }}"
                 >
                     {{ $en ? 'Create new account' : 'Daftar akun baru' }}
                 </button>
                 <button
                     type="button"
                     wire:click="setAuthMode('login')"
-                    class="px-4 min-h-11 rounded-lg text-sm font-semibold transition cursor-pointer {{ $authMode === 'login' ? 'bg-[#EBB134] text-[#092B24] shadow-xs' : 'text-[#D2E3DB] hover:text-white' }}"
+                    data-auth-mode-btn="login"
+                    aria-pressed="{{ $authMode === 'login' ? 'true' : 'false' }}"
+                    class="auth-mode-btn px-4 min-h-11 rounded-lg text-sm font-semibold cursor-pointer {{ $authMode === 'login' ? 'is-active' : '' }}"
                 >
                     {{ $en ? 'Sign in' : 'Masuk ke akun' }}
                 </button>
@@ -763,14 +773,21 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
         </div>
 
         {{-- 3 Accessible Role Tabs --}}
-        <div role="tablist" aria-label="{{ $en ? 'Choose account role' : 'Pilih peran akun' }}" class="grid grid-cols-3 border-b border-[#DCE5E2] bg-[#F7FAF9]">
+        <div
+            role="tablist"
+            aria-label="{{ $en ? 'Choose account role' : 'Pilih peran akun' }}"
+            data-auth-role-tablist
+            data-active-role="{{ $authRole }}"
+            class="kawung-tablist grid grid-cols-3 border-b border-[#DCE5E2] bg-[#F7FAF9]"
+        >
             <button
                 type="button"
                 id="role-tab-student"
                 role="tab"
                 wire:click="setAuthRole('student')"
+                data-auth-role-tab="student"
                 aria-selected="{{ $authRole === 'student' ? 'true' : 'false' }}"
-                class="kawung-tab min-h-12 px-2 text-sm font-semibold transition cursor-pointer flex items-center justify-center gap-1.5 {{ $authRole === 'student' ? 'text-[#0B352D] bg-white' : 'text-[#526B65] hover:text-[#0B352D]' }}"
+                class="kawung-tab min-h-12 px-2 text-sm font-semibold cursor-pointer flex items-center justify-center gap-1.5 {{ $authRole === 'student' ? 'text-[#0B352D] bg-white' : 'text-[#526B65] hover:text-[#0B352D]' }}"
             >
                 <x-icon name="book" :size="16" />
                 <span>{{ $en ? 'Student' : 'Siswa' }}</span>
@@ -781,8 +798,9 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                 id="role-tab-teacher"
                 role="tab"
                 wire:click="setAuthRole('teacher')"
+                data-auth-role-tab="teacher"
                 aria-selected="{{ $authRole === 'teacher' ? 'true' : 'false' }}"
-                class="kawung-tab min-h-12 px-2 text-sm font-semibold transition cursor-pointer flex items-center justify-center gap-1.5 {{ $authRole === 'teacher' ? 'text-[#0B352D] bg-white' : 'text-[#526B65] hover:text-[#0B352D]' }}"
+                class="kawung-tab min-h-12 px-2 text-sm font-semibold cursor-pointer flex items-center justify-center gap-1.5 {{ $authRole === 'teacher' ? 'text-[#0B352D] bg-white' : 'text-[#526B65] hover:text-[#0B352D]' }}"
             >
                 <x-icon name="graduation" :size="16" />
                 <span>{{ $en ? 'Teacher' : 'Guru' }}</span>
@@ -793,8 +811,9 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                 id="role-tab-individual"
                 role="tab"
                 wire:click="setAuthRole('individual')"
+                data-auth-role-tab="individual"
                 aria-selected="{{ $authRole === 'individual' ? 'true' : 'false' }}"
-                class="kawung-tab min-h-12 px-2 text-sm font-semibold transition cursor-pointer flex items-center justify-center gap-1.5 {{ $authRole === 'individual' ? 'text-[#0B352D] bg-white' : 'text-[#526B65] hover:text-[#0B352D]' }}"
+                class="kawung-tab min-h-12 px-2 text-sm font-semibold cursor-pointer flex items-center justify-center gap-1.5 {{ $authRole === 'individual' ? 'text-[#0B352D] bg-white' : 'text-[#526B65] hover:text-[#0B352D]' }}"
             >
                 <x-icon name="user" :size="16" />
                 <span>Individual</span>
@@ -802,7 +821,8 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
         </div>
 
         {{-- Role Forms Container --}}
-        <div class="p-6 max-h-[65dvh] overflow-y-auto space-y-4">
+        <div class="p-6 max-h-[65dvh] overflow-y-auto">
+            <div class="auth-inputs-stage space-y-4" data-auth-inputs data-auth-state="{{ $authMode }}-{{ $authRole }}">
             @if ($authError)
                 <div role="alert" class="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-800 flex items-start gap-2">
                     <x-icon name="warning" :size="16" class="mt-0.5" />
@@ -811,7 +831,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
             @endif
 
             {{-- PANEL 1: SISWA (Kode Kelas + Kode Anonim) --}}
-            <div role="tabpanel" aria-labelledby="role-tab-student" @if($authRole !== 'student') hidden @endif>
+            <div role="tabpanel" class="auth-tabpanel" aria-labelledby="role-tab-student" @if($authRole !== 'student') hidden @endif>
                 <form wire:submit="submitStudentAuth" class="space-y-4">
                     <div class="rounded-xl bg-[#EAF2EF] border border-[#CFE0DA] px-3.5 py-2.5 text-xs text-[#0B352D] flex items-center justify-between gap-2">
                         <span>
@@ -892,7 +912,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
             </div>
 
             {{-- PANEL 2: GURU (Dasbor Diagnostik + Simulasi Ruang Belajar) --}}
-            <div role="tabpanel" aria-labelledby="role-tab-teacher" @if($authRole !== 'teacher') hidden @endif>
+            <div role="tabpanel" class="auth-tabpanel" aria-labelledby="role-tab-teacher" @if($authRole !== 'teacher') hidden @endif>
                 <form wire:submit="submitTeacherAuth" class="space-y-4">
                     <div class="rounded-xl bg-[#EAF2EF] border border-[#CFE0DA] px-3.5 py-2.5 text-xs text-[#0B352D] flex items-center justify-between gap-2">
                         <span>
@@ -910,7 +930,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     </div>
 
                     @if ($authMode === 'register')
-                        <div>
+                        <div class="auth-field-flow" wire:key="teacher-name-field">
                             <label for="auth-teacher-name" class="block text-sm font-semibold text-[#0B352D] mb-1.5">
                                 {{ $en ? 'Teacher name' : 'Nama guru' }}
                             </label>
@@ -944,7 +964,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     </div>
 
                     @if ($authMode === 'register')
-                        <div>
+                        <div class="auth-field-flow" wire:key="teacher-class-field">
                             <label for="auth-teacher-class" class="block text-sm font-semibold text-[#0B352D] mb-1.5">
                                 {{ $en ? 'Assigned class code' : 'Kode kelas binaan' }}
                             </label>
@@ -994,7 +1014,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
             </div>
 
             {{-- PANEL 3: INDIVIDUAL (Tanpa Kode Siswa & Tanpa Kode Kelas) --}}
-            <div role="tabpanel" aria-labelledby="role-tab-individual" @if($authRole !== 'individual') hidden @endif>
+            <div role="tabpanel" class="auth-tabpanel" aria-labelledby="role-tab-individual" @if($authRole !== 'individual') hidden @endif>
                 <form wire:submit="submitIndividualAuth" class="space-y-4">
                     <div class="rounded-xl bg-[#FEF6E2] border border-[#F5DFAA] px-3.5 py-2.5 text-xs text-[#704C05] flex items-center justify-between gap-2">
                         <span>
@@ -1012,7 +1032,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     </div>
 
                     @if ($authMode === 'register')
-                        <div>
+                        <div class="auth-field-flow" wire:key="ind-name-field">
                             <label for="auth-ind-name" class="block text-sm font-semibold text-[#0B352D] mb-1.5">
                                 {{ $en ? 'Display name' : 'Nama panggilan' }}
                             </label>
@@ -1062,7 +1082,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     </div>
 
                     @if ($authMode === 'register')
-                        <div class="space-y-1.5">
+                        <div class="auth-field-flow space-y-1.5" wire:key="ind-consent-field">
                             <label for="auth-ind-consent" class="flex items-start gap-2.5 text-sm text-[#0B352D] cursor-pointer">
                                 <input
                                     id="auth-ind-consent"
@@ -1109,6 +1129,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         </button>
                     </div>
                 </form>
+            </div>
             </div>
         </div>
     </dialog>

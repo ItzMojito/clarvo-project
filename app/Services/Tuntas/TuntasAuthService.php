@@ -14,9 +14,9 @@ class TuntasAuthService
 
     public const LOCALE_SESSION_KEY = 'clarvo_locale';
 
-    public const GUEST_CHAT_LIMIT = 3;
+    public const GUEST_SESSION_LIMIT = 3;
 
-    public const GUEST_CHAT_COUNT_SESSION_KEY = 'clarvo_guest_chat_count';
+    public const GUEST_SESSION_COUNT_SESSION_KEY = 'clarvo_guest_session_count';
 
     public static function locale(): string
     {
@@ -39,25 +39,25 @@ class TuntasAuthService
             && empty($target['user_id']);
     }
 
-    public function guestChatsUsed(): int
+    public function guestSessionsUsed(): int
     {
-        return max(0, (int) session(self::GUEST_CHAT_COUNT_SESSION_KEY, 0));
+        return max(0, (int) session(self::GUEST_SESSION_COUNT_SESSION_KEY, 0));
     }
 
-    public function guestChatsRemaining(): int
+    public function guestSessionsRemaining(): int
     {
-        return max(0, self::GUEST_CHAT_LIMIT - $this->guestChatsUsed());
+        return max(0, self::GUEST_SESSION_LIMIT - $this->guestSessionsUsed());
     }
 
-    public function hasReachedGuestChatLimit(?array $auth = null): bool
+    public function hasReachedGuestSessionLimit(?array $auth = null): bool
     {
-        return $this->isGuest($auth) && $this->guestChatsUsed() >= self::GUEST_CHAT_LIMIT;
+        return $this->isGuest($auth) && $this->guestSessionsUsed() >= self::GUEST_SESSION_LIMIT;
     }
 
-    public function incrementGuestChatCount(): int
+    public function incrementGuestSessionCount(): int
     {
-        $next = $this->guestChatsUsed() + 1;
-        session([self::GUEST_CHAT_COUNT_SESSION_KEY => $next]);
+        $next = $this->guestSessionsUsed() + 1;
+        session([self::GUEST_SESSION_COUNT_SESSION_KEY => $next]);
 
         return $next;
     }
@@ -81,7 +81,7 @@ class TuntasAuthService
     private function establishAuthSession(array $auth): void
     {
         if (! $this->isGuest($auth)) {
-            session()->forget(self::GUEST_CHAT_COUNT_SESSION_KEY);
+            session()->forget(self::GUEST_SESSION_COUNT_SESSION_KEY);
         }
 
         session([

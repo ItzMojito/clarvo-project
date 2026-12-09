@@ -228,7 +228,7 @@ class RoleAuthAndLandingTest extends TestCase
             ->assertSee('Explore Clarvo');
     }
 
-    public function test_guest_trial_mode_is_limited_to_three_chats_then_prompts_login(): void
+    public function test_guest_trial_mode_is_limited_to_three_problem_sessions_then_prompts_login(): void
     {
         Livewire::test('pages::tuntas.landing')
             ->call('startQuickIndividual')
@@ -236,56 +236,64 @@ class RoleAuthAndLandingTest extends TestCase
 
         $component = Livewire::test('pages::tuntas.workspace')
             ->assertSet('isGuest', true)
-            ->assertSet('guestChatsUsed', 0)
-            ->assertSee('Mode coba · Sisa 3/3 chat')
+            ->assertSet('guestSessionsUsed', 0)
+            ->assertSee('Mode coba · Sisa 3/3 soal')
+            // Soal 1: bisa kirim >3 bubble chat tanpa diblokir di tengah sesi
             ->set('problemInput', 'x^2 - 5x + 6 = 0')
             ->call('startNewProblem')
+            ->assertSet('guestSessionsUsed', 1)
+            ->assertSee('Mode coba · Soal 1/3')
             ->call('askHint')
-            ->assertSet('guestChatsUsed', 1)
-            ->assertSee('Mode coba · Sisa 2/3 chat')
             ->call('askHint')
-            ->assertSet('guestChatsUsed', 2)
-            ->assertSee('Mode coba · Sisa 1/3 chat')
             ->call('askHint')
-            ->assertSet('guestChatsUsed', 3)
-            ->assertSee('Batas mode coba (3/3 chat)')
-            ->assertSee('Masuk ke akun')
-            ->assertSee('Daftar gratis');
-
-        $messageCountAtLimit = count($component->get('messages'));
-
-        // Percobaan chat ke-4 harus diblokir di sisi server
-        $component
-            ->set('microAnswer', '-2, -3')
-            ->call('submitAnswer')
             ->call('askHint')
-            ->assertSet('guestChatsUsed', 3);
+            ->assertDontSee('Batas mode coba tercapai')
+            // Soal 2
+            ->call('changeProblem')
+            ->assertSee('Mode coba · Sisa 2/3 soal')
+            ->set('problemInput', '2x + 6 = 14')
+            ->call('startNewProblem')
+            ->assertSet('guestSessionsUsed', 2)
+            ->assertSee('Mode coba · Soal 2/3')
+            // Soal 3 (sesi terakhir masih bisa dipakai sampai selesai)
+            ->call('changeProblem')
+            ->assertSee('Mode coba · Sisa 1/3 soal')
+            ->set('problemInput', '17 mod 5')
+            ->call('startNewProblem')
+            ->assertSet('guestSessionsUsed', 3)
+            ->assertSee('Mode coba · Soal 3/3')
+            ->call('askHint')
+            ->assertDontSee('Batas mode coba tercapai');
 
-        $this->assertCount($messageCountAtLimit, $component->get('messages'));
-
-        // Ganti soal setelah batas tercapai tetap menampilkan gerbang login dan menolak sesi baru
+        // Percobaan mulai soal ke-4 langsung menampilkan gerbang login dan diblokir server
         $component
             ->call('changeProblem')
-            ->assertSee('Batas mode coba tercapai (3/3 chat)')
+            ->assertSee('Batas mode coba tercapai (3/3 soal)')
+            ->assertSee('Masuk ke akun')
+            ->assertSee('Daftar gratis')
+            ->set('problemInput', 'sqrt(144)')
             ->call('startNewProblem')
-            ->assertSet('sessionId', null);
+            ->assertSet('sessionId', null)
+            ->assertSet('guestSessionsUsed', 3);
     }
 
-    public function test_authenticated_individual_has_no_three_chat_limit(): void
+    public function test_authenticated_individual_has_no_three_session_limit(): void
     {
         app(TuntasAuthService::class)->loginIndividual('raka@tuntas.local', 'tuntas123');
 
         $component = Livewire::test('pages::tuntas.workspace')
-            ->assertSet('isGuest', false)
-            ->set('problemInput', 'x^2 - 5x + 6 = 0')
-            ->call('startNewProblem')
-            ->call('askHint')
-            ->call('askHint')
-            ->call('askHint')
-            ->call('askHint')
-            ->assertSet('guestChatsUsed', 0)
-            ->assertDontSee('Batas mode coba');
+            ->assertSet('isGuest', false);
 
-        $this->assertGreaterThanOrEqual(5, count($component->get('messages')));
+        foreach (['x^2 - 5x + 6 = 0', '2x + 6 = 14', '17 mod 5', 'sqrt(144)'] as $equation) {
+            $component
+                ->set('problemInput', $equation)
+                ->call('startNewProblem')
+                ->assertNotSet('sessionId', null)
+                ->call('changeProblem');
+        }
+
+        $component
+            ->assertSet('guestSessionsUsed', 0)
+            ->assertDontSee('Batas mode coba tercapai');
     }
 }

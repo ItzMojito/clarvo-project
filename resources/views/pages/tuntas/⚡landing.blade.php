@@ -272,7 +272,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         </li>
                         <li>
                             <button type="button" wire:click="startQuickIndividual" class="w-full text-left px-3.5 py-3 rounded-xl text-[#F7D782] hover:bg-white/10 font-semibold cursor-pointer">
-                                {{ $en ? 'Try free (3 chats)' : 'Coba dulu (3 chat)' }}
+                                {{ $en ? 'Try free (3 problems)' : 'Coba dulu (3 soal)' }}
                             </button>
                         </li>
                         <li>
@@ -358,8 +358,8 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 
                     <p class="text-xs sm:text-sm text-[#BFD8CC] pt-0.5">
                         {{ $en
-                            ? 'Free trial includes 3 chats without an account — sign in anytime to continue unlimited.'
-                            : 'Mode coba gratis hingga 3 chat tanpa akun — masuk kapan saja untuk lanjut tanpa batas.' }}
+                            ? 'Free trial includes 3 problem sessions without an account — sign in anytime to continue unlimited.'
+                            : 'Mode coba gratis hingga 3 sesi soal tanpa akun — masuk kapan saja untuk lanjut tanpa batas.' }}
                     </p>
                 </div>
 

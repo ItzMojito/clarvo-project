@@ -1,0 +1,169 @@
+name: Laporan bug (Bug report)
+description: Laporkan bug Clarvo dengan langkah yang bisa kami ulangi.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tulis langkah dan jawaban persis seperti yang kamu ketik, supaya kami bisa mengulang bug-nya.
+        Jangan tulis nama asli siswa, kata sandi, `SYMPY_API_SECRET` atau `GEMINI_API_KEY` di laporan ini.
+
+  - type: input
+    id: summary
+    attributes:
+      label: Ringkasan (Summary)
+      description: Satu kalimat tentang apa yang salah.
+      placeholder: "Pesan penutup sesi tidak menyebut soal milik siswa"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Bagian aplikasi (Area)
+      options:
+        - "Ruang belajar: alur langkah dan gerbang"
+        - "Ruang belajar: petunjuk, teori, umpan balik"
+        - Pemeriksa jawaban SymPy
+        - Umpan balik Gemini
+        - Dasbor guru
+        - Landing, daftar, masuk
+        - Instalasi atau deploy
+        - Lainnya
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Seberapa parah (Severity)
+      options:
+        - Menghalangi belajar (siswa tidak bisa lanjut)
+        - Hasil salah (jawaban benar ditolak, salah diterima, skor keliru)
+        - Membingungkan (alur atau pesan tidak sesuai tujuan)
+        - Tampilan saja
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Versi (Version)
+      description: |
+        Lokal: hasil `git rev-parse --short HEAD` dan nama branch.
+        Deploy: alamat situsnya dan tanggal mencoba.
+      placeholder: "ebbd586 di main, atau https://<space>.hf.space pada 12-12-2026"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Dijalankan di (Running on)
+      options:
+        - Lokal (Herd / php artisan serve)
+        - Hugging Face Spaces
+        - Render
+        - Vercel
+        - Lainnya
+    validations:
+      required: true
+
+  - type: dropdown
+    id: language
+    attributes:
+      label: Mode bahasa (Language)
+      options:
+        - Indonesia
+        - English
+    validations:
+      required: true
+
+  - type: dropdown
+    id: role
+    attributes:
+      label: Masuk sebagai (Role)
+      options:
+        - Tamu atau mode pribadi
+        - Siswa dengan kode kelas
+        - Guru
+        - Belum masuk
+    validations:
+      required: true
+
+  - type: input
+    id: problem
+    attributes:
+      label: Soal yang dimasukkan (Problem typed)
+      description: Salin persis seperti yang kamu ketik di ruang belajar. Kosongkan kalau bug tidak terkait soal.
+      placeholder: "1 + 1 ="
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah untuk mengulang (Steps to reproduce)
+      description: Tulis tiap langkah dan jawaban yang kamu kirim, termasuk saat kamu menekan Hint.
+      placeholder: |
+        1. Masuk sebagai tamu, mode Indonesia.
+        2. Ketik soal 1 + 1 = lalu Mulai.
+        3. Langkah 1: jawab 2.
+        4. Langkah 2: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Yang terjadi (What happened)
+      description: Salin pesan tutor yang keliru, kalau ada.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Yang seharusnya (What should happen)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: gemini
+    attributes:
+      label: Gemini aktif? (Gemini on?)
+      description: Lihat baris Gemini di `php artisan clarvo:check`. MATI berarti tidak aktif.
+      options:
+        - Tidak (MATI)
+        - Ya
+        - Tidak tahu
+    validations:
+      required: true
+
+  - type: textarea
+    id: check
+    attributes:
+      label: Hasil clarvo:check (khusus lokal)
+      description: Tempel hasil `php artisan clarvo:check`. Boleh kosong untuk versi deploy.
+      render: text
+
+  - type: input
+    id: device
+    attributes:
+      label: Perangkat dan browser (Device and browser)
+      placeholder: "Android 14, Chrome 131"
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Tangkapan layar atau log (Screenshots or logs)
+      description: Seret gambar ke sini. Log Laravel ada di `storage/logs/laravel.log`.
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Sebelum mengirim
+      options:
+        - label: Saya sudah mencari dan belum ada issue yang sama.
+          required: true
+        - label: Laporan ini tidak memuat nama asli siswa, kata sandi atau kunci API.
+          required: true

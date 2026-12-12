@@ -810,16 +810,17 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
     color: #134A3F;
 }
 
+/* Emas hanya untuk satu kontrol per layar (Periksa), jadi tombol aksi hijau. Teks 9,3:1, tombol vs panel 9,4:1. */
 .math-kbd-key--accent {
-    background-color: var(--kawung-gold);
-    border-color: #C78C14;
-    color: #092B24;
+    background-color: #134A3F;
+    border-color: #0B352D;
+    color: #F3F6F5;
     font-weight: 700;
 }
 
 .math-kbd-key--accent:hover {
-    background-color: var(--kawung-gold-hover);
-    border-color: #A8740C;
+    background-color: #0E4D42;
+    border-color: #0B352D;
 }
 
 .math-kbd-key--submit {

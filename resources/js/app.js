@@ -145,7 +145,16 @@ function syncDockedKeypad({ scroll = true } = {}) {
     document.body.style.setProperty('--math-kbd-height', `${height}px`);
     if (!scroll) return;
     const input = document.getElementById(keypad.dataset.targetInput);
-    const overlap = input ? input.getBoundingClientRect().bottom - (window.innerHeight - height - 16) : 0;
+    if (!input) return;
+    // Utamakan tombol di [data-math-dock-anchor] (Periksa, Petunjuk); kalau layar terlalu pendek, cukup input-nya.
+    const limit = window.innerHeight - height - 16;
+    const anchor = keypad.closest('[data-math-wrapper]')?.querySelector('[data-math-dock-anchor]');
+    const inputBox = input.getBoundingClientRect();
+    let overlap = inputBox.bottom - limit;
+    if (anchor) {
+        const anchorOverlap = anchor.getBoundingClientRect().bottom - limit;
+        if (inputBox.top - anchorOverlap >= 8) overlap = anchorOverlap;
+    }
     if (overlap > 0) {
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         window.scrollBy({ top: overlap, behavior: reduce ? 'auto' : 'smooth' });

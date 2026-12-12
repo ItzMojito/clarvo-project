@@ -742,7 +742,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                             </svg>
                                         </button>
                                     </div>
-                                    <div class="flex gap-2.5">
+                                    <div class="flex gap-2.5" data-math-dock-anchor>
                                         <button
                                             type="submit"
                                             class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-[#092B24] text-sm font-bold transition cursor-pointer min-h-[46px] whitespace-nowrap"

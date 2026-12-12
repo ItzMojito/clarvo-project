@@ -1161,19 +1161,25 @@ class IsomorphicItemGeneratorService
             ];
         }
         if ($stepOrder === 2) {
-            $gates = [
-                ['label' => '5 × 4', 'val' => '20'],
-                ['label' => '18 - 6', 'val' => '12'],
-                ['label' => '7 + 9', 'val' => '16'],
-                ['label' => '6 × 7', 'val' => '42'],
-            ];
-            $g = $gates[array_rand($gates)];
+            // Gerbang meniru bentuk bagian prioritas soal siswa (1 + 1 → 4 + 7); daftar tetap hanya cadangan.
+            $mirror = $this->sameShapeArithmetic($step1Label, [$step1Val]);
+            if ($mirror !== null) {
+                $g = ['label' => $mirror['expr'], 'val' => $mirror['val']];
+            } else {
+                $gates = [
+                    ['label' => '5 × 4', 'val' => '20'],
+                    ['label' => '18 - 6', 'val' => '12'],
+                    ['label' => '7 + 9', 'val' => '16'],
+                    ['label' => '6 × 7', 'val' => '42'],
+                ];
+                $g = $gates[array_rand($gates)];
+            }
 
             return [
                 'label' => $en ? 'GATE 1 · PRIORITY OPERATION' : 'GERBANG 1 · OPERASI PRIORITAS',
                 'prompt' => $en
-                    ? "Quick check: what is {$g['label']}?"
-                    : "Uji kecepatan berhitung: berapakah hasil dari {$g['label']}?",
+                    ? "Prove it with new numbers: what is {$g['label']}?"
+                    : "Buktikan dengan angka baru: berapakah hasil dari {$g['label']}?",
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $g['val'],
                 'required_form' => 'single_value',
@@ -1192,19 +1198,23 @@ class IsomorphicItemGeneratorService
                 'forbidden' => [$expected],
             ];
         }
-        $transfers = [
-            ['expr' => '(10 + 5) × 4', 'val' => '60'],
-            ['expr' => '8 + 6 × 5', 'val' => '38'],
-            ['expr' => '(24 - 9) × 2', 'val' => '30'],
-            ['expr' => '30 - 4 × 5', 'val' => '10'],
-        ];
-        $t = $transfers[array_rand($transfers)];
+        // Soal transfer = seluruh soal siswa dengan angka baru.
+        $t = $this->sameShapeArithmetic((string) ($params['expr'] ?? $latex), [$expected]);
+        if ($t === null) {
+            $transfers = [
+                ['expr' => '(10 + 5) × 4', 'val' => '60'],
+                ['expr' => '8 + 6 × 5', 'val' => '38'],
+                ['expr' => '(24 - 9) × 2', 'val' => '30'],
+                ['expr' => '30 - 4 × 5', 'val' => '10'],
+            ];
+            $t = $transfers[array_rand($transfers)];
+        }
 
         return [
             'label' => $en ? 'ARITHMETIC TRANSFER PROBLEM' : 'SOAL TRANSFER ARITMETIKA',
             'prompt' => $en
-                ? "Solve independently following the order of operations: {$t['expr']}."
-                : "Selesaikan secara mandiri dengan urutan operasi yang tepat: {$t['expr']}.",
+                ? "Solve one of the same kind on your own: {$t['expr']}."
+                : "Selesaikan sendiri soal sejenis dengan angka baru: {$t['expr']}.",
             'placeholder' => $this->singlePlaceholder($lang),
             'expected_expr' => $t['val'],
             'required_form' => 'single_value',
@@ -1311,6 +1321,65 @@ class IsomorphicItemGeneratorService
     /**
      * Evaluator aritmetika aman tanpa eval() (+, -, *, /, tanda kurung).
      */
+    /**
+     * Hasilnya bulat kalau soal asli bulat, tidak negatif kalau soal asli tidak negatif, dan tidak ada di $avoidValues.
+     *
+     * @return array{expr: string, val: string}|null null kalau 40 percobaan tidak menemukan angka yang cocok
+     */
+    private function sameShapeArithmetic(string $expr, array $avoidValues = []): ?array
+    {
+        $tokens = $this->tokenizeArithmetic(str_replace('×', '*', $expr));
+        $original = $tokens ? $this->evalBasicArithmetic(implode('', $tokens)) : null;
+        if ($original === null) {
+            return null;
+        }
+
+        $wantInteger = ! str_contains($original['value'], '/');
+        $allowNegative = str_starts_with($original['value'], '-');
+
+        for ($try = 0; $try < 40; $try++) {
+            $fresh = [];
+            foreach ($tokens as $i => $token) {
+                if (! ctype_digit($token)) {
+                    $fresh[] = $token;
+
+                    continue;
+                }
+                // Angka di samping × atau / maksimal 9 supaya masih bisa dihitung di kepala.
+                $nearMulDiv = in_array($tokens[$i - 1] ?? null, ['*', '/'], true) || in_array($tokens[$i + 1] ?? null, ['*', '/'], true);
+                $fresh[] = (string) random_int(2, $nearMulDiv ? 9 : max(20, min((int) $token, 99)));
+            }
+
+            $result = $fresh === $tokens ? null : $this->evalBasicArithmetic(implode('', $fresh));
+            if ($result === null
+                || ($wantInteger && str_contains($result['value'], '/'))
+                || (! $allowNegative && str_starts_with($result['value'], '-'))
+                || in_array($result['value'], $avoidValues, true)) {
+                continue;
+            }
+
+            return ['expr' => $this->formatArithmeticTokens($fresh), 'val' => $result['value']];
+        }
+
+        return null;
+    }
+
+    /** Minus unary tetap rapat dengan angkanya (-3). */
+    private function formatArithmeticTokens(array $tokens): string
+    {
+        $text = '';
+        foreach ($tokens as $i => $token) {
+            $previous = $tokens[$i - 1] ?? null;
+            $isUnaryMinus = $token === '-' && ($previous === null || in_array($previous, ['(', '+', '-', '*', '/'], true));
+
+            $text .= in_array($token, ['+', '-', '*', '/'], true) && ! $isUnaryMinus
+                ? ' '.($token === '*' ? '×' : $token).' '
+                : $token;
+        }
+
+        return $text;
+    }
+
     private function evalBasicArithmetic(string $expr): ?array
     {
         $tokens = $this->tokenizeArithmetic($expr);

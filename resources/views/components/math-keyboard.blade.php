@@ -35,8 +35,8 @@
     class="math-kbd-panel"
 >
     {{-- Baris pintasan cepat sesuai konteks (box soal / box jawaban & chat AI) --}}
-    <div class="flex items-start justify-between gap-2 pb-1.5 border-b border-[#DCE6E2]">
-        <div class="flex flex-wrap items-center gap-1.5">
+    <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#DCE6E2]">
+        <div class="flex flex-wrap items-center gap-2">
             @foreach ($quickChips as $chip)
                 <button
                     type="button"
@@ -60,7 +60,7 @@
     </div>
 
     {{-- Grid tombol matematika (Baris 1-4: 6 kolom) --}}
-    <div class="grid grid-cols-6 gap-1.5">
+    <div class="grid grid-cols-6 gap-2">
         {{-- Baris 1 --}}
         <button type="button" data-math-insert="(" aria-label="{{ $en ? 'Open parenthesis' : 'Kurung buka' }}" class="math-kbd-key math-kbd-key--fn math-expr">(</button>
         <button type="button" data-math-insert=")" aria-label="{{ $en ? 'Close parenthesis' : 'Kurung tutup' }}" class="math-kbd-key math-kbd-key--fn math-expr">)</button>
@@ -95,7 +95,7 @@
     </div>
 
     {{-- Baris 5: Tombol Aksi & Navigasi (7 kolom sesuai referensi gambar) --}}
-    <div class="grid grid-cols-7 gap-1.5">
+    <div class="grid grid-cols-7 gap-1">
         <button type="button" data-math-action="abc" aria-label="{{ $en ? 'Switch to letter keyboard' : 'Ganti ke keyboard huruf biasa' }}" class="math-kbd-key math-kbd-key--accent text-xs sm:text-sm">
             abc
         </button>

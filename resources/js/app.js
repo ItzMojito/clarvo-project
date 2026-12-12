@@ -131,6 +131,29 @@ function syncMathInputModes() {
     });
 }
 
+// Di ponsel keyboard menempel di bawah layar (CSS), jadi halaman diberi ruang bawah dan input digeser ke atas keyboard.
+function syncDockedKeypad({ scroll = true } = {}) {
+    const keypad = [...openMathKeypads].map((id) => document.getElementById(id)).find((k) => k && !k.hidden);
+    const docked = Boolean(keypad) && getComputedStyle(keypad).position === 'fixed';
+    document.body.classList.toggle('math-kbd-open', docked);
+    if (!docked) {
+        document.body.style.removeProperty('--math-kbd-height');
+        return;
+    }
+
+    const height = keypad.offsetHeight;
+    document.body.style.setProperty('--math-kbd-height', `${height}px`);
+    if (!scroll) return;
+    const input = document.getElementById(keypad.dataset.targetInput);
+    const overlap = input ? input.getBoundingClientRect().bottom - (window.innerHeight - height - 16) : 0;
+    if (overlap > 0) {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollBy({ top: overlap, behavior: reduce ? 'auto' : 'smooth' });
+    }
+}
+
+window.addEventListener('resize', () => syncDockedKeypad({ scroll: false }));
+
 function syncMathKeypads() {
     for (const keypadId of [...openMathKeypads]) {
         const keypad = document.getElementById(keypadId);
@@ -143,6 +166,7 @@ function syncMathKeypads() {
         if (toggle) toggle.setAttribute('aria-expanded', 'true');
     }
     syncMathInputModes();
+    syncDockedKeypad();
 }
 
 function setMathKeypadOpen(keypadId, shouldOpen, { markDismissed = false } = {}) {
@@ -160,12 +184,14 @@ function setMathKeypadOpen(keypadId, shouldOpen, { markDismissed = false } = {})
         openMathKeypads.add(keypadId);
         dismissedMathKeypads.delete(keypadId);
         syncMathInputModes();
+        syncDockedKeypad();
         return;
     }
 
     if (keypad) keypad.hidden = true;
     if (toggle) toggle.setAttribute('aria-expanded', 'false');
     openMathKeypads.delete(keypadId);
+    syncDockedKeypad();
     if (markDismissed) {
         dismissedMathKeypads.add(keypadId);
     } else {

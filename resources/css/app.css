@@ -316,8 +316,9 @@ html {
 
 /* Compositor-based opt-in animations */
 @media (prefers-reduced-motion: no-preference) {
+    /* backwards, bukan both: transform yang tertinggal setelah animasi mengurung elemen fixed seperti keyboard ponsel. */
     .animate-flow-in {
-        animation: kawung-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: kawung-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
 
     .animate-flow-delay-1 {
@@ -371,9 +372,10 @@ html {
     }
 }
 
+/* Diam di transform none (bukan translateY(0)) supaya keyboard ponsel yang fixed tidak terkurung di kartu ini. */
 .gate-card-flow {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
     transition:
         opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
         transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
@@ -854,6 +856,29 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
         width: 2.75rem;
         height: 2.75rem;
         inset-inline-end: 0.2rem;
+    }
+}
+
+/* Di ponsel keyboard menempel di bawah layar selebar layar, supaya tombol bisa 48 px (DESIGN.md, Touch targets). */
+@media (max-width: 639px) {
+    .math-kbd-panel {
+        position: fixed;
+        inset-inline: 0;
+        inset-block-end: 0;
+        z-index: 40;
+        margin-block-start: 0;
+        border-radius: 1rem 1rem 0 0;
+        border-inline-width: 0;
+        border-block-end-width: 0;
+        padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    }
+
+    .math-kbd-key {
+        min-block-size: 48px;
+    }
+
+    body.math-kbd-open {
+        padding-block-end: var(--math-kbd-height, 0px);
     }
 }
 

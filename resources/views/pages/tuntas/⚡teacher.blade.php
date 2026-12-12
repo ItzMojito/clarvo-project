@@ -201,37 +201,37 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
         <div class="space-y-4 animate-flow-in">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <p class="text-sm font-bold text-[#9DC4B9]">
+                    <p class="text-sm font-bold text-kawung-on-dark-muted">
                         {{ $en ? 'Teacher dashboard · BKT mastery monitoring' : 'Dasbor guru · Pemantauan penguasaan BKT' }}
                     </p>
                     <h1 class="text-2xl sm:text-3xl font-bold text-white mt-1 tracking-tight">
                         {{ $en ? 'Class progress monitor' : 'Pemantauan kemajuan kelas' }}
                     </h1>
                 </div>
-                <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-sm font-medium text-[#D2E3DB]">
+                <span class="inline-flex items-center px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-sm font-medium text-kawung-on-dark-muted">
                     {{ $en ? 'Gate threshold 0.85' : 'Ambang gerbang 0,85' }}
                 </span>
             </div>
 
             {{-- Summary KPI Cards Inside Kawung Header --}}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div class="rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs p-3.5 sm:p-4">
-                    <p class="text-sm font-bold text-[#9DC4B9]">{{ $en ? 'Total learners' : 'Total pelajar' }}</p>
+                <div class="rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs p-4 sm:p-4">
+                    <p class="text-sm font-bold text-kawung-on-dark-muted">{{ $en ? 'Total learners' : 'Total pelajar' }}</p>
                     <p class="text-2xl font-bold text-white mt-1 tabular-nums">{{ $stats['total'] }}</p>
                 </div>
 
-                <div class="rounded-xl p-3.5 sm:p-4 {{ $stats['needs_help'] > 0 ? 'bg-[#EBB134] text-[#092B24] shadow-xs' : 'bg-white/10 border border-white/15 text-white' }}">
-                    <p class="text-sm font-bold {{ $stats['needs_help'] > 0 ? 'text-[#092B24]/80' : 'text-[#9DC4B9]' }}">{{ $en ? 'Needs help' : 'Perlu bantuan' }}</p>
+                <div class="rounded-xl p-4 sm:p-4 {{ $stats['needs_help'] > 0 ? 'bg-[#EBB134] text-kawung-forest shadow-xs' : 'bg-white/10 border border-white/15 text-white' }}">
+                    <p class="text-sm font-bold {{ $stats['needs_help'] > 0 ? 'text-kawung-forest/80' : 'text-kawung-on-dark-muted' }}">{{ $en ? 'Needs help' : 'Perlu bantuan' }}</p>
                     <p class="text-2xl font-bold mt-1 tabular-nums">{{ $stats['needs_help'] }}</p>
                 </div>
 
-                <div class="rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs p-3.5 sm:p-4">
-                    <p class="text-sm font-bold text-[#9DC4B9]">{{ $en ? 'In progress' : 'Sedang belajar' }}</p>
+                <div class="rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs p-4 sm:p-4">
+                    <p class="text-sm font-bold text-kawung-on-dark-muted">{{ $en ? 'In progress' : 'Sedang belajar' }}</p>
                     <p class="text-2xl font-bold text-white mt-1 tabular-nums">{{ $stats['active'] }}</p>
                 </div>
 
-                <div class="rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs p-3.5 sm:p-4">
-                    <p class="text-sm font-bold text-[#9DC4B9]">{{ $en ? 'Completed' : 'Tuntas mandiri' }}</p>
+                <div class="rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs p-4 sm:p-4">
+                    <p class="text-sm font-bold text-kawung-on-dark-muted">{{ $en ? 'Completed' : 'Tuntas mandiri' }}</p>
                     <p class="text-2xl font-bold text-white mt-1 tabular-nums">{{ $stats['completed'] }}</p>
                 </div>
             </div>
@@ -243,17 +243,17 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
             {{-- Toolbar Filter & Search --}}
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h2 id="class-overview-heading" class="text-base sm:text-lg font-bold text-[#0B352D]">
+                    <h2 id="class-overview-heading" class="text-base sm:text-lg font-bold text-kawung-forest">
                         {{ $en ? "Learner sessions ({$rows->count()})" : "Daftar sesi pelajar ({$rows->count()})" }}
                     </h2>
-                    <p class="text-sm text-[#526B65] mt-0.5 max-w-[65ch]">
+                    <p class="text-sm text-kawung-muted mt-1 max-w-[65ch]">
                         {{ $en
                             ? 'Mastery below 0.85 keeps the next gate locked. Hint ratio > 1 indicates hint dependency.'
                             : 'Penguasaan di bawah 0,85 belum membuka gerbang. Rasio petunjuk > 1 menandakan pelajar bergantung pada bantuan.' }}
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     <search class="w-full sm:w-auto">
                         <form wire:submit.prevent class="relative">
                             <label for="teacher-search" class="visually-hidden">{{ $en ? 'Search learner code' : 'Cari kode pelajar' }}</label>
@@ -265,7 +265,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                                 autocorrect="off"
                                 autocapitalize="characters"
                                 spellcheck="false"
-                                class="w-full sm:w-56 rounded-xl border border-[#C7D6D1] bg-[#FAFDFC] px-3.5 py-2 text-sm font-medium text-[#0B352D] placeholder:text-[#667B76] focus:bg-white focus:border-[#0B352D] min-h-11"
+                                class="w-full sm:w-56 rounded-xl border border-kawung-border bg-[#FAFDFC] px-4 py-2 text-sm font-medium text-kawung-forest placeholder:text-kawung-muted focus:bg-white focus:border-[#0B352D] min-h-11"
                             >
                         </form>
                     </search>
@@ -283,13 +283,13 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                             'completed' => 'Tuntas',
                         ];
                     @endphp
-                    <div class="flex flex-wrap gap-1.5" role="group" aria-label="{{ $en ? 'Filter learner status' : 'Filter status pelajar' }}">
+                    <div class="flex flex-wrap gap-2" role="group" aria-label="{{ $en ? 'Filter learner status' : 'Filter status pelajar' }}">
                         @foreach ($filterLabels as $key => $label)
                             <button
                                 type="button"
                                 wire:click="setFilter('{{ $key }}')"
                                 aria-pressed="{{ $filter === $key ? 'true' : 'false' }}"
-                                class="px-3 py-2 rounded-xl text-sm font-bold transition cursor-pointer min-h-11 {{ $filter === $key ? 'bg-[#0B352D] text-white shadow-xs' : 'bg-[#EAF2EF] text-[#0B352D] hover:bg-[#DCEAE5]' }}"
+                                class="px-3 py-2 rounded-xl text-sm font-bold transition cursor-pointer min-h-11 {{ $filter === $key ? 'bg-[#0B352D] text-white shadow-xs' : 'bg-[#EAF2EF] text-kawung-forest hover:bg-[#DCEAE5]' }}"
                             >
                                 {{ $label }}
                             </button>
@@ -301,10 +301,10 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
             {{-- Accessible Responsive Data Table --}}
             @if ($rows->isEmpty())
                 <div class="rounded-xl border border-dashed border-[#C7D6D1] bg-[#FAFDFC] p-10 text-center space-y-2">
-                    <p class="text-sm font-bold text-[#0B352D]">
+                    <p class="text-sm font-bold text-kawung-forest">
                         {{ $en ? 'No learners match this filter.' : 'Tidak ada data pelajar pada filter ini.' }}
                     </p>
-                    <p class="text-sm text-[#526B65]">
+                    <p class="text-sm text-kawung-muted">
                         {{ $en ? 'Change your search query or select the "All" filter.' : 'Ubah kata kunci pencarian atau pilih filter "Semua".' }}
                     </p>
                 </div>
@@ -337,22 +337,22 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                                 <tr wire:key="teacher-row-{{ $r->id }}">
                                     <th scope="row">
                                         <div class="flex items-center gap-2">
-                                            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#EAF2EF] text-[#0B352D] border border-[#C8D7D2] text-[#092B24] font-bold text-sm shrink-0">
+                                            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#EAF2EF] text-kawung-forest border border-[#C8D7D2] text-kawung-forest font-bold text-sm shrink-0">
                                                 {{ $r->code }}
                                             </span>
                                             <span class="text-sm font-medium opacity-75 md:hidden">{{ $r->class_name }}</span>
                                         </div>
                                     </th>
-                                    <td data-label="{{ $en ? 'Active problem' : 'Soal aktif' }}" class="math-expr font-semibold text-[#0B352D] whitespace-nowrap">
+                                    <td data-label="{{ $en ? 'Active problem' : 'Soal aktif' }}" class="math-expr font-semibold text-kawung-forest whitespace-nowrap">
                                         <span>{!! $this->formatMath($r->problem) !!}</span>
                                     </td>
-                                    <td data-label="{{ $en ? 'Current step' : 'Langkah saat ini' }}" class="text-[#1E3B35] font-medium">
+                                    <td data-label="{{ $en ? 'Current step' : 'Langkah saat ini' }}" class="text-kawung-forest font-medium">
                                         @if ($r->status === 'completed')
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm font-bold">
+                                            <span class="inline-flex items-center gap-2 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm font-bold">
                                                 <span aria-hidden="true">✓</span> {{ $r->current_step }}
                                             </span>
                                         @elseif ($r->status === 'remedial')
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-sm font-bold">
+                                            <span class="inline-flex items-center gap-2 px-2 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-sm font-bold">
                                                 <span aria-hidden="true">↻</span> {{ $r->current_step }}
                                             </span>
                                         @else
@@ -362,8 +362,8 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                                     <td data-label="{{ $en ? 'Weakest concept' : 'Konsep terlemah' }}">
                                         <div class="flex-1 min-w-0 max-w-[240px] sm:min-w-[170px] space-y-1">
                                             <div class="flex items-center justify-between gap-2 text-sm">
-                                                <span class="font-medium text-[#3A544E]">{{ $r->weakest_name }}</span>
-                                                <span class="font-bold tabular-nums {{ $passedGate ? 'text-emerald-700' : 'text-[#0B352D]' }}">
+                                                <span class="font-medium text-kawung-muted">{{ $r->weakest_name }}</span>
+                                                <span class="font-bold tabular-nums {{ $passedGate ? 'text-emerald-700' : 'text-kawung-forest' }}">
                                                     {{ number_format($r->weakest_score, 2, $en ? '.' : ',', $en ? ',' : '.') }}
                                                 </span>
                                             </div>
@@ -378,25 +378,25 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                                     </td>
                                     <td data-label="{{ $en ? 'Hints (per step)' : 'Petunjuk (per langkah)' }}" class="tabular-nums">
                                         @if ($highHintRatio)
-                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-sm font-bold">
+                                            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-sm font-bold">
                                                 <x-icon name="bulb" :size="14" /> {{ $r->hints_label }}
                                             </span>
                                         @else
-                                            <span class="text-sm font-semibold text-[#3A544E]">{{ $r->hints_label }}</span>
+                                            <span class="text-sm font-semibold text-kawung-muted">{{ $r->hints_label }}</span>
                                         @endif
                                     </td>
                                     <td data-label="{{ $en ? 'Needs help' : 'Perlu bantuan' }}">
                                         @if ($r->needs_help)
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-sm font-bold">
+                                            <span class="inline-flex items-center gap-2 px-2 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-sm font-bold">
                                                 <x-icon name="warning" :size="14" /> {{ $r->needs_help }}
                                             </span>
                                         @else
-                                            <span class="inline-flex items-center gap-1 text-sm font-medium text-[#667B76]">
+                                            <span class="inline-flex items-center gap-1 text-sm font-medium text-kawung-muted">
                                                 {{ $en ? 'Safe' : 'Aman' }}
                                             </span>
                                         @endif
                                     </td>
-                                    <td data-label="{{ $en ? 'Last activity' : 'Aktivitas terakhir' }}" class="text-sm font-medium text-[#526B65] tabular-nums whitespace-nowrap">
+                                    <td data-label="{{ $en ? 'Last activity' : 'Aktivitas terakhir' }}" class="text-sm font-medium text-kawung-muted tabular-nums whitespace-nowrap">
                                         {{ $r->last_activity }}
                                     </td>
                                 </tr>

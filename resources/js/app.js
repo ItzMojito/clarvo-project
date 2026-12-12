@@ -144,9 +144,22 @@ function syncDockedKeypad({ scroll = true } = {}) {
     const height = keypad.offsetHeight;
     document.body.style.setProperty('--math-kbd-height', `${height}px`);
     if (!scroll) return;
+    const overlap = dockedOverlap(keypad, height);
+    if (overlap > 0) {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollBy({ top: overlap, behavior: reduce ? 'auto' : 'smooth' });
+        // Scroll halus bisa berhenti lebih awal; ukur ulang lalu koreksi sisanya.
+        window.setTimeout(() => {
+            const rest = dockedOverlap(keypad, height);
+            if (!keypad.hidden && rest > 1) window.scrollBy({ top: rest, behavior: 'auto' });
+        }, 600);
+    }
+}
+
+// Utamakan tombol di [data-math-dock-anchor] (Periksa, Petunjuk); kalau layar terlalu pendek, cukup input-nya.
+function dockedOverlap(keypad, height) {
     const input = document.getElementById(keypad.dataset.targetInput);
-    if (!input) return;
-    // Utamakan tombol di [data-math-dock-anchor] (Periksa, Petunjuk); kalau layar terlalu pendek, cukup input-nya.
+    if (!input) return 0;
     const limit = window.innerHeight - height - 16;
     const anchor = keypad.closest('[data-math-wrapper]')?.querySelector('[data-math-dock-anchor]');
     const inputBox = input.getBoundingClientRect();
@@ -155,10 +168,7 @@ function syncDockedKeypad({ scroll = true } = {}) {
         const anchorOverlap = anchor.getBoundingClientRect().bottom - limit;
         if (inputBox.top - anchorOverlap >= 8) overlap = anchorOverlap;
     }
-    if (overlap > 0) {
-        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        window.scrollBy({ top: overlap, behavior: reduce ? 'auto' : 'smooth' });
-    }
+    return overlap;
 }
 
 window.addEventListener('resize', () => syncDockedKeypad({ scroll: false }));

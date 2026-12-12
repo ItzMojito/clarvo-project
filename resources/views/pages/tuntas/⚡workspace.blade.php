@@ -297,13 +297,13 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
     <x-kawung-header current="workspace" :lang="$lang" :role="$role" :privacyTag="$privacyTag" :badge="$badgeFull" :mobileBadge="$badgeShort">
         @if (!$session)
             <div class="py-2 sm:py-4 animate-flow-in">
-                <p class="text-xs sm:text-xs font-bold text-[#9DC4B9]">
+                <p class="text-xs sm:text-xs font-bold text-kawung-on-dark-muted">
                     {{ $en ? 'Workspace · Socratic math tutor' : 'Ruang belajar · Tutor matematika Sokratik' }}
                 </p>
                 <h1 class="text-2xl sm:text-3xl font-bold text-white mt-1 tracking-tight">
                     {{ $en ? 'Enter a math problem' : 'Masukkan soal matematika' }}
                 </h1>
-                <p class="text-xs sm:text-sm text-[#D2E3DB] mt-1 max-w-2xl">
+                <p class="text-xs sm:text-sm text-kawung-on-dark-muted mt-1 max-w-2xl">
                     {{ $en
                         ? 'Supports quadratic equations, linear equations, modulo, division, and core formulas with Socratic guidance and SymPy verification.'
                         : 'Mendukung persamaan kuadrat, persamaan linear, modulus, hasil bagi, dan rumus dasar lain dengan bimbingan Sokratik serta verifikasi SymPy.' }}
@@ -328,7 +328,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             <div class="space-y-4 animate-flow-in">
                 <div class="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <p class="text-xs font-bold text-[#9DC4B9]">
+                        <p class="text-xs font-bold text-kawung-on-dark-muted">
                             {{ $en ? 'Your problem' : 'Soalmu' }} &middot; {{ $targetConceptLabel }}
                         </p>
                         <h1 class="math-expr text-2xl sm:text-4xl font-bold text-white mt-1 tracking-tight">
@@ -337,16 +337,16 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                     </div>
 
                     <div class="flex items-center gap-3 text-xs sm:text-sm">
-                        <span class="text-[#D2E3DB] font-medium tabular-nums hidden sm:inline">
+                        <span class="text-kawung-on-dark-muted font-medium tabular-nums hidden sm:inline">
                             {{ $en ? 'Step' : 'Langkah' }} <strong class="text-white">{{ $currentStepNum }}</strong> {{ $en ? 'of' : 'dari' }} {{ $totalSteps }}
                         </span>
-                        <span class="text-[#D2E3DB] font-medium tabular-nums sm:hidden">
+                        <span class="text-kawung-on-dark-muted font-medium tabular-nums sm:hidden">
                             {{ $en ? 'Step' : 'Langkah' }} {{ $currentStepNum }}/{{ $totalSteps }}
                         </span>
                         <button
                             type="button"
                             wire:click="changeProblem"
-                            class="text-[#EBB134] hover:text-[#F5C04B] font-bold underline underline-offset-4 transition-colors cursor-pointer px-1.5 rounded-lg inline-flex items-center min-h-11"
+                            class="text-kawung-gold hover:text-kawung-gold-hover font-bold underline underline-offset-4 transition-colors cursor-pointer px-2 rounded-lg inline-flex items-center min-h-11"
                         >
                             {{ $en ? 'Change problem' : 'Ganti soal' }}
                         </button>
@@ -355,7 +355,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
                 {{-- Mobile Compact Stepper Bar (< md) --}}
                 <div class="md:hidden space-y-2" aria-label="{{ $en ? "Step progress {$currentStepNum} of {$totalSteps}" : "Progres langkah {$currentStepNum} dari {$totalSteps}" }}">
-                    <div class="grid {{ $mobileGridClass }} gap-1.5">
+                    <div class="grid {{ $mobileGridClass }} gap-2">
                         @foreach ($steps as $st)
                             @php
                                 $segClass = match ($st->status) {
@@ -377,8 +377,8 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                             $isPassed = $st->status === 'passed';
                             $isActive = $st->status === 'active';
                             $cardStyle = match ($st->status) {
-                                'passed' => 'bg-[#EBB134] text-[#092B24] border-[#F4C456] shadow-xs',
-                                'active' => 'bg-white text-[#092B24] border-white ring-2 ring-[#EBB134]/70 shadow-lg scale-[1.02]',
+                                'passed' => 'bg-[#EBB134] text-kawung-forest border-[#F4C456] shadow-xs',
+                                'active' => 'bg-white text-kawung-forest border-white ring-2 ring-[#EBB134]/70 shadow-lg scale-[1.02]',
                                 default => 'bg-white/10 text-white/80 border-white/15 backdrop-blur-xs',
                             };
                         @endphp
@@ -390,21 +390,21 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                             class="step-card-item rounded-xl border p-3 flex flex-col justify-between min-h-[86px] transition-colors duration-300 {{ $cardStyle }}"
                         >
                             <div class="flex items-center justify-between gap-1">
-                                <span class="text-xs font-bold tabular-nums {{ $isPassed || $isActive ? 'text-[#092B24]/70' : 'text-[#BFD8CC]' }}">
+                                <span class="text-xs font-bold tabular-nums {{ $isPassed || $isActive ? 'text-kawung-forest/70' : 'text-kawung-on-dark-muted' }}">
                                     {{ $meta['num'] }}
                                 </span>
                                 @if ($meta['gate_badge'])
-                                    <span class="text-xs font-bold px-1.5 py-0.5 rounded {{ $isActive ? 'bg-[#EAF2EF] text-[#0B352D]' : ($isPassed ? 'bg-[#092B24]/15 text-[#092B24]' : 'bg-white/10 text-[#D2E3DB]') }}">
+                                    <span class="text-xs font-bold px-2 py-1 rounded {{ $isActive ? 'bg-[#EAF2EF] text-kawung-forest' : ($isPassed ? 'bg-[#092B24]/15 text-kawung-forest' : 'bg-white/10 text-kawung-on-dark-muted') }}">
                                         {{ $meta['gate_badge'] }}
                                     </span>
                                 @endif
                             </div>
 
-                            <p class="text-xs lg:text-[13px] font-bold leading-snug mt-1.5 {{ $isPassed || $isActive ? 'text-[#092B24]' : 'text-white' }}">
+                            <p class="text-xs font-bold leading-snug mt-2 {{ $isPassed || $isActive ? 'text-kawung-forest' : 'text-white' }}">
                                 {{ $meta['title'] }}
                             </p>
 
-                            <p class="text-xs font-semibold mt-1.5 flex items-center gap-1.5 {{ $isPassed || $isActive ? 'text-[#092B24]/80' : 'text-[#BFD8CC]' }}">
+                            <p class="text-xs font-semibold mt-2 flex items-center gap-2 {{ $isPassed || $isActive ? 'text-kawung-forest/80' : 'text-kawung-on-dark-muted' }}">
                                 @if ($isPassed)
                                     <span aria-hidden="true">✓</span>
                                     <span>{{ $en ? 'Done' : 'Selesai' }}</span>
@@ -430,21 +430,21 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
                     <div class="p-6 sm:p-8">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-                            <h2 class="text-lg sm:text-xl font-bold text-[#0B352D]">
+                            <h2 class="text-lg sm:text-xl font-bold text-kawung-forest">
                                 {{ $en ? 'Start learning session' : 'Mulai sesi belajar' }}
                             </h2>
                             @if ($role === 'student')
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EAF2EF] text-[#0B352D] text-xs font-bold">
+                                <span class="inline-flex items-center px-2 py-1 rounded-full bg-[#EAF2EF] text-kawung-forest text-xs font-bold">
                                     {{ $en ? "Anonymous · Code {$learnerCode} ({$className})" : "Anonim · Kode {$learnerCode} ({$className})" }}
                                 </span>
                             @elseif ($role === 'teacher')
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EAF2EF] text-[#0B352D] text-xs font-bold">
+                                <span class="inline-flex items-center px-2 py-1 rounded-full bg-[#EAF2EF] text-kawung-forest text-xs font-bold">
                                     {{ $en ? 'Teacher Workspace Simulation' : 'Simulasi Ruang Belajar Guru' }}
                                 </span>
                             @endif
                         </div>
 
-                        <p class="text-xs sm:text-sm text-[#526B65]">
+                        <p class="text-xs sm:text-sm text-kawung-muted">
                             @if ($role === 'individual')
                                 {{ $en
                                     ? 'This practice space is completely private: no class code is needed, and your sessions never appear on any teacher dashboard.'
@@ -462,7 +462,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
                         <form wire:submit="startNewProblem" class="mt-6 space-y-5">
                             <div data-math-wrapper>
-                                <label for="problem-input" class="block text-xs font-bold text-[#0B352D] mb-1.5">
+                                <label for="problem-input" class="block text-xs font-bold text-kawung-forest mb-2">
                                     {{ $en ? 'Enter problem' : 'Masukkan soal' }}
                                 </label>
                                 <div class="relative">
@@ -475,7 +475,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                         autocapitalize="none"
                                         spellcheck="false"
                                         required
-                                        class="w-full rounded-xl border border-[#C7D6D1] bg-[#FAFDFC] pl-4 pr-12 py-3 text-base font-mono text-[#0B352D] focus:bg-white focus:border-[#0B352D] transition"
+                                        class="w-full rounded-xl border border-kawung-border bg-[#FAFDFC] pl-4 pr-12 py-3 text-base font-mono text-kawung-forest focus:bg-white focus:border-[#0B352D] transition"
                                         placeholder="{{ $en ? 'e.g. x^2 - 5x + 6 = 0, 17 mod 5, 19 / 4, or 2x + 6 = 14' : 'contoh: x^2 - 5x + 6 = 0, 17 mod 5, 19 / 4, atau 2x + 6 = 14' }}"
                                     >
                                     <button
@@ -519,16 +519,16 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                         'sqrt(144)',
                                     ];
                                 @endphp
-                                <div class="mt-3 space-y-1.5">
-                                    <span class="block text-xs font-medium text-[#526B65]">
+                                <div class="mt-3 space-y-2">
+                                    <span class="block text-xs font-medium text-kawung-muted">
                                         {{ $en ? 'Quick examples (click to select):' : 'Contoh cepat (klik untuk memilih):' }}
                                     </span>
-                                    <div class="flex flex-wrap items-center gap-1.5">
+                                    <div class="flex flex-wrap items-center gap-2">
                                         @foreach ($presets as $preset)
                                             <button
                                                 type="button"
                                                 wire:click="selectPreset('{{ $preset }}')"
-                                                class="math-expr px-2.5 py-1 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-lg text-xs font-semibold border transition cursor-pointer {{ trim($problemInput) === $preset ? 'bg-[#0B352D] text-white border-[#0B352D]' : 'bg-[#EAF2EF] text-[#0B352D] border-[#CFE0DA] hover:border-[#0B352D]' }}"
+                                                class="math-expr px-2 py-1 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-lg text-xs font-semibold border transition cursor-pointer {{ trim($problemInput) === $preset ? 'bg-[#0B352D] text-white border-[#0B352D]' : 'bg-[#EAF2EF] text-kawung-forest border-[#CFE0DA] hover:border-[#0B352D]' }}"
                                             >
                                                 {!! $this->formatMath($preset) !!}
                                             </button>
@@ -539,21 +539,21 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
                             @if ($formError)
                                 <div role="alert" class="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-800 flex items-start gap-2">
-                                    <x-icon name="warning" :size="16" class="mt-0.5" />
+                                    <x-icon name="warning" :size="16" class="mt-1" />
                                     <span>{{ $formError }}</span>
                                 </div>
                             @endif
 
                             <button
                                 type="submit"
-                                class="w-full py-3.5 px-6 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-[#092B24] text-sm font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-2 min-h-[48px]"
+                                class="w-full py-4 px-6 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-kawung-forest text-sm font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-2 min-h-[48px]"
                             >
                                 <span wire:loading.remove wire:target="startNewProblem">{{ $en ? 'Start learning' : 'Mulai belajar' }}</span>
                                 <span wire:loading wire:target="startNewProblem">{{ $en ? 'Preparing workspace...' : 'Menyiapkan ruang belajar...' }}</span>
                             </button>
                         </form>
 
-                        <div class="mt-5 pt-4 border-t border-[#EAF0EE] flex flex-wrap items-center justify-between gap-2 text-xs text-[#526B65]">
+                        <div class="mt-5 pt-4 border-t border-[#EAF0EE] flex flex-wrap items-center justify-between gap-2 text-xs text-kawung-muted">
                             <span class="flex items-center gap-2">
                                 <x-icon name="shield" :size="14" />
                                 <span>{{ $en ? 'Answer keys are never sent to AI or shown before mastery.' : 'Kunci jawaban tidak pernah dikirimkan ke AI maupun ditampilkan sebelum tuntas.' }}</span>
@@ -561,7 +561,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                             <button
                                 type="button"
                                 data-open-dialog="clarvo-welcome-dialog"
-                                class="inline-flex items-center min-h-11 font-bold text-[#0E4D42] hover:text-[#0B352D] underline underline-offset-2 cursor-pointer"
+                                class="inline-flex items-center min-h-11 font-bold text-kawung-forest hover:text-kawung-forest underline underline-offset-2 cursor-pointer"
                             >
                                 {{ $en ? 'Supported problem types' : 'Daftar soal yang didukung' }}
                             </button>
@@ -574,8 +574,8 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                 {{-- KOLOM UTAMA (KIRI/TENGAH): TUTOR & KOTAK AKSI KAWUNG --}}
                 <section class="lg:col-span-8 bg-white rounded-2xl border border-[#D9E4E0] p-4 sm:p-6 shadow-xs flex flex-col gap-4 animate-flow-in animate-flow-delay-1" aria-labelledby="tutor-heading">
                     <div class="flex items-center justify-between">
-                        <h2 id="tutor-heading" class="text-sm font-bold text-[#132A25]">Tutor</h2>
-                        <span class="text-xs font-semibold text-[#526B65] bg-[#EAF2EF] px-2.5 py-1 rounded-full">
+                        <h2 id="tutor-heading" class="text-sm font-bold text-kawung-forest">Tutor</h2>
+                        <span class="text-xs font-semibold text-kawung-muted bg-[#EAF2EF] px-2 py-1 rounded-full">
                             {{ $en ? 'Socratic guidance' : 'Bimbingan Sokratik' }}
                         </span>
                     </div>
@@ -590,13 +590,13 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                             <div wire:key="{{ $m['id'] ?? $loop->index }}">
                                 @if ($m['sender'] === 'tutor')
                                     <div class="chat-bubble-flow flex justify-start">
-                                        <div class="bg-[#EAF2EF] text-[#14302A] rounded-2xl rounded-tl-xs px-4 py-3 text-sm leading-relaxed max-w-[92%] sm:max-w-[85%] border border-[#DAE8E3] space-y-1.5">
+                                        <div class="bg-[#EAF2EF] text-kawung-forest rounded-2xl rounded-tl-xs px-4 py-3 text-sm leading-relaxed max-w-[92%] sm:max-w-[85%] border border-[#DAE8E3] space-y-2">
                                             @if (!empty($m['tier_label']))
                                                 @php
                                                     $tierBadgeStyle = match ($m['tier'] ?? 'standard') {
                                                         'baby'     => 'bg-amber-100 text-amber-900 border-amber-300/80',
-                                                        'advanced' => 'bg-[#0B352D] text-[#EBB134] border-[#1B574B]',
-                                                        default    => 'bg-white text-[#1B574B] border-[#C5DDD5]',
+                                                        'advanced' => 'bg-[#0B352D] text-kawung-gold border-[#1B574B]',
+                                                        default    => 'bg-white text-kawung-forest border-[#C5DDD5]',
                                                     };
                                                     $tierIcon = match ($m['tier'] ?? 'standard') {
                                                         'baby'     => 'sprout',
@@ -605,7 +605,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                                     };
                                                 @endphp
                                                 <div>
-                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border {{ $tierBadgeStyle }}">
+                                                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold border {{ $tierBadgeStyle }}">
                                                         <x-icon :name="$tierIcon" :size="14" />
                                                         <span>{{ $m['tier_label'] }}</span>
                                                     </span>
@@ -617,7 +617,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                     </div>
                                 @else
                                     <div class="chat-bubble-flow flex justify-end">
-                                        <div class="bg-[#0B352D] text-white rounded-2xl rounded-tr-xs px-4 py-2.5 text-sm font-bold shadow-xs max-w-[80%]">
+                                        <div class="bg-[#0B352D] text-white rounded-2xl rounded-tr-xs px-4 py-2 text-sm font-bold shadow-xs max-w-[80%]">
                                             <span class="visually-hidden">{{ $en ? 'Your answer: ' : 'Jawabanmu: ' }}</span>
                                             {{ $m['text'] }}
                                         </div>
@@ -630,14 +630,14 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                     {{-- Kotak Aksi Aktif (Remedial / Completed / Micro-Check) --}}
                     @if ($session->status === 'remedial')
                         <div class="gate-card-flow rounded-2xl bg-[#0B352D] text-white p-5 sm:p-6 border border-[#1B574B] shadow-md space-y-4">
-                            <div class="flex flex-wrap items-center gap-2.5">
-                                <span class="px-2.5 py-1 rounded-md bg-[#EBB134] text-[#092B24] text-xs font-bold">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2 py-1 rounded-lg bg-[#EBB134] text-kawung-forest text-xs font-bold">
                                     {{ $remedialReview['badge'] ?? ($en ? 'Quick review' : 'Ulasan singkat') }}
                                 </span>
-                                <span class="text-xs font-medium text-[#BFD8CC]">{{ $remedialReview['title'] ?? ($en ? 'concept refresher' : 'penyegaran konsep') }}</span>
+                                <span class="text-xs font-medium text-kawung-on-dark-muted">{{ $remedialReview['title'] ?? ($en ? 'concept refresher' : 'penyegaran konsep') }}</span>
                             </div>
 
-                            <p class="text-sm sm:text-base text-[#F3F7F5] leading-relaxed math-expr">
+                            <p class="text-sm sm:text-base text-white leading-relaxed math-expr">
                                 {!! $this->formatMath($remedialReview['body'] ?? '') !!}
                             </p>
 
@@ -645,7 +645,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 <button
                                     type="button"
                                     wire:click="continueReview"
-                                    class="px-5 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-[#092B24] text-sm font-bold transition cursor-pointer min-h-[44px]"
+                                    class="px-5 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-kawung-forest text-sm font-bold transition cursor-pointer min-h-[44px]"
                                 >
                                     <span wire:loading.remove wire:target="continueReview">{{ $en ? 'Continue with new numbers' : 'Lanjutkan dengan angka baru' }}</span>
                                     <span wire:loading wire:target="continueReview">{{ $en ? 'Preparing item...' : 'Menyiapkan soal...' }}</span>
@@ -654,11 +654,11 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                         </div>
                     @elseif ($session->status === 'completed')
                         <div class="gate-card-flow rounded-2xl bg-[#0B352D] text-white p-5 sm:p-6 border-2 border-[#EBB134] shadow-md space-y-4">
-                            <div class="flex items-center gap-2.5">
-                                <span class="px-2.5 py-1 rounded-md bg-[#EBB134] text-[#092B24] text-xs font-bold">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-1 rounded-lg bg-[#EBB134] text-kawung-forest text-xs font-bold">
                                     ✓ {{ $en ? 'Session Complete' : 'Sesi Tuntas' }}
                                 </span>
-                                <span class="text-xs font-medium text-[#9DC4B9]">{{ $en ? 'mastery gate reached' : 'gerbang penguasaan tercapai' }}</span>
+                                <span class="text-xs font-medium text-kawung-on-dark-muted">{{ $en ? 'mastery gate reached' : 'gerbang penguasaan tercapai' }}</span>
                             </div>
 
                             <p class="text-base sm:text-lg font-bold leading-snug">
@@ -666,17 +666,17 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                     ? 'Well done! You completed every step and the transfer problem independently.'
                                     : 'Selamat! Kamu menyelesaikan seluruh tahapan dan soal transfer secara mandiri.' }}
                             </p>
-                            <p class="text-xs sm:text-sm text-[#D2E3DB]">
+                            <p class="text-xs sm:text-sm text-kawung-on-dark-muted">
                                 {{ $en
                                     ? 'All checks were solved independently without answer spoilers.'
                                     : 'Semua pembuktian dikerjakan mandiri tanpa bocoran kunci jawaban.' }}
                             </p>
 
-                            <div class="pt-1 flex flex-wrap gap-2.5">
+                            <div class="pt-1 flex flex-wrap gap-2">
                                 <button
                                     type="button"
                                     wire:click="changeProblem"
-                                    class="px-5 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-[#092B24] text-sm font-bold transition cursor-pointer min-h-[44px]"
+                                    class="px-5 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-kawung-forest text-sm font-bold transition cursor-pointer min-h-[44px]"
                                 >
                                     {{ $en ? 'Try New Problem' : 'Coba Soal Baru' }}
                                 </button>
@@ -695,11 +695,11 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                             $activeMeta = $this->stepMeta((int) $activeStep['step']->step_order, $activeStep['step'], $targetConceptCode);
                         @endphp
                         <div class="gate-card-flow rounded-2xl bg-[#0B352D] text-white p-5 sm:p-6 shadow-md space-y-4">
-                            <div class="flex items-center gap-2.5">
-                                <span class="px-2.5 py-1 rounded-md bg-[#EBB134] text-[#092B24] text-xs font-bold">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-1 rounded-lg bg-[#EBB134] text-kawung-forest text-xs font-bold">
                                     {{ $activeMeta['pill'] }}
                                 </span>
-                                <span class="text-xs font-medium text-[#BFD8CC]">
+                                <span class="text-xs font-medium text-kawung-on-dark-muted">
                                     {{ $activeMeta['pill_sub'] }}
                                 </span>
                             </div>
@@ -709,11 +709,11 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                             </p>
 
                             <form wire:submit="submitAnswer" class="space-y-2" data-math-wrapper>
-                                <label for="micro-answer" class="block text-xs font-medium text-[#BFD8CC]">
+                                <label for="micro-answer" class="block text-xs font-medium text-kawung-on-dark-muted">
                                     {{ $en ? 'Your answer or Ask AI Tutor' : 'Jawabanmu atau Tanya Tutor AI' }}
                                 </label>
 
-                                <div class="flex flex-col sm:flex-row gap-2.5">
+                                <div class="flex flex-col sm:flex-row gap-2">
                                     <div class="relative flex-1">
                                         <input
                                             id="micro-answer"
@@ -726,7 +726,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                             autocapitalize="none"
                                             spellcheck="false"
                                             enterkeyhint="send"
-                                            class="w-full rounded-xl bg-white text-[#0B352D] placeholder:text-[#667B76] pl-4 pr-12 py-3 text-base font-semibold border border-transparent focus:border-[#EBB134] min-h-[46px]"
+                                            class="w-full rounded-xl bg-white text-kawung-forest placeholder:text-kawung-muted pl-4 pr-12 py-3 text-base font-semibold border border-transparent focus:border-[#EBB134] min-h-[46px]"
                                         >
                                         <button
                                             type="button"
@@ -742,10 +742,10 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                             </svg>
                                         </button>
                                     </div>
-                                    <div class="flex gap-2.5" data-math-dock-anchor>
+                                    <div class="flex gap-2" data-math-dock-anchor>
                                         <button
                                             type="submit"
-                                            class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-[#092B24] text-sm font-bold transition cursor-pointer min-h-[46px] whitespace-nowrap"
+                                            class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-kawung-forest text-sm font-bold transition cursor-pointer min-h-[46px] whitespace-nowrap"
                                         >
                                             <span wire:loading.remove wire:target="submitAnswer">{{ $en ? 'Check' : 'Periksa' }}</span>
                                             <span wire:loading wire:target="submitAnswer">{{ $en ? 'Checking...' : 'Memeriksa...' }}</span>
@@ -764,7 +764,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 <x-math-keyboard keypad-id="answer-math-keypad" input-id="micro-answer" mode="answer" :lang="$lang" />
                             </form>
 
-                            <p class="text-xs text-[#BFD8CC] pt-0.5">
+                            <p class="text-xs text-kawung-on-dark-muted pt-1">
                                 {{ $en ? 'Final answers are never revealed.' : 'Jawaban akhir tidak pernah ditampilkan.' }}
                             </p>
                         </div>
@@ -774,10 +774,10 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                 {{-- KOLOM KANAN: PENGUASAANMU (BKT) --}}
                 <aside class="lg:col-span-4 bg-white rounded-2xl border border-[#D9E4E0] p-5 sm:p-6 shadow-xs space-y-5 animate-flow-in animate-flow-delay-2" aria-labelledby="mastery-heading">
                     <div class="flex items-center justify-between">
-                        <h2 id="mastery-heading" class="text-sm font-bold text-[#132A25]">
+                        <h2 id="mastery-heading" class="text-sm font-bold text-kawung-forest">
                             {{ $en ? 'Your Mastery' : 'Penguasaanmu' }}
                         </h2>
-                        <span class="text-xs font-bold text-[#0B352D] bg-[#EAF2EF] px-2.5 py-1 rounded-full tabular-nums">
+                        <span class="text-xs font-bold text-kawung-forest bg-[#EAF2EF] px-2 py-1 rounded-full tabular-nums">
                             {{ $en ? 'Gate 0.85' : 'Gerbang 0,85' }}
                         </span>
                     </div>
@@ -790,10 +790,10 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 $passed = $val >= 0.85;
                                 $label = $this->conceptLabel($m->code, $m->name);
                             @endphp
-                            <div class="space-y-1.5">
+                            <div class="space-y-2">
                                 <div class="flex items-baseline justify-between gap-2">
-                                    <span class="text-xs sm:text-sm font-medium text-[#3A544E]">{{ $label }}</span>
-                                    <span class="text-base sm:text-lg font-bold tabular-nums {{ $passed ? 'text-emerald-700' : 'text-[#0B352D]' }}">
+                                    <span class="text-xs sm:text-sm font-medium text-kawung-muted">{{ $label }}</span>
+                                    <span class="text-base sm:text-lg font-bold tabular-nums {{ $passed ? 'text-emerald-700' : 'text-kawung-forest' }}">
                                         {{ number_format($val, 2, $en ? '.' : ',', $en ? ',' : '.') }}
                                     </span>
                                 </div>
@@ -819,17 +819,17 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                         @endforeach
                     </div>
 
-                    <div class="pt-3 border-t border-[#E6EEEC] space-y-2 text-xs text-[#526B65] leading-relaxed">
+                    <div class="pt-3 border-t border-[#E6EEEC] space-y-2 text-xs text-kawung-muted leading-relaxed">
                         <p>
                             @if ($en)
-                                Yellow line = <strong class="text-[#0B352D]">0.85</strong> gate. Only verified independent answers raise this bar.
+                                Yellow line = <strong class="text-kawung-forest">0.85</strong> gate. Only verified independent answers raise this bar.
                             @else
-                                Garis kuning = gerbang <strong class="text-[#0B352D]">0,85</strong>. Hanya jawaban mandiri yang sudah diperiksa yang mengisi bar.
+                                Garis kuning = gerbang <strong class="text-kawung-forest">0,85</strong>. Hanya jawaban mandiri yang sudah diperiksa yang mengisi bar.
                             @endif
                         </p>
-                        <div class="flex items-center justify-between pt-1 text-xs font-semibold text-[#132A25]">
+                        <div class="flex items-center justify-between pt-1 text-xs font-semibold text-kawung-forest">
                             <span>{{ $en ? 'Hints used' : 'Petunjuk digunakan' }}</span>
-                            <span class="px-2.5 py-0.5 rounded-full bg-[#EAF2EF] text-[#0B352D] font-bold tabular-nums">
+                            <span class="px-2 py-1 rounded-full bg-[#EAF2EF] text-kawung-forest font-bold tabular-nums">
                                 {{ $session->hints_used }}
                             </span>
                         </div>

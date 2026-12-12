@@ -23,21 +23,21 @@
     <div class="landing-topbar relative z-20">
     <div class="max-w-7xl mx-auto px-4 sm:px-6">
         <div class="py-3 flex items-center justify-between gap-2 sm:gap-3">
-            <a href="{{ route('tuntas.landing') }}" class="flex items-center gap-2.5 group min-h-[44px] shrink-0" title="{{ $en ? 'Back to Clarvo Home' : 'Kembali ke Beranda Clarvo' }}">
-                <x-logo-mark :size="36" class="text-[#F3F7F5]" />
+            <a href="{{ route('tuntas.landing') }}" class="flex items-center gap-2 group min-h-[44px] shrink-0" title="{{ $en ? 'Back to Clarvo Home' : 'Kembali ke Beranda Clarvo' }}">
+                <x-logo-mark :size="36" class="text-white" />
                 <span class="font-bold tracking-wider text-lg sm:text-xl text-white">Clarvo</span>
-                <span class="text-xs sm:text-sm font-medium text-[#EBB134] hidden xl:inline whitespace-nowrap">
+                <span class="text-xs sm:text-sm font-medium text-kawung-gold hidden xl:inline whitespace-nowrap">
                     {{ $en ? 'Understand first, then move on.' : 'Paham dulu, baru lanjut.' }}
                 </span>
             </a>
 
-            <nav aria-label="{{ $en ? 'Primary' : 'Utama' }}" class="flex items-center gap-1.5 sm:gap-2">
+            <nav aria-label="{{ $en ? 'Primary' : 'Utama' }}" class="flex items-center gap-2 sm:gap-2">
                 {{-- Desktop Inline Links --}}
                 <div class="hidden md:flex items-center gap-1">
                     <a
                         href="{{ route('tuntas.workspace') }}"
                         @if($current === 'workspace') aria-current="page" @endif
-                        class="px-3 py-2 rounded-xl text-sm whitespace-nowrap shrink-0 transition inline-flex items-center gap-1.5 min-h-11 {{ $current === 'workspace' ? 'bg-[#EBB134] text-[#092B24] font-bold shadow-xs' : 'text-[#D2E3DB] hover:text-white hover:bg-white/10 font-medium' }}"
+                        class="px-3 py-2 rounded-xl text-sm whitespace-nowrap shrink-0 transition inline-flex items-center gap-2 min-h-11 {{ $current === 'workspace' ? 'bg-white/15 text-white font-bold ring-1 ring-white/30' : 'text-kawung-on-dark-muted hover:text-white hover:bg-white/10 font-medium' }}"
                     >
                         {{ $en ? 'Workspace' : 'Ruang Belajar' }}
                     </a>
@@ -46,7 +46,7 @@
                         <a
                             href="{{ route('tuntas.teacher') }}"
                             @if($current === 'teacher') aria-current="page" @endif
-                            class="px-3 py-2 rounded-xl text-sm whitespace-nowrap shrink-0 transition inline-flex items-center gap-1.5 min-h-11 {{ $current === 'teacher' ? 'bg-[#EBB134] text-[#092B24] font-bold shadow-xs' : 'text-[#D2E3DB] hover:text-white hover:bg-white/10 font-medium' }}"
+                            class="px-3 py-2 rounded-xl text-sm whitespace-nowrap shrink-0 transition inline-flex items-center gap-2 min-h-11 {{ $current === 'teacher' ? 'bg-white/15 text-white font-bold ring-1 ring-white/30' : 'text-kawung-on-dark-muted hover:text-white hover:bg-white/10 font-medium' }}"
                         >
                             {{ $en ? 'Teacher Dashboard' : 'Dasbor Guru' }}
                         </a>
@@ -55,7 +55,7 @@
                     <button
                         type="button"
                         data-open-dialog="clarvo-welcome-dialog"
-                        class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap shrink-0 text-[#D2E3DB] hover:text-white hover:bg-white/10 font-medium transition-colors min-h-11 cursor-pointer"
+                        class="px-2 py-2 rounded-xl text-sm whitespace-nowrap shrink-0 text-kawung-on-dark-muted hover:text-white hover:bg-white/10 font-medium transition-colors min-h-11 cursor-pointer"
                     >
                         {{ $en ? 'Problem Scope' : 'Cakupan Soal' }}
                     </button>
@@ -63,19 +63,19 @@
                     <button
                         type="button"
                         data-open-dialog="about-clarvo-dialog"
-                        class="px-2.5 py-2 rounded-xl text-xs sm:text-sm whitespace-nowrap shrink-0 text-[#D2E3DB] hover:text-white hover:bg-white/10 font-medium transition min-h-11 cursor-pointer"
+                        class="px-2 py-2 rounded-xl text-xs sm:text-sm whitespace-nowrap shrink-0 text-kawung-on-dark-muted hover:text-white hover:bg-white/10 font-medium transition min-h-11 cursor-pointer"
                     >
                         {{ $en ? 'About' : 'Tentang' }}
                     </button>
                 </div>
 
                 {{-- Language Switcher (ID | EN) --}}
-                <div class="hidden sm:inline-flex items-center shrink-0 rounded-xl border border-white/20 bg-[#072620]/70 p-0.5 text-xs font-bold" role="group" aria-label="{{ $en ? 'Language' : 'Bahasa' }}">
+                <div class="hidden sm:inline-flex items-center shrink-0 rounded-xl border border-white/20 bg-[#072620]/70 p-1 text-xs font-bold" role="group" aria-label="{{ $en ? 'Language' : 'Bahasa' }}">
                     <button
                         type="button"
                         wire:click="setLang('id')"
                         aria-pressed="{{ $lang === 'id' ? 'true' : 'false' }}"
-                        class="px-2.5 py-1.5 rounded-lg transition cursor-pointer {{ $lang === 'id' ? 'bg-[#EBB134] text-[#092B24]' : 'text-[#D2E3DB] hover:text-white' }}"
+                        class="px-2 py-2 rounded-lg transition cursor-pointer {{ $lang === 'id' ? 'bg-white text-kawung-forest' : 'text-kawung-on-dark-muted hover:text-white' }}"
                     >
                         ID
                     </button>
@@ -83,25 +83,25 @@
                         type="button"
                         wire:click="setLang('en')"
                         aria-pressed="{{ $lang === 'en' ? 'true' : 'false' }}"
-                        class="px-2.5 py-1.5 rounded-lg transition cursor-pointer {{ $lang === 'en' ? 'bg-[#EBB134] text-[#092B24]' : 'text-[#D2E3DB] hover:text-white' }}"
+                        class="px-2 py-2 rounded-lg transition cursor-pointer {{ $lang === 'en' ? 'bg-white text-kawung-forest' : 'text-kawung-on-dark-muted hover:text-white' }}"
                     >
                         EN
                     </button>
                 </div>
 
                 {{-- Lencana Privasi & Pil Identitas Peran --}}
-                <div class="hidden sm:flex items-center gap-1.5 shrink-0">
+                <div class="hidden sm:flex items-center gap-2 shrink-0">
                     @if ($privacyTag)
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-[#F3F7F5] whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1 px-2 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white whitespace-nowrap">
                             {{ $privacyTag }}
                         </span>
                     @endif
-                    <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-[#F3F7F5] tabular-nums whitespace-nowrap">
+                    <span class="inline-flex items-center px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-white tabular-nums whitespace-nowrap">
                         {{ $badge }}
                     </span>
                 </div>
 
-                <span class="sm:hidden inline-flex items-center px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-[#F3F7F5] tabular-nums max-w-[140px] truncate">
+                <span class="sm:hidden inline-flex items-center px-2 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-white tabular-nums max-w-[140px] truncate">
                     {{ $mobileBadge }}
                 </span>
 
@@ -110,7 +110,7 @@
                     @csrf
                     <button
                         type="submit"
-                        class="px-3 py-2 rounded-xl border border-white/20 bg-white/5 hover:bg-white/15 text-xs font-semibold text-[#F3F7F5] transition min-h-11 cursor-pointer whitespace-nowrap"
+                        class="px-3 py-2 rounded-xl border border-white/20 bg-white/5 hover:bg-white/15 text-xs font-semibold text-white transition min-h-11 cursor-pointer whitespace-nowrap"
                         title="{{ $en ? 'Sign out or switch account' : 'Keluar atau ganti akun' }}"
                     >
                         {{ $en ? 'Sign out' : 'Keluar' }}
@@ -125,7 +125,7 @@
                     aria-controls="kawung-mobile-menu"
                     aria-label="{{ $en ? 'Open navigation menu' : 'Buka menu navigasi' }}"
                     style="anchor-name: --kawung-menu-btn"
-                    class="md:hidden w-11 h-11 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-[#092B24] flex items-center justify-center shadow-xs transition cursor-pointer"
+                    class="md:hidden w-11 h-11 rounded-xl bg-white/10 border border-white/20 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
                 >
                     <svg class="w-5 h-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
                         <path d="M4 7h16M4 12h16M4 17h16"/>
@@ -134,17 +134,17 @@
 
                 {{-- Native Popover Menu List --}}
                 <ul id="kawung-mobile-menu" class="kawung-mobile-menu md:hidden space-y-1 text-sm" popover="auto">
-                    <li class="px-3.5 py-2 border-b border-white/10 flex items-center justify-between text-xs text-[#D2E3DB]">
+                    <li class="px-4 py-2 border-b border-white/10 flex items-center justify-between text-xs text-kawung-on-dark-muted">
                         <span>{{ $badge }}</span>
                         @if ($privacyTag)
-                            <span class="px-2 py-0.5 rounded-full bg-white/10 text-[#F3F7F5] font-semibold">{{ $privacyTag }}</span>
+                            <span class="px-2 py-1 rounded-full bg-white/10 text-white font-semibold">{{ $privacyTag }}</span>
                         @endif
                     </li>
                     <li>
                         <a
                             href="{{ route('tuntas.workspace') }}"
                             @if($current === 'workspace') aria-current="page" @endif
-                            class="flex items-center justify-between px-3.5 py-3 rounded-xl transition min-h-[44px] {{ $current === 'workspace' ? 'bg-[#EBB134] text-[#092B24] font-bold' : 'text-white hover:bg-white/10 font-medium' }}"
+                            class="flex items-center justify-between px-4 py-3 rounded-xl transition min-h-[44px] {{ $current === 'workspace' ? 'bg-white/15 text-white font-bold' : 'text-white hover:bg-white/10 font-medium' }}"
                         >
                             <span>{{ $en ? 'Workspace' : 'Ruang Belajar' }}</span>
                         </a>
@@ -154,7 +154,7 @@
                             <a
                                 href="{{ route('tuntas.teacher') }}"
                                 @if($current === 'teacher') aria-current="page" @endif
-                                class="flex items-center justify-between px-3.5 py-3 rounded-xl transition min-h-[44px] {{ $current === 'teacher' ? 'bg-[#EBB134] text-[#092B24] font-bold' : 'text-white hover:bg-white/10 font-medium' }}"
+                                class="flex items-center justify-between px-4 py-3 rounded-xl transition min-h-[44px] {{ $current === 'teacher' ? 'bg-white/15 text-white font-bold' : 'text-white hover:bg-white/10 font-medium' }}"
                             >
                                 <span>{{ $en ? 'Teacher Dashboard' : 'Dasbor Guru' }}</span>
                             </a>
@@ -164,7 +164,7 @@
                         <button
                             type="button"
                             data-open-dialog="clarvo-welcome-dialog"
-                            class="w-full text-left flex items-center justify-between px-3.5 py-3 rounded-xl text-[#EBB134] hover:bg-white/10 font-semibold transition min-h-[44px] cursor-pointer"
+                            class="w-full text-left flex items-center justify-between px-4 py-3 rounded-xl text-kawung-gold hover:bg-white/10 font-semibold transition min-h-[44px] cursor-pointer"
                         >
                             <span>{{ $en ? 'Problem scope' : 'Cakupan soal' }}</span>
                         </button>
@@ -173,16 +173,16 @@
                         <button
                             type="button"
                             data-open-dialog="about-clarvo-dialog"
-                            class="w-full text-left flex items-center justify-between px-3.5 py-3 rounded-xl text-white hover:bg-white/10 font-medium transition min-h-[44px] cursor-pointer"
+                            class="w-full text-left flex items-center justify-between px-4 py-3 rounded-xl text-white hover:bg-white/10 font-medium transition min-h-[44px] cursor-pointer"
                         >
                             <span>{{ $en ? 'About Clarvo' : 'Tentang Clarvo' }}</span>
                         </button>
                     </li>
-                    <li class="px-3.5 py-2 flex items-center justify-between text-xs text-[#D2E3DB] border-t border-white/10">
+                    <li class="px-4 py-2 flex items-center justify-between text-xs text-kawung-on-dark-muted border-t border-white/10">
                         <span>{{ $en ? 'Language' : 'Bahasa' }}</span>
-                        <div class="inline-flex items-center rounded-lg border border-white/20 bg-[#072620]/70 p-0.5 font-bold">
-                            <button type="button" wire:click="setLang('id')" class="px-2 py-1 rounded cursor-pointer {{ $lang === 'id' ? 'bg-[#EBB134] text-[#092B24]' : 'text-[#D2E3DB]' }}">ID</button>
-                            <button type="button" wire:click="setLang('en')" class="px-2 py-1 rounded cursor-pointer {{ $lang === 'en' ? 'bg-[#EBB134] text-[#092B24]' : 'text-[#D2E3DB]' }}">EN</button>
+                        <div class="inline-flex items-center rounded-lg border border-white/20 bg-[#072620]/70 p-1 font-bold">
+                            <button type="button" wire:click="setLang('id')" class="px-2 py-1 rounded cursor-pointer {{ $lang === 'id' ? 'bg-white text-kawung-forest' : 'text-kawung-on-dark-muted' }}">ID</button>
+                            <button type="button" wire:click="setLang('en')" class="px-2 py-1 rounded cursor-pointer {{ $lang === 'en' ? 'bg-white text-kawung-forest' : 'text-kawung-on-dark-muted' }}">EN</button>
                         </div>
                     </li>
                     <li class="pt-1 border-t border-white/10">
@@ -190,7 +190,7 @@
                             @csrf
                             <button
                                 type="submit"
-                                class="w-full text-left flex items-center justify-between px-3.5 py-3 rounded-xl text-[#EBB134] hover:bg-white/10 font-bold transition min-h-[44px] cursor-pointer"
+                                class="w-full text-left flex items-center justify-between px-4 py-3 rounded-xl text-kawung-gold hover:bg-white/10 font-bold transition min-h-[44px] cursor-pointer"
                             >
                                 <span>{{ $en ? 'Sign out or switch account' : 'Keluar atau ganti akun' }}</span>
                             </button>

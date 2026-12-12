@@ -13,6 +13,31 @@
     --color-kawung-gold-hover: #F5C04B;
     --color-kawung-sage: #EAF2EF;
     --color-kawung-surface: #F3F6F5;
+    --color-kawung-muted: #526B65;
+    --color-kawung-on-dark-muted: #D2E3DB;
+    --color-kawung-border: #708A84;
+
+    /* Skala huruf 1,2 dari 16 px (DESIGN.md). Nama bawaan Tailwind dipetakan ulang: xs+sm jadi 13, lg+xl jadi 19. */
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.25rem;
+    --text-sm: 0.8125rem;
+    --text-sm--line-height: 1.25rem;
+    --text-base: 1rem;
+    --text-base--line-height: 1.5rem;
+    --text-lg: 1.1875rem;
+    --text-lg--line-height: 1.75rem;
+    --text-xl: 1.1875rem;
+    --text-xl--line-height: 1.75rem;
+    --text-2xl: 1.4375rem;
+    --text-2xl--line-height: 2rem;
+    --text-3xl: 1.75rem;
+    --text-3xl--line-height: 2.25rem;
+    --text-4xl: 2.0625rem;
+    --text-4xl--line-height: 2.5rem;
+    --text-5xl: 2.5rem;
+    --text-5xl--line-height: 3rem;
+    --text-6xl: 3rem;
+    --text-6xl--line-height: 3.5rem;
 }
 
 :root {
@@ -479,7 +504,7 @@ dialog.kawung-dialog {
     inline-size: min(92dvw, 34rem);
     max-block-size: calc(100dvh - 3rem);
     border: 1px solid var(--kawung-border);
-    border-radius: 1.25rem;
+    border-radius: 1rem;
     padding: 0;
     background-color: #FFFFFF;
     color: #132A25;
@@ -566,7 +591,7 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
     max-inline-size: 100%;
     max-block-size: min(620px, 75dvh);
     container-type: inline-size;
-    border-radius: 0.875rem;
+    border-radius: 0.75rem;
     border: 1px solid var(--kawung-border);
     background: #FFFFFF;
 }
@@ -586,8 +611,8 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
 }
 
 .kawung-table thead th {
-    padding: 0.875rem 1rem;
-    font-size: 0.75rem;
+    padding: 0.75rem 1rem;
+    font-size: 0.8125rem;
     font-weight: 700;
     color: #0B352D;
     border-block-end: 1px solid var(--kawung-border);
@@ -642,7 +667,7 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
 
     .kawung-table tbody tr {
         border: 1px solid var(--kawung-border);
-        border-radius: 0.875rem;
+        border-radius: 0.75rem;
         overflow: hidden;
         background: #FFFFFF;
         box-shadow: 0 2px 8px rgba(11, 53, 45, 0.04);
@@ -666,9 +691,9 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
         align-items: baseline;
         justify-content: space-between;
         gap: 0.75rem;
-        padding: 0.625rem 1rem;
+        padding: 0.5rem 1rem;
         border-block-end: 1px solid #F0F5F3;
-        font-size: 0.875rem;
+        font-size: 0.8125rem;
     }
 
     .kawung-table tbody td:last-child {
@@ -678,7 +703,7 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
     .kawung-table tbody td::before {
         content: attr(data-label);
         font-weight: 600;
-        color: #4E625C;
+        color: var(--color-kawung-muted, #526B65);
         font-size: 0.8125rem;
         flex-shrink: 0;
     }
@@ -690,9 +715,9 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
     inset-inline-end: 0.45rem;
     top: 50%;
     transform: translateY(-50%);
-    width: 2.35rem;
-    height: 2.35rem;
-    border-radius: 0.6rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.5rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -715,11 +740,11 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
 }
 
 .math-kbd-panel {
-    margin-block-start: 0.625rem;
-    border-radius: 0.9rem;
+    margin-block-start: 0.5rem;
+    border-radius: 1rem;
     background-color: #F4F8F6;
     border: 1px solid #C8D7D2;
-    padding: 0.65rem;
+    padding: 0.75rem;
     box-shadow: 0 12px 28px -10px rgba(7, 38, 32, 0.25);
     display: flex;
     flex-direction: column;
@@ -744,13 +769,13 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
 
 .math-kbd-chip {
     flex-shrink: 0;
-    padding: 0.35rem 0.65rem;
+    padding: 0.25rem 0.75rem;
     min-height: 32px;
     border-radius: 0.5rem;
     background-color: #FFFFFF;
     color: #0B352D;
     border: 1px solid #C8D7D2;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
@@ -760,11 +785,11 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
 .math-kbd-close {
     flex-shrink: 0;
     min-height: 32px;
-    padding: 0.25rem 0.6rem;
+    padding: 0.25rem 0.75rem;
     border-radius: 0.5rem;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 700;
-    color: #3A544E;
+    color: #526B65;
     cursor: pointer;
     transition: background-color 130ms ease, color 130ms ease;
 }
@@ -780,13 +805,13 @@ dialog.kawung-dialog[open]:not([data-closing])::backdrop {
 }
 
 .math-kbd-key {
-    min-block-size: 42px;
-    border-radius: 0.55rem;
+    min-block-size: 44px;
+    border-radius: 0.5rem;
     background-color: #FFFFFF;
     color: #0B352D;
     border: 1px solid #CFDCD7;
     border-block-end-width: 2px;
-    font-size: 0.95rem;
+    font-size: 1rem;
     font-weight: 700;
     display: inline-flex;
     align-items: center;

@@ -24,6 +24,25 @@ class KawungUiTest extends TestCase
         $this->seed(ClassDemoSeeder::class);
     }
 
+    public function test_notice_boxes_use_palette_colours_instead_of_cream(): void
+    {
+        // DESIGN.md: krem dan coklat di luar palet; kotak pemberitahuan pakai sage + forest.
+        $this->get(route('tuntas.landing'))
+            ->assertStatus(200)
+            ->assertSee('Tanpa kode siswa')
+            ->assertDontSee('#FEF6E2')
+            ->assertDontSee('#704C05');
+
+        app(TuntasAuthService::class)->registerStudent('Class 10A', 'S06');
+        session()->put(TuntasAuthService::WELCOME_SESSION_KEY, true);
+
+        $this->get(route('tuntas.workspace'))
+            ->assertStatus(200)
+            ->assertSee('Pemberitahuan Tahap Pengembangan')
+            ->assertDontSee('#FEF6E2')
+            ->assertDontSee('#6B4A06');
+    }
+
     public function test_workspace_renders_kawung_theme_and_stepper_flow(): void
     {
         // Login sebagai Siswa S06

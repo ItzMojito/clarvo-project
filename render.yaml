@@ -14,6 +14,6 @@ services:
       - key: APP_DEBUG
         value: false
       - key: CLARVO_SEED_DEMO
-        value: true
+        value: false
       - key: GEMINI_API_KEY
         sync: false

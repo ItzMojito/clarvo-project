@@ -862,28 +862,34 @@ class AdaptiveTheoryService
     }
 
     /**
-     * Menerjemahkan judul blueprint langkah non-kuadrat saat mode EN aktif.
+     * Menerjemahkan dan menyederhanakan judul blueprint langkah non-kuadrat.
      */
     public static function stepTitle(string $raw, string $lang = 'id'): string
     {
         if ($lang !== 'en') {
-            return $raw;
+            return match ($raw) {
+                'Gerbang 1: hasil bagi' => 'Uji mandiri 1: hasil bagi',
+                'Gerbang 1: uji pembagian' => 'Uji mandiri 1: uji pembagian',
+                'Gerbang 1: pindah ruas' => 'Uji mandiri 1: pindah ruas',
+                'Gerbang 1: uji langkah' => 'Uji mandiri 1: uji langkah',
+                default => $raw,
+            };
         }
 
         return match ($raw) {
             'Cek hasil bagi', 'Cek hasil bagi bulat' => 'Check quotient',
-            'Gerbang 1: hasil bagi' => 'Gate 1: quotient',
+            'Gerbang 1: hasil bagi' => 'Self-check 1: quotient',
             'Hitung sisa bagi' => 'Find remainder',
             'Soal transfer modulus' => 'Modulo transfer',
-            'Gerbang 1: uji pembagian' => 'Gate 1: division',
+            'Gerbang 1: uji pembagian' => 'Self-check 1: division',
             'Hasil bagi & sisa' => 'Quotient & remainder',
             'Soal transfer pembagian' => 'Division transfer',
             'Isolasi suku variabel' => 'Isolate variable',
-            'Gerbang 1: pindah ruas' => 'Gate 1: isolate term',
+            'Gerbang 1: pindah ruas' => 'Self-check 1: isolate term',
             'Tentukan nilai x' => 'Find value of x',
             'Soal transfer linear' => 'Linear transfer',
             'Langkah awal rumus' => 'First formula step',
-            'Gerbang 1: uji langkah' => 'Gate 1: step check',
+            'Gerbang 1: uji langkah' => 'Self-check 1: step check',
             'Selesaikan rumus' => 'Finish formula',
             'Soal transfer rumus' => 'Formula transfer',
             default => $raw,

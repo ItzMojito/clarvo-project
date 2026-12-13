@@ -4,21 +4,33 @@ use App\Services\Tuntas\AdaptiveTheoryService;
 use App\Services\Tuntas\GateControllerService;
 use App\Services\Tuntas\TuntasAuthService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Clarvo · Ruang Belajar')] class extends Component
 {
-    /** Locked: browser tidak boleh mengganti ID ini, karena itu sama dengan masuk ke sesi pelajar lain. */
+    /** Locked: browser tidak boleh mengganti identitas sesi atau pelajar di sisi klien. */
     #[Locked]
     public ?int $sessionId = null;
     public string $lang = 'id';
+    #[Locked]
     public string $role = 'individual';
+    #[Locked]
     public string $learnerCode = 'IND-TAMU';
+    #[Locked]
     public string $className = 'Mandiri';
+    #[Locked]
     public string $displayName = 'Tamu';
+    #[Locked]
     public bool $isPrivate = true;
+    #[Locked]
+    public bool $isGuest = false;
+    #[Locked]
+    public int $guestSessionsUsed = 0;
+    #[Locked]
+    public int $guestSessionLimit = TuntasAuthService::GUEST_SESSION_LIMIT;
     public string $problemInput = 'x^2 - 5x + 6 = 0';
     public string $microAnswer = '';
     public array $messages = []; // In-memory only (tidak disimpan ke DB sesuai esai)
@@ -28,12 +40,92 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
     public function mount(TuntasAuthService $authService): void
     {
         $this->lang = TuntasAuthService::locale();
+        $this->syncAuthActor($authService);
+    }
+
+    private function syncAuthActor(TuntasAuthService $authService): array
+    {
         $auth = $authService->ensureWorkspaceAuth();
         $this->role = $auth['role'] ?? 'individual';
         $this->learnerCode = $auth['code'] ?? 'IND-TAMU';
         $this->className = $auth['class_name'] ?? 'Mandiri';
         $this->displayName = $auth['name'] ?? ($this->lang === 'en' ? 'Guest' : 'Tamu');
         $this->isPrivate = (bool) ($auth['is_private'] ?? true);
+        $this->isGuest = $authService->isGuest($auth);
+        $this->guestSessionsUsed = $this->isGuest ? $authService->guestSessionsUsed() : 0;
+
+        return $auth;
+    }
+
+    private function ownedSession(TuntasAuthService $authService): ?object
+    {
+        if (!$this->sessionId) {
+            return null;
+        }
+
+        $auth = $this->syncAuthActor($authService);
+        $learnerId = !empty($auth['learner_id'])
+            ? (int) $auth['learner_id']
+            : (int) DB::table('learners')->where('code', $auth['code'] ?? '')->value('id');
+
+        if ($learnerId <= 0) {
+            $this->reset('sessionId', 'messages', 'lastResult');
+
+            return null;
+        }
+
+        $session = DB::table('learning_sessions')
+            ->where('id', $this->sessionId)
+            ->where('learner_id', $learnerId)
+            ->first();
+
+        if (!$session) {
+            $this->reset('sessionId', 'messages', 'lastResult');
+
+            return null;
+        }
+
+        return $session;
+    }
+
+    private function tutorRateLimitError(array $auth, bool $en): ?string
+    {
+        $actorId = (string) ($auth['learner_id'] ?? $auth['code'] ?? session()->getId());
+        $ip = (string) (request()?->ip() ?? 'cli');
+
+        $actorMinuteKey = 'clarvo:tutor:actor:'.sha1($actorId);
+        $actorLimit = $this->isGuest ? 25 : 40;
+        if (RateLimiter::tooManyAttempts($actorMinuteKey, $actorLimit)) {
+            $seconds = max(1, RateLimiter::availableIn($actorMinuteKey));
+
+            return $en
+                ? "Too many tutor requests in a short time. Please wait {$seconds} seconds."
+                : "Terlalu banyak permintaan ke tutor dalam waktu singkat. Coba lagi dalam {$seconds} detik.";
+        }
+
+        if ($this->isGuest) {
+            $guestHourKey = 'clarvo:tutor:guest_hour:'.sha1($actorId);
+            if (RateLimiter::tooManyAttempts($guestHourKey, 80)) {
+                return $en
+                    ? 'Trial interaction limit reached. Please sign in or wait before trying again.'
+                    : 'Batas interaksi mode coba tercapai. Silakan masuk ke akun atau tunggu beberapa saat.';
+            }
+            RateLimiter::hit($guestHourKey, 3600);
+        }
+
+        $ipKey = 'clarvo:tutor:ip:'.sha1($ip);
+        if (RateLimiter::tooManyAttempts($ipKey, 120)) {
+            $seconds = max(1, RateLimiter::availableIn($ipKey));
+
+            return $en
+                ? "Too many requests from this network. Please wait {$seconds} seconds."
+                : "Terlalu banyak permintaan dari jaringan ini. Tunggu {$seconds} detik.";
+        }
+
+        RateLimiter::hit($actorMinuteKey, 60);
+        RateLimiter::hit($ipKey, 60);
+
+        return null;
     }
 
     public function setLang(string $lang): void
@@ -47,9 +139,10 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         );
     }
 
-    public function changeProblem(): void
+    public function changeProblem(TuntasAuthService $authService): void
     {
         $this->reset('sessionId', 'messages', 'lastResult');
+        $this->guestSessionsUsed = $this->isGuest ? $authService->guestSessionsUsed() : 0;
     }
 
     public function selectPreset(string $equation): void
@@ -58,14 +151,44 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $this->formError = null;
     }
 
-    public function startNewProblem(GateControllerService $gate): void
+    public function startNewProblem(GateControllerService $gate, TuntasAuthService $authService): void
     {
         $this->formError = null;
-        $res = $gate->startSession($this->learnerCode, $this->problemInput, $this->className, $this->isPrivate, $this->lang);
+        $en = $this->lang === 'en';
+        $auth = $this->syncAuthActor($authService);
+
+        if ($limitMsg = $this->tutorRateLimitError($auth, $en)) {
+            $this->formError = $limitMsg;
+
+            return;
+        }
+
+        if ($this->isGuest) {
+            $this->guestSessionsUsed = $authService->guestSessionsUsed();
+            if ($this->guestSessionsUsed >= $this->guestSessionLimit) {
+                $this->formError = $en
+                    ? 'You have used all 3 free trial problem sessions. Please sign in or sign up to continue.'
+                    : 'Batas 3 sesi soal gratis di mode coba sudah tercapai. Silakan masuk atau daftar untuk melanjutkan.';
+
+                return;
+            }
+        }
+
+        $res = $gate->startSession(
+            (string) ($auth['code'] ?? $this->learnerCode),
+            $this->problemInput,
+            (string) ($auth['class_name'] ?? $this->className),
+            (bool) ($auth['is_private'] ?? $this->isPrivate),
+            $this->lang
+        );
 
         if (!$res['ok']) {
             $this->formError = $res['error'];
             return;
+        }
+
+        if ($this->isGuest) {
+            $this->guestSessionsUsed = $authService->incrementGuestSessionCount();
         }
 
         $this->sessionId = $res['session_id'];
@@ -91,9 +214,20 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $this->microAnswer = '';
     }
 
-    public function submitAnswer(GateControllerService $gate): void
+    public function submitAnswer(GateControllerService $gate, TuntasAuthService $authService): void
     {
-        if (!$this->sessionId || trim($this->microAnswer) === '') {
+        if (trim($this->microAnswer) === '') {
+            return;
+        }
+
+        $session = $this->ownedSession($authService);
+        if (!$session) {
+            return;
+        }
+
+        if ($limitMsg = $this->tutorRateLimitError($authService->ensureWorkspaceAuth(), $this->lang === 'en')) {
+            $this->messages[] = ['id' => uniqid('msg_', true), 'sender' => 'tutor', 'text' => $limitMsg];
+
             return;
         }
 
@@ -101,7 +235,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $this->messages[] = ['id' => uniqid('msg_', true), 'sender' => 'student', 'text' => $input];
         $this->microAnswer = '';
 
-        $res = $gate->submitAttempt($this->sessionId, $input, $this->lang);
+        $res = $gate->submitAttempt((int) $session->id, $input, $this->lang);
         $this->lastResult = $res;
         $this->messages[] = [
             'id'         => uniqid('msg_', true),
@@ -112,13 +246,20 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         ];
     }
 
-    public function askHint(GateControllerService $gate): void
+    public function askHint(GateControllerService $gate, TuntasAuthService $authService): void
     {
-        if (!$this->sessionId) {
+        $session = $this->ownedSession($authService);
+        if (!$session) {
             return;
         }
 
-        $res = $gate->requestHint($this->sessionId, $this->lang);
+        if ($limitMsg = $this->tutorRateLimitError($authService->ensureWorkspaceAuth(), $this->lang === 'en')) {
+            $this->messages[] = ['id' => uniqid('msg_', true), 'sender' => 'tutor', 'text' => $limitMsg];
+
+            return;
+        }
+
+        $res = $gate->requestHint((int) $session->id, $this->lang);
         $this->messages[] = [
             'id'         => uniqid('msg_', true),
             'sender'     => 'tutor',
@@ -128,13 +269,20 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         ];
     }
 
-    public function continueReview(GateControllerService $gate): void
+    public function continueReview(GateControllerService $gate, TuntasAuthService $authService): void
     {
-        if (!$this->sessionId) {
+        $session = $this->ownedSession($authService);
+        if (!$session) {
             return;
         }
 
-        $msg = $gate->continueAfterReview($this->sessionId, $this->lang);
+        if ($limitMsg = $this->tutorRateLimitError($authService->ensureWorkspaceAuth(), $this->lang === 'en')) {
+            $this->messages[] = ['id' => uniqid('msg_', true), 'sender' => 'tutor', 'text' => $limitMsg];
+
+            return;
+        }
+
+        $msg = $gate->continueAfterReview((int) $session->id, $this->lang);
         $this->messages[] = ['id' => uniqid('msg_', true), 'sender' => 'tutor', 'text' => $msg];
     }
 
@@ -150,9 +298,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             if ($en) {
                 return match ($stepOrder) {
                     1 => ['num' => '01', 'title' => 'Check prerequisite', 'gate_badge' => null, 'pill' => 'Prerequisite', 'pill_sub' => 'sign rules'],
-                    2 => ['num' => '02', 'title' => 'New numbers', 'gate_badge' => 'Gate 1', 'pill' => 'Gate 1', 'pill_sub' => 'new numbers'],
+                    2 => ['num' => '02', 'title' => 'New numbers', 'gate_badge' => 'Self-check 1', 'pill' => 'Self-check 1', 'pill_sub' => 'new numbers'],
                     3 => ['num' => '03', 'title' => 'Write factor form', 'gate_badge' => null, 'pill' => 'Guided', 'pill_sub' => 'factor form'],
-                    4 => ['num' => '04', 'title' => 'Factor new one', 'gate_badge' => 'Gate 2', 'pill' => 'Gate 2', 'pill_sub' => 'new factors'],
+                    4 => ['num' => '04', 'title' => 'Factor new one', 'gate_badge' => 'Self-check 2', 'pill' => 'Self-check 2', 'pill_sub' => 'new factors'],
                     5 => ['num' => '05', 'title' => 'Find the roots', 'gate_badge' => null, 'pill' => 'Guided', 'pill_sub' => 'values of x'],
                     default => ['num' => '06', 'title' => 'Transfer problem', 'gate_badge' => null, 'pill' => 'Transfer problem', 'pill_sub' => 'independent check'],
                 };
@@ -160,9 +308,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
             return match ($stepOrder) {
                 1 => ['num' => '01', 'title' => 'Cek prasyarat', 'gate_badge' => null, 'pill' => 'Cek prasyarat', 'pill_sub' => 'aturan tanda'],
-                2 => ['num' => '02', 'title' => 'Angka baru', 'gate_badge' => 'Gerbang 1', 'pill' => 'Gerbang 1', 'pill_sub' => 'angka baru'],
+                2 => ['num' => '02', 'title' => 'Angka baru', 'gate_badge' => 'Uji mandiri 1', 'pill' => 'Uji mandiri 1', 'pill_sub' => 'angka baru'],
                 3 => ['num' => '03', 'title' => 'Tulis bentuk faktor', 'gate_badge' => null, 'pill' => 'Terpandu', 'pill_sub' => 'bentuk faktor'],
-                4 => ['num' => '04', 'title' => 'Faktorkan soal baru', 'gate_badge' => 'Gerbang 2', 'pill' => 'Gerbang 2', 'pill_sub' => 'faktor baru'],
+                4 => ['num' => '04', 'title' => 'Faktorkan soal baru', 'gate_badge' => 'Uji mandiri 2', 'pill' => 'Uji mandiri 2', 'pill_sub' => 'faktor baru'],
                 5 => ['num' => '05', 'title' => 'Cari akar', 'gate_badge' => null, 'pill' => 'Terpandu', 'pill_sub' => 'nilai x'],
                 default => ['num' => '06', 'title' => 'Soal transfer', 'gate_badge' => null, 'pill' => 'Soal transfer', 'pill_sub' => 'evaluasi mandiri'],
             };
@@ -175,17 +323,17 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         return [
             'num'        => str_pad((string) $stepOrder, 2, '0', STR_PAD_LEFT),
             'title'      => AdaptiveTheoryService::stepTitle($rawTitle, $this->lang),
-            'gate_badge' => $stepType === 'gate_check' ? ($en ? 'Gate 1' : 'Gerbang 1') : null,
+            'gate_badge' => $stepType === 'gate_check' ? ($en ? 'Self-check 1' : 'Uji mandiri 1') : null,
             'pill'       => $en
                 ? match ($stepType) {
                     'diagnostic' => 'Prerequisite',
-                    'gate_check' => 'Gate 1',
+                    'gate_check' => 'Self-check 1',
                     'transfer'   => 'Transfer problem',
                     default      => 'Guided',
                 }
                 : match ($stepType) {
                     'diagnostic' => 'Cek prasyarat',
-                    'gate_check' => 'Gerbang 1',
+                    'gate_check' => 'Uji mandiri 1',
                     'transfer'   => 'Soal transfer',
                     default      => 'Terpandu',
                 },
@@ -198,10 +346,11 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         return AdaptiveTheoryService::conceptLabel($code, $fallback, $this->lang);
     }
 
-    public function with(GateControllerService $gate): array
+    public function with(GateControllerService $gate, TuntasAuthService $authService): array
     {
         $en = $this->lang === 'en';
-        if (!$this->sessionId) {
+        $session = $this->ownedSession($authService);
+        if (!$session) {
             return [
                 'session' => null,
                 'steps' => collect(),
@@ -212,10 +361,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                 'targetConceptCode' => 'quadratic_equations',
                 'targetConceptLabel' => $en ? 'Mathematics' : 'Matematika',
                 'remedialReview' => null,
+                'solvedSummary' => null,
             ];
         }
-
-        $session = DB::table('learning_sessions')->where('id', $this->sessionId)->first();
         $steps = DB::table('session_steps as ss')
             ->join('step_blueprints as sb', 'sb.id', '=', 'ss.step_blueprint_id')
             ->where('ss.learning_session_id', $this->sessionId)
@@ -259,6 +407,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $remedialReview = ($session && $session->status === 'remedial')
             ? $gate->getRemedialReview($this->sessionId, $this->lang)
             : null;
+        $solvedSummary = ($session && $session->status === 'completed')
+            ? $gate->getSolvedSummary($this->sessionId, $this->lang)
+            : null;
 
         return [
             'session' => $session,
@@ -270,6 +421,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             'targetConceptCode' => $targetConceptCode,
             'targetConceptLabel' => $targetConceptLabel,
             'remedialReview' => $remedialReview,
+            'solvedSummary' => $solvedSummary,
         ];
     }
 };
@@ -278,6 +430,8 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 <div class="min-h-dvh flex flex-col">
     @php
         $en = $lang === 'en';
+        $guestSessionsRemaining = max(0, $guestSessionLimit - $guestSessionsUsed);
+        $guestSessionLimitReached = $isGuest && $guestSessionsUsed >= $guestSessionLimit;
         $shownName = ($displayName === 'Tamu' || !$displayName) ? ($en ? 'Guest' : 'Tamu') : $displayName;
         if ($role === 'student') {
             $privacyTag = $en ? 'Anonymous' : 'Anonim';
@@ -441,11 +595,23 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 <span class="inline-flex items-center px-2 py-1 rounded-full bg-[#EAF2EF] text-kawung-forest text-xs font-bold">
                                     {{ $en ? 'Teacher Workspace Simulation' : 'Simulasi Ruang Belajar Guru' }}
                                 </span>
+                            @elseif ($isGuest)
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold tabular-nums {{ $guestSessionLimitReached ? 'bg-[#EBB134] text-kawung-forest' : 'bg-[#EAF2EF] text-kawung-forest' }}">
+                                    @if ($guestSessionLimitReached)
+                                        {{ $en ? "Trial limit reached ({$guestSessionLimit}/{$guestSessionLimit})" : "Batas mode coba ({$guestSessionLimit}/{$guestSessionLimit} soal)" }}
+                                    @else
+                                        {{ $en ? "Trial · {$guestSessionsRemaining}/{$guestSessionLimit} problems left" : "Mode coba · Sisa {$guestSessionsRemaining}/{$guestSessionLimit} soal" }}
+                                    @endif
+                                </span>
                             @endif
                         </div>
 
                         <p class="text-xs text-kawung-muted">
-                            @if ($role === 'individual')
+                            @if ($isGuest)
+                                {{ $en
+                                    ? "Trial mode lets you work on up to {$guestSessionLimit} problems without signing in. Sign in afterward to continue."
+                                    : "Mode coba bisa dipakai untuk {$guestSessionLimit} soal dulu tanpa akun. Setelahnya, masuk atau daftar untuk lanjut." }}
+                            @elseif ($role === 'individual')
                                 {{ $en
                                     ? 'This practice space is completely private: no class code is needed, and your sessions never appear on any teacher dashboard.'
                                     : 'Ruang latihan ini sepenuhnya pribadi: tanpa kode kelas, dan sesimu tidak muncul di daftar pantauan kelas mana pun.' }}
@@ -460,6 +626,39 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                             @endif
                         </p>
 
+                        @if ($guestSessionLimitReached)
+                            <div class="mt-6 rounded-2xl bg-[#0B352D] text-white p-5 sm:p-6 border border-[#1B574B] shadow-md space-y-4">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2 py-1 rounded-lg bg-[#EBB134] text-kawung-forest text-xs font-bold tabular-nums">
+                                        {{ $en ? "Trial limit reached ({$guestSessionLimit}/{$guestSessionLimit} problems)" : "Batas mode coba tercapai ({$guestSessionLimit}/{$guestSessionLimit} soal)" }}
+                                    </span>
+                                </div>
+                                <div class="space-y-2">
+                                    <h3 class="text-base sm:text-lg font-bold text-white leading-snug">
+                                        {{ $en ? 'Sign in to keep practicing' : 'Masuk untuk lanjut latihan' }}
+                                    </h3>
+                                    <p class="text-xs text-kawung-on-dark-muted leading-relaxed">
+                                        {{ $en
+                                            ? "You have used {$guestSessionLimit} problems in trial mode. Sign in or create an account to keep solving and save your progress."
+                                            : "Jatah {$guestSessionLimit} soal di mode coba sudah terpakai. Masuk ke akunmu atau daftar dulu supaya bisa lanjut ke soal berikutnya." }}
+                                    </p>
+                                </div>
+                                <div class="pt-1 flex flex-wrap gap-2">
+                                    <a
+                                        href="{{ route('tuntas.auth-redirect', ['mode' => 'login', 'role' => 'student']) }}"
+                                        class="px-5 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-kawung-forest text-sm font-bold transition inline-flex items-center min-h-[44px]"
+                                    >
+                                        {{ $en ? 'Sign in' : 'Masuk ke akun' }}
+                                    </a>
+                                    <a
+                                        href="{{ route('tuntas.auth-redirect', ['mode' => 'register', 'role' => 'individual']) }}"
+                                        class="clarvo-glass-btn px-5 py-3 rounded-xl text-white text-sm font-semibold inline-flex items-center min-h-[44px]"
+                                    >
+                                        {{ $en ? 'Create account' : 'Buat akun baru' }}
+                                    </a>
+                                </div>
+                            </div>
+                        @else
                         <form wire:submit="startNewProblem" class="mt-6 space-y-5" data-math-wrapper>
                             <div>
                                 <label for="problem-input" class="block text-xs font-bold text-kawung-forest mb-2">
@@ -553,6 +752,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 <span wire:loading wire:target="startNewProblem">{{ $en ? 'Preparing workspace...' : 'Menyiapkan ruang belajar...' }}</span>
                             </button>
                         </form>
+                        @endif
 
                         <div class="mt-5 pt-4 border-t border-[#EAF0EE] flex flex-wrap items-center justify-between gap-2 text-xs text-kawung-muted">
                             <span class="flex items-center gap-2">
@@ -574,11 +774,20 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 {{-- KOLOM UTAMA (KIRI/TENGAH): TUTOR & KOTAK AKSI KAWUNG --}}
                 <section class="lg:col-span-8 bg-white rounded-2xl border border-[#D9E4E0] p-4 sm:p-6 shadow-xs flex flex-col gap-4 animate-flow-in animate-flow-delay-1" aria-labelledby="tutor-heading">
-                    <div class="flex items-center justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 id="tutor-heading" class="text-sm font-bold text-kawung-forest">Tutor</h2>
-                        <span class="text-xs font-semibold text-kawung-muted bg-[#EAF2EF] px-2 py-1 rounded-full">
-                            {{ $en ? 'Socratic guidance' : 'Bimbingan Sokratik' }}
-                        </span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            @if ($isGuest)
+                                <span class="text-xs font-bold px-2 py-1 rounded-full tabular-nums bg-kawung-sage text-kawung-forest border border-[#DCE6E2]">
+                                    {{ $en
+                                        ? "Trial · Problem {$guestSessionsUsed}/{$guestSessionLimit}"
+                                        : "Mode coba · Soal {$guestSessionsUsed}/{$guestSessionLimit}" }}
+                                </span>
+                            @endif
+                            <span class="text-xs font-semibold text-kawung-muted bg-[#EAF2EF] px-2 py-1 rounded-full">
+                                {{ $en ? 'Socratic guidance' : 'Bimbingan Sokratik' }}
+                            </span>
+                        </div>
                     </div>
 
                     {{-- Feed Dialog (In-memory Livewire) --}}
@@ -659,7 +868,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 <span class="px-2 py-1 rounded-lg bg-[#EBB134] text-kawung-forest text-xs font-bold">
                                     ✓ {{ $en ? 'Session Complete' : 'Sesi Tuntas' }}
                                 </span>
-                                <span class="text-xs font-medium text-kawung-on-dark-muted">{{ $en ? 'mastery gate reached' : 'gerbang penguasaan tercapai' }}</span>
+                                <span class="text-xs font-medium text-kawung-on-dark-muted">{{ $en ? 'target score reached' : 'nilai penguasaan tercapai' }}</span>
                             </div>
 
                             <p class="text-base sm:text-lg font-bold leading-snug">
@@ -667,6 +876,18 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                     ? 'Well done! You completed every step and the transfer problem independently.'
                                     : 'Selamat! Kamu menyelesaikan seluruh tahapan dan soal transfer secara mandiri.' }}
                             </p>
+
+                            @if ($solvedSummary)
+                                <div class="rounded-xl bg-white/10 border border-[#EBB134]/60 px-4 py-3 space-y-1">
+                                    <p class="text-xs font-bold uppercase tracking-wide text-kawung-gold">
+                                        {{ $en ? 'Final answer to your problem' : 'Jawaban akhir soalmu' }}
+                                    </p>
+                                    <p class="math-expr text-base sm:text-lg font-bold text-white leading-snug">
+                                        {!! $this->formatMath($solvedSummary['summary']) !!}
+                                    </p>
+                                </div>
+                            @endif
+
                             <p class="text-xs text-kawung-on-dark-muted">
                                 {{ $en
                                     ? 'All checks were solved independently without answer spoilers.'
@@ -674,13 +895,28 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                             </p>
 
                             <div class="pt-1 flex flex-wrap gap-2">
-                                <button
-                                    type="button"
-                                    wire:click="changeProblem"
-                                    class="px-5 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-kawung-forest text-sm font-bold transition cursor-pointer min-h-[44px]"
-                                >
-                                    {{ $en ? 'Try New Problem' : 'Coba Soal Baru' }}
-                                </button>
+                                @if ($guestSessionLimitReached)
+                                    <a
+                                        href="{{ route('tuntas.auth-redirect', ['mode' => 'login', 'role' => 'student']) }}"
+                                        class="px-5 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-kawung-forest text-sm font-bold transition inline-flex items-center min-h-[44px]"
+                                    >
+                                        {{ $en ? 'Sign in for more problems' : 'Masuk untuk soal berikutnya' }}
+                                    </a>
+                                    <a
+                                        href="{{ route('tuntas.auth-redirect', ['mode' => 'register', 'role' => 'individual']) }}"
+                                        class="clarvo-glass-btn px-5 py-3 rounded-xl text-white text-sm font-semibold inline-flex items-center min-h-[44px]"
+                                    >
+                                        {{ $en ? 'Create account' : 'Buat akun baru' }}
+                                    </a>
+                                @else
+                                    <button
+                                        type="button"
+                                        wire:click="changeProblem"
+                                        class="px-5 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-kawung-forest text-sm font-bold transition cursor-pointer min-h-[44px]"
+                                    >
+                                        {{ $en ? 'Try New Problem' : 'Coba Soal Baru' }}
+                                    </button>
+                                @endif
                                 @if ($role === 'teacher')
                                     <a
                                         href="{{ route('tuntas.teacher') }}"
@@ -779,7 +1015,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                             {{ $en ? 'Your Mastery' : 'Penguasaanmu' }}
                         </h2>
                         <span class="text-xs font-bold text-kawung-forest bg-[#EAF2EF] px-2 py-1 rounded-full tabular-nums">
-                            {{ $en ? 'Gate 0.85' : 'Gerbang 0,85' }}
+                            {{ $en ? 'Target score 0.85' : 'Target skor 0,85' }}
                         </span>
                     </div>
 
@@ -808,11 +1044,11 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                         class="mastery-bar-fill relative h-full rounded-full overflow-hidden {{ $passed ? 'bg-emerald-600' : 'bg-[#0E4D42]' }}"
                                         style="width: {{ min($pct, 100) }}%"
                                     ></div>
-                                    {{-- Garis Kuning Ambang Gerbang 0.85 --}}
+                                    {{-- Garis Kuning Target Skor 0.85 --}}
                                     <div
                                         class="gate-threshold-mark absolute -top-1 -bottom-1 w-[3px] bg-[#D49B27] rounded-full shadow-xs"
                                         style="left: 85%"
-                                        title="{{ $en ? 'Gate threshold 0.85' : 'Ambang gerbang 0,85' }}"
+                                        title="{{ $en ? 'Target score 0.85' : 'Target nilai penguasaan 0,85' }}"
                                         aria-hidden="true"
                                     ></div>
                                 </div>
@@ -823,9 +1059,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                     <div class="pt-3 border-t border-[#E6EEEC] space-y-2 text-xs text-kawung-muted leading-relaxed">
                         <p>
                             @if ($en)
-                                Yellow line = <strong class="text-kawung-forest">0.85</strong> gate. Only verified independent answers raise this bar.
+                                Yellow line = <strong class="text-kawung-forest">0.85</strong> target score. Only checked independent answers raise this score.
                             @else
-                                Garis kuning = gerbang <strong class="text-kawung-forest">0,85</strong>. Hanya jawaban mandiri yang sudah diperiksa yang mengisi bar.
+                                Garis kuning = target skor <strong class="text-kawung-forest">0,85</strong>. Hanya jawaban mandiri yang sudah diperiksa yang menaikkan skor.
                             @endif
                         </p>
                         <div class="flex items-center justify-between pt-1 text-xs font-semibold text-kawung-forest">

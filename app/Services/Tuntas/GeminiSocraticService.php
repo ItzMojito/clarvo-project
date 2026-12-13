@@ -4,9 +4,27 @@ namespace App\Services\Tuntas;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 
 class GeminiSocraticService
 {
+    private function withinDailyBudget(): bool
+    {
+        $limit = (int) config('services.gemini.daily_limit', 3000);
+        if ($limit <= 0) {
+            return true;
+        }
+
+        $key = 'clarvo:gemini:daily:'.now()->toDateString();
+        if (RateLimiter::tooManyAttempts($key, $limit)) {
+            return false;
+        }
+
+        RateLimiter::hit($key, 86400);
+
+        return true;
+    }
+
     /**
      * Memperhalus pesan umpan balik deterministik sistem tanpa pernah mengirim soal utama
      * atau kunci jawaban ke LLM, lalu menyaring hasilnya dengan isSafe().
@@ -16,7 +34,7 @@ class GeminiSocraticService
         $apiKey = (string) config('services.gemini.api_key');
         $model = (string) config('services.gemini.model', 'gemini-2.5-flash');
 
-        if ($apiKey === '') {
+        if ($apiKey === '' || ! $this->withinDailyBudget()) {
             return $systemMessage;
         }
 
@@ -80,7 +98,7 @@ PROMPT;
     public function adaptTheoryMessage(string $systemMessage, string $tier = 'standard', array $forbiddenAnswers = [], string $lang = 'id'): string
     {
         $apiKey = trim((string) config('services.gemini.api_key', ''));
-        if ($apiKey === '' || trim($systemMessage) === '') {
+        if ($apiKey === '' || trim($systemMessage) === '' || ! $this->withinDailyBudget()) {
             return $systemMessage;
         }
 

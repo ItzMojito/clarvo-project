@@ -2,17 +2,10 @@
 
 use App\Services\Tuntas\TuntasAuthService;
 use Livewire\Attributes\Title;
-use Livewire\Attributes\Url;
 use Livewire\Component;
 
 new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 {
-    #[Url(as: 'auth')]
-    public ?string $queryAuth = null;
-
-    #[Url(as: 'role')]
-    public ?string $queryRole = null;
-
     public string $lang = 'id';
     public string $authMode = 'register'; // 'login' | 'register'
     public string $authRole = 'student';  // 'student' | 'teacher' | 'individual'
@@ -40,12 +33,28 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
     {
         $this->lang = TuntasAuthService::locale();
 
-        if (in_array($this->queryAuth, ['login', 'register'], true)) {
-            $this->authMode = $this->queryAuth;
+        $flashAuth = session()->pull('clarvo_open_auth');
+        if (is_array($flashAuth)) {
+            $mode = $flashAuth['mode'] ?? null;
+            $role = $flashAuth['role'] ?? null;
+            if (in_array($mode, ['login', 'register'], true)) {
+                $this->authMode = $mode;
+                $this->autoOpenAuth = true;
+            }
+            if (in_array($role, ['student', 'teacher', 'individual'], true)) {
+                $this->authRole = $role;
+                $this->autoOpenAuth = true;
+            }
+        }
+
+        $queryAuth = request()->query('auth');
+        $queryRole = request()->query('role');
+        if (in_array($queryAuth, ['login', 'register'], true)) {
+            $this->authMode = $queryAuth;
             $this->autoOpenAuth = true;
         }
-        if (in_array($this->queryRole, ['student', 'teacher', 'individual'], true)) {
-            $this->authRole = $this->queryRole;
+        if (in_array($queryRole, ['student', 'teacher', 'individual'], true)) {
+            $this->authRole = $queryRole;
             $this->autoOpenAuth = true;
         }
     }
@@ -271,6 +280,11 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                             </div>
                         </li>
                         <li>
+                            <button type="button" wire:click="startQuickIndividual" class="w-full text-left px-4 py-3 rounded-xl text-kawung-gold-hover hover:bg-white/10 font-semibold cursor-pointer">
+                                {{ $en ? 'Try free (3 problems)' : 'Coba dulu (3 soal)' }}
+                            </button>
+                        </li>
+                        <li>
                             <button type="button" wire:click="openAuth('login', 'student')" class="w-full text-left px-4 py-3 rounded-xl text-white hover:bg-white/10 font-semibold cursor-pointer">
                                 {{ $en ? 'Sign in' : 'Masuk ke akun' }}
                             </button>
@@ -295,9 +309,9 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 
         <div class="landing-hero-content max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex-1 flex items-center" data-parallax-content>
             {{-- Hero Split Layout --}}
-            <div class="w-full py-10 sm:py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div class="landing-hero-grid w-full py-6 sm:py-8 lg:py-6 xl:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                 {{-- Left Headline & CTA --}}
-                <div class="lg:col-span-7 space-y-6 animate-flow-in">
+                <div class="lg:col-span-7 space-y-4 sm:space-y-5 animate-flow-in">
                     <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight text-balance">
                         @if ($en)
                             Not just instant answers.
@@ -316,11 +330,11 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         @endif
                     </p>
 
-                    <div class="flex flex-wrap items-center gap-4 pt-1">
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
                         <button
                             type="button"
                             wire:click="openAuth('register', 'student')"
-                            class="px-6 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-kawung-forest text-base font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 min-h-12"
+                            class="px-5 sm:px-6 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-kawung-forest text-sm sm:text-base font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 min-h-12"
                         >
                             <span>{{ $en ? 'Sign up now' : 'Daftar sekarang' }}</span>
                             <x-icon name="chevron" :size="18" />
@@ -329,26 +343,32 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         <button
                             type="button"
                             wire:click="openAuth('login', 'student')"
-                            class="clarvo-glass-btn px-6 py-3 rounded-xl text-white text-base font-semibold cursor-pointer inline-flex items-center min-h-12"
+                            class="clarvo-glass-btn px-5 sm:px-6 py-3 rounded-xl text-white text-sm sm:text-base font-semibold cursor-pointer inline-flex items-center min-h-12"
                         >
                             <span>{{ $en ? 'Sign in' : 'Masuk ke akun' }}</span>
                         </button>
-                    </div>
 
-                    <p class="text-sm text-kawung-on-dark-muted flex flex-wrap items-center gap-x-2 pt-1">
-                        <span>{{ $en ? 'Want solo practice without a class code or teacher?' : 'Mau iseng latihan sendiri tanpa kode kelas atau guru?' }}</span>
                         <button
                             type="button"
                             wire:click="startQuickIndividual"
-                            class="text-white hover:text-kawung-gold font-semibold underline underline-offset-4 transition-colors cursor-pointer inline-flex items-center min-h-11"
+                            class="clarvo-glass-btn clarvo-try-btn px-5 sm:px-6 py-3 rounded-xl text-kawung-gold-hover hover:text-white text-sm sm:text-base font-semibold cursor-pointer inline-flex items-center gap-2 min-h-12"
                         >
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.86-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
+                            </svg>
                             <span wire:loading.remove wire:target="startQuickIndividual">
-                                {{ $en ? 'Try individual mode now' : 'Coba mode individual langsung' }}
+                                {{ $en ? 'Try' : 'Coba' }}
                             </span>
                             <span wire:loading wire:target="startQuickIndividual">
-                                {{ $en ? 'Opening private mode...' : 'Membuka ruang pribadi...' }}
+                                {{ $en ? 'Opening...' : 'Membuka...' }}
                             </span>
                         </button>
+                    </div>
+
+                    <p class="text-xs text-kawung-on-dark-muted pt-1">
+                        {{ $en
+                            ? 'Want to try it first? You get 3 problems without signing in.'
+                            : 'Mau coba dulu tanpa daftar? Bisa dipakai untuk 3 soal pertama.' }}
                     </p>
                 </div>
 
@@ -367,7 +387,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                                     </p>
                                 </div>
                                 <span class="inline-flex items-center px-3 py-1 rounded-full bg-[#EAF2EF] text-kawung-forest text-xs font-bold shrink-0">
-                                    {{ $en ? 'BKT Gate ≥ 0.85' : 'Gerbang BKT ≥ 0,85' }}
+                                    {{ $en ? 'Target score ≥ 0.85' : 'Target skor ≥ 0,85' }}
                                 </span>
                             </div>
 
@@ -395,7 +415,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                                     <x-icon name="shield" :size="14" />
                                     <span>{{ $en ? 'Answer key locked in backend' : 'Kunci jawaban ditahan di dalam kode' }}</span>
                                 </span>
-                                <span class="font-bold text-kawung-forest">SymPy + BKT</span>
+                                <span class="font-bold text-kawung-forest">{{ $en ? 'SymPy · Mastery score' : 'SymPy · Nilai penguasaan' }}</span>
                             </div>
                         </div>
                     </div>
@@ -403,7 +423,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
             </div>
         </div>
 
-        <div class="relative z-10 pb-5 sm:pb-6 flex justify-center">
+        <div class="relative z-10 pb-4 sm:pb-5 pt-1 flex justify-center shrink-0">
             <a
                 href="#opsi-akun"
                 data-hero-scroll-btn
@@ -451,7 +471,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                             </li>
                             <li class="flex items-start gap-2">
                                 <x-icon name="check" :size="18" class="mt-1 text-kawung-forest" />
-                                <span>{{ $en ? 'Your teacher sees a flag after three missed gates' : 'Guru diberi tanda setelah tiga kali gagal di gerbang' }}</span>
+                                <span>{{ $en ? 'Your teacher sees a flag after three missed self-checks' : 'Guru diberi tanda setelah tiga kali salah di uji mandiri' }}</span>
                             </li>
                     </ul>
                     <button
@@ -572,7 +592,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                             <x-icon name="lock" :size="22" />
                         </span>
                         <div>
-                            <h3 class="text-lg font-semibold text-kawung-forest">{{ $en ? 'Unaided mastery gate 0.85' : 'Gerbang mandiri 0,85' }}</h3>
+                            <h3 class="text-lg font-semibold text-kawung-forest">{{ $en ? 'Unaided target score 0.85' : 'Target skor mandiri 0,85' }}</h3>
                             <p class="mt-1 text-base text-kawung-muted leading-relaxed">{{ $en ? 'Opens the next step only after you answer a problem with new numbers without help.' : 'Membuka langkah berikutnya hanya setelah kamu menjawab soal dengan angka baru tanpa bantuan.' }}</p>
                         </div>
                     </div>
@@ -611,8 +631,8 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         [
                             'q_id' => 'Kapan langkah berikutnya terbuka?',
                             'q_en' => 'When does the next step open?',
-                            'a_id' => 'Saat penguasaan konsep mencapai 0,85 menurut Bayesian Knowledge Tracing. Hanya jawaban mandiri tanpa petunjuk yang dihitung. Konsep yang dikuasai lebih dari sehari lalu diuji ulang dengan angka baru di sesi berikutnya.',
-                            'a_en' => 'When your mastery of the concept reaches 0.85 under Bayesian Knowledge Tracing. Only answers given without a hint count. A concept mastered more than a day ago is checked again with new numbers in your next session.',
+                            'a_id' => 'Saat nilai penguasaan mencapai target 0,85. Hanya jawaban mandiri tanpa petunjuk yang dihitung. Konsep yang dikuasai lebih dari sehari lalu diuji ulang dengan angka baru di sesi berikutnya.',
+                            'a_en' => 'When your mastery score reaches 0.85. Only answers given without a hint count. A concept mastered more than a day ago is checked again with new numbers in your next session.',
                         ],
                         [
                             'q_id' => 'Apa yang dilihat guru?',
@@ -733,18 +753,28 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
             </div>
 
             {{-- Mode Toggle: Daftar vs Masuk --}}
-            <div class="relative z-10 mt-4 inline-flex rounded-xl bg-white/10 p-1 border border-white/15">
+            <div
+                class="auth-mode-switch relative z-10 mt-4 inline-flex rounded-xl bg-white/10 p-1 border border-white/15"
+                role="group"
+                aria-label="{{ $en ? 'Account action' : 'Jenis tindakan akun' }}"
+                data-auth-mode-switch
+                data-active-mode="{{ $authMode }}"
+            >
                 <button
                     type="button"
                     wire:click="setAuthMode('register')"
-                    class="px-4 min-h-11 rounded-lg text-sm font-semibold transition cursor-pointer {{ $authMode === 'register' ? 'bg-white text-kawung-forest shadow-xs' : 'text-kawung-on-dark-muted hover:text-white' }}"
+                    data-auth-mode-btn="register"
+                    aria-pressed="{{ $authMode === 'register' ? 'true' : 'false' }}"
+                    class="auth-mode-btn px-4 min-h-11 rounded-lg text-sm font-semibold cursor-pointer {{ $authMode === 'register' ? 'is-active' : '' }}"
                 >
                     {{ $en ? 'Create new account' : 'Daftar akun baru' }}
                 </button>
                 <button
                     type="button"
                     wire:click="setAuthMode('login')"
-                    class="px-4 min-h-11 rounded-lg text-sm font-semibold transition cursor-pointer {{ $authMode === 'login' ? 'bg-white text-kawung-forest shadow-xs' : 'text-kawung-on-dark-muted hover:text-white' }}"
+                    data-auth-mode-btn="login"
+                    aria-pressed="{{ $authMode === 'login' ? 'true' : 'false' }}"
+                    class="auth-mode-btn px-4 min-h-11 rounded-lg text-sm font-semibold cursor-pointer {{ $authMode === 'login' ? 'is-active' : '' }}"
                 >
                     {{ $en ? 'Sign in' : 'Masuk ke akun' }}
                 </button>
@@ -752,14 +782,21 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
         </div>
 
         {{-- 3 Accessible Role Tabs --}}
-        <div role="tablist" aria-label="{{ $en ? 'Choose account role' : 'Pilih peran akun' }}" class="grid grid-cols-3 border-b border-[#DCE5E2] bg-[#F7FAF9]">
+        <div
+            role="tablist"
+            aria-label="{{ $en ? 'Choose account role' : 'Pilih peran akun' }}"
+            data-auth-role-tablist
+            data-active-role="{{ $authRole }}"
+            class="kawung-tablist grid grid-cols-3 border-b border-[#DCE5E2] bg-[#F7FAF9]"
+        >
             <button
                 type="button"
                 id="role-tab-student"
                 role="tab"
                 wire:click="setAuthRole('student')"
+                data-auth-role-tab="student"
                 aria-selected="{{ $authRole === 'student' ? 'true' : 'false' }}"
-                class="kawung-tab min-h-12 px-2 text-sm font-semibold transition cursor-pointer flex items-center justify-center gap-2 {{ $authRole === 'student' ? 'text-kawung-forest bg-white' : 'text-kawung-muted hover:text-kawung-forest' }}"
+                class="kawung-tab min-h-12 px-2 text-sm font-semibold cursor-pointer flex items-center justify-center gap-2 {{ $authRole === 'student' ? 'text-kawung-forest bg-white' : 'text-kawung-muted hover:text-kawung-forest' }}"
             >
                 <x-icon name="book" :size="16" />
                 <span>{{ $en ? 'Student' : 'Siswa' }}</span>
@@ -770,8 +807,9 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                 id="role-tab-teacher"
                 role="tab"
                 wire:click="setAuthRole('teacher')"
+                data-auth-role-tab="teacher"
                 aria-selected="{{ $authRole === 'teacher' ? 'true' : 'false' }}"
-                class="kawung-tab min-h-12 px-2 text-sm font-semibold transition cursor-pointer flex items-center justify-center gap-2 {{ $authRole === 'teacher' ? 'text-kawung-forest bg-white' : 'text-kawung-muted hover:text-kawung-forest' }}"
+                class="kawung-tab min-h-12 px-2 text-sm font-semibold cursor-pointer flex items-center justify-center gap-2 {{ $authRole === 'teacher' ? 'text-kawung-forest bg-white' : 'text-kawung-muted hover:text-kawung-forest' }}"
             >
                 <x-icon name="graduation" :size="16" />
                 <span>{{ $en ? 'Teacher' : 'Guru' }}</span>
@@ -782,8 +820,9 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                 id="role-tab-individual"
                 role="tab"
                 wire:click="setAuthRole('individual')"
+                data-auth-role-tab="individual"
                 aria-selected="{{ $authRole === 'individual' ? 'true' : 'false' }}"
-                class="kawung-tab min-h-12 px-2 text-sm font-semibold transition cursor-pointer flex items-center justify-center gap-2 {{ $authRole === 'individual' ? 'text-kawung-forest bg-white' : 'text-kawung-muted hover:text-kawung-forest' }}"
+                class="kawung-tab min-h-12 px-2 text-sm font-semibold cursor-pointer flex items-center justify-center gap-2 {{ $authRole === 'individual' ? 'text-kawung-forest bg-white' : 'text-kawung-muted hover:text-kawung-forest' }}"
             >
                 <x-icon name="user" :size="16" />
                 <span>Individual</span>
@@ -791,7 +830,8 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
         </div>
 
         {{-- Role Forms Container --}}
-        <div class="p-6 max-h-[65dvh] overflow-y-auto space-y-4">
+        <div class="p-6 max-h-[65dvh] overflow-y-auto">
+            <div class="auth-inputs-stage space-y-4" data-auth-inputs data-auth-state="{{ $authMode }}-{{ $authRole }}">
             @if ($authError)
                 <div role="alert" class="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-800 flex items-start gap-2">
                     <x-icon name="warning" :size="16" class="mt-1" />
@@ -800,7 +840,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
             @endif
 
             {{-- PANEL 1: SISWA (Kode Kelas + Kode Anonim) --}}
-            <div role="tabpanel" aria-labelledby="role-tab-student" @if($authRole !== 'student') hidden @endif>
+            <div role="tabpanel" class="auth-tabpanel" aria-labelledby="role-tab-student" @if($authRole !== 'student') hidden @endif>
                 <form wire:submit="submitStudentAuth" class="space-y-4">
                     <div class="rounded-xl bg-[#EAF2EF] border border-[#CFE0DA] px-4 py-2 text-xs text-kawung-forest flex items-center justify-between gap-2">
                         <span>
@@ -881,7 +921,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
             </div>
 
             {{-- PANEL 2: GURU (Dasbor Diagnostik + Simulasi Ruang Belajar) --}}
-            <div role="tabpanel" aria-labelledby="role-tab-teacher" @if($authRole !== 'teacher') hidden @endif>
+            <div role="tabpanel" class="auth-tabpanel" aria-labelledby="role-tab-teacher" @if($authRole !== 'teacher') hidden @endif>
                 <form wire:submit="submitTeacherAuth" class="space-y-4">
                     <div class="rounded-xl bg-[#EAF2EF] border border-[#CFE0DA] px-4 py-2 text-xs text-kawung-forest flex items-center justify-between gap-2">
                         <span>
@@ -899,7 +939,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     </div>
 
                     @if ($authMode === 'register')
-                        <div>
+                        <div class="auth-field-flow" wire:key="teacher-name-field">
                             <label for="auth-teacher-name" class="block text-sm font-semibold text-kawung-forest mb-2">
                                 {{ $en ? 'Teacher name' : 'Nama guru' }}
                             </label>
@@ -933,7 +973,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     </div>
 
                     @if ($authMode === 'register')
-                        <div>
+                        <div class="auth-field-flow" wire:key="teacher-class-field">
                             <label for="auth-teacher-class" class="block text-sm font-semibold text-kawung-forest mb-2">
                                 {{ $en ? 'Assigned class code' : 'Kode kelas binaan' }}
                             </label>
@@ -983,7 +1023,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
             </div>
 
             {{-- PANEL 3: INDIVIDUAL (Tanpa Kode Siswa & Tanpa Kode Kelas) --}}
-            <div role="tabpanel" aria-labelledby="role-tab-individual" @if($authRole !== 'individual') hidden @endif>
+            <div role="tabpanel" class="auth-tabpanel" aria-labelledby="role-tab-individual" @if($authRole !== 'individual') hidden @endif>
                 <form wire:submit="submitIndividualAuth" class="space-y-4">
                     <div class="rounded-xl bg-kawung-sage border border-[#DCE6E2] px-4 py-2 text-xs text-kawung-forest flex items-center justify-between gap-2">
                         <span>
@@ -1001,7 +1041,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     </div>
 
                     @if ($authMode === 'register')
-                        <div>
+                        <div class="auth-field-flow" wire:key="ind-name-field">
                             <label for="auth-ind-name" class="block text-sm font-semibold text-kawung-forest mb-2">
                                 {{ $en ? 'Display name' : 'Nama panggilan' }}
                             </label>
@@ -1051,7 +1091,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     </div>
 
                     @if ($authMode === 'register')
-                        <div class="space-y-2">
+                        <div class="auth-field-flow space-y-2" wire:key="ind-consent-field">
                             <label for="auth-ind-consent" class="flex items-start gap-2 text-sm text-kawung-forest cursor-pointer">
                                 <input
                                     id="auth-ind-consent"
@@ -1098,6 +1138,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         </button>
                     </div>
                 </form>
+            </div>
             </div>
         </div>
     </dialog>

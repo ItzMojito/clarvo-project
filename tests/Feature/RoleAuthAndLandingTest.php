@@ -213,4 +213,123 @@ class RoleAuthAndLandingTest extends TestCase
             ->assertDontSee('S01')
             ->assertDontSee('B02');
     }
+
+    public function test_landing_shows_try_button_and_scroll_cue_in_both_languages(): void
+    {
+        $this->get(route('tuntas.landing'))
+            ->assertOk()
+            ->assertSee('Coba')
+            ->assertSee('Lihat selengkapnya')
+            ->assertSee('data-hero-scroll-btn', false);
+
+        Livewire::test('pages::tuntas.landing')
+            ->call('setLang', 'en')
+            ->assertSee('Try')
+            ->assertSee('Explore Clarvo');
+    }
+
+    public function test_guest_trial_mode_is_limited_to_three_problem_sessions_then_prompts_login(): void
+    {
+        Livewire::test('pages::tuntas.landing')
+            ->call('startQuickIndividual')
+            ->assertRedirect(route('tuntas.workspace'));
+
+        $component = Livewire::test('pages::tuntas.workspace')
+            ->assertSet('isGuest', true)
+            ->assertSet('guestSessionsUsed', 0)
+            ->assertSee('Mode coba · Sisa 3/3 soal')
+            // Soal 1: bisa kirim >3 bubble chat tanpa diblokir di tengah sesi
+            ->set('problemInput', 'x^2 - 5x + 6 = 0')
+            ->call('startNewProblem')
+            ->assertSet('guestSessionsUsed', 1)
+            ->assertSee('Mode coba · Soal 1/3')
+            ->call('askHint')
+            ->call('askHint')
+            ->call('askHint')
+            ->call('askHint')
+            ->assertDontSee('Batas mode coba tercapai')
+            // Soal 2
+            ->call('changeProblem')
+            ->assertSee('Mode coba · Sisa 2/3 soal')
+            ->set('problemInput', '2x + 6 = 14')
+            ->call('startNewProblem')
+            ->assertSet('guestSessionsUsed', 2)
+            ->assertSee('Mode coba · Soal 2/3')
+            // Soal 3 (sesi terakhir masih bisa dipakai sampai selesai)
+            ->call('changeProblem')
+            ->assertSee('Mode coba · Sisa 1/3 soal')
+            ->set('problemInput', '17 mod 5')
+            ->call('startNewProblem')
+            ->assertSet('guestSessionsUsed', 3)
+            ->assertSee('Mode coba · Soal 3/3')
+            ->call('askHint')
+            ->assertDontSee('Batas mode coba tercapai');
+
+        // Percobaan mulai soal ke-4 langsung menampilkan gerbang login dan diblokir server
+        $component
+            ->call('changeProblem')
+            ->assertSee('Batas mode coba tercapai (3/3 soal)')
+            ->assertSee('Masuk ke akun')
+            ->assertSee('Buat akun baru')
+            ->set('problemInput', 'sqrt(144)')
+            ->call('startNewProblem')
+            ->assertSet('sessionId', null)
+            ->assertSet('guestSessionsUsed', 3);
+    }
+
+    public function test_authenticated_individual_has_no_three_session_limit(): void
+    {
+        app(TuntasAuthService::class)->loginIndividual('raka@tuntas.local', 'tuntas123');
+
+        $component = Livewire::test('pages::tuntas.workspace')
+            ->assertSet('isGuest', false);
+
+        foreach (['x^2 - 5x + 6 = 0', '2x + 6 = 14', '17 mod 5', 'sqrt(144)'] as $equation) {
+            $component
+                ->set('problemInput', $equation)
+                ->call('startNewProblem')
+                ->assertNotSet('sessionId', null)
+                ->call('changeProblem');
+        }
+
+        $component
+            ->assertSet('guestSessionsUsed', 0)
+            ->assertDontSee('Batas mode coba tercapai');
+    }
+
+    public function test_auth_modal_renders_sliding_mode_switch_and_fading_inputs_stage(): void
+    {
+        $this->get(route('tuntas.landing'))
+            ->assertOk()
+            ->assertSee('id="tuntas-auth-dialog"', false)
+            ->assertSee('data-auto-open="false"', false);
+
+        Livewire::test('pages::tuntas.landing')
+            ->assertSet('autoOpenAuth', false)
+            ->assertSee('data-auth-mode-switch', false)
+            ->assertSee('data-auth-role-tablist', false)
+            ->assertSee('data-auth-inputs', false)
+            ->assertSee('data-auth-state="register-student"', false)
+            ->call('setAuthMode', 'login')
+            ->assertSee('data-auth-state="login-student"', false)
+            ->call('setAuthRole', 'individual')
+            ->assertSee('data-auth-state="login-individual"', false);
+    }
+
+    public function test_auth_redirect_opens_modal_once_without_leaving_sticky_query_on_landing(): void
+    {
+        $response = $this->get(route('tuntas.auth-redirect', ['mode' => 'login', 'role' => 'student']));
+        $response->assertRedirect(route('tuntas.landing'));
+
+        // Kunjungan pertama setelah redirect dari /workspace langsung membuka dialog sesuai pilihan
+        $this->get(route('tuntas.landing'))
+            ->assertOk()
+            ->assertSee('data-auto-open="true"', false)
+            ->assertSee('data-auth-state="login-student"', false);
+
+        // Refresh berikutnya pada "/" tetap tertutup (tidak terus-terusan membuka popup login)
+        $this->get(route('tuntas.landing'))
+            ->assertOk()
+            ->assertSee('data-auto-open="false"', false);
+    }
 }

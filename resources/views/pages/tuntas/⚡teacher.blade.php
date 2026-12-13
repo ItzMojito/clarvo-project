@@ -3,6 +3,7 @@
 use App\Services\Tuntas\AdaptiveTheoryService;
 use App\Services\Tuntas\TuntasAuthService;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -11,7 +12,9 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
     public string $lang = 'id';
     public string $filter = 'all';
     public string $search = '';
+    #[Locked]
     public string $teacherName = 'Pengajar';
+    #[Locked]
     public string $teacherClass = 'Class X-2';
 
     public function mount(TuntasAuthService $authService): mixed
@@ -71,9 +74,9 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
         if ($this->lang === 'en') {
             return match ($raw) {
                 'Prerequisite check' => '01 · Prerequisite check',
-                'Gate 1: new numbers' => '02 · Gate 1: New numbers',
+                'Gate 1: new numbers' => '02 · Self-check 1: New numbers',
                 'Write the factor form' => '03 · Write factor form',
-                'Gate 2: factor a new one' => '04 · Gate 2: Factor new one',
+                'Gate 2: factor a new one' => '04 · Self-check 2: Factor new one',
                 'Find the roots' => '05 · Find the roots',
                 'Transfer problem' => '06 · Transfer problem',
                 'Short review' => 'Short review (Remedial)',
@@ -84,37 +87,52 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
 
         return match ($raw) {
             'Prerequisite check' => '01 · Cek prasyarat',
-            'Gate 1: new numbers' => '02 · Gerbang 1: Angka baru',
+            'Gate 1: new numbers' => '02 · Uji mandiri 1: Angka baru',
             'Write the factor form' => '03 · Tulis bentuk faktor',
-            'Gate 2: factor a new one' => '04 · Gerbang 2: Faktorkan soal baru',
+            'Gate 2: factor a new one' => '04 · Uji mandiri 2: Faktorkan soal baru',
             'Find the roots' => '05 · Cari akar',
             'Transfer problem' => '06 · Soal transfer',
             'Short review' => 'Ulasan singkat (Remedial)',
             'Completed' => 'Selesai',
-            default => $raw,
+            default => AdaptiveTheoryService::stepTitle($raw, 'id'),
         };
     }
 
-    public function with(): array
+    public function with(TuntasAuthService $authService): array
     {
         $en = $this->lang === 'en';
         $dec = $en ? '.' : ',';
         $thou = $en ? ',' : '.';
 
-        $sessions = DB::table('learning_sessions as ls')
-            ->join('learners as l', 'l.id', '=', 'ls.learner_id')
-            ->where('l.is_private', false)
-            ->select(
-                'ls.id', 'ls.learner_id', 'l.code as learner_code', 'l.class_name',
-                'ls.original_problem_latex', 'ls.status', 'ls.current_step_label',
-                'ls.completed_steps_count', 'ls.hints_used', 'ls.needs_help_note', 'ls.updated_at'
-            )
-            ->orderByDesc('ls.updated_at')
-            ->get()
-            ->filter(fn ($s): bool => TuntasAuthService::classesMatch($s->class_name, $this->teacherClass))
-            // Satu baris per pelajar: sesi terbarunya (baris sudah urut dari yang terbaru).
-            ->unique('learner_id')
-            ->values();
+        $auth = $authService->current();
+        if (!$auth || ($auth['role'] ?? '') !== 'teacher') {
+            return [
+                'rows'  => collect(),
+                'stats' => ['total' => 0, 'needs_help' => 0, 'completed' => 0, 'active' => 0],
+            ];
+        }
+
+        $this->teacherName = $auth['name'] ?? ($en ? 'Instructor' : 'Pengajar');
+        $this->teacherClass = $auth['class_name'] ?? 'Class X-2';
+        $classVariants = TuntasAuthService::classFilterVariants($this->teacherClass);
+
+        $sessions = $classVariants === []
+            ? collect()
+            : DB::table('learning_sessions as ls')
+                ->join('learners as l', 'l.id', '=', 'ls.learner_id')
+                ->where('l.is_private', false)
+                ->whereIn(DB::raw('LOWER(TRIM(l.class_name))'), $classVariants)
+                ->select(
+                    'ls.id', 'ls.learner_id', 'l.code as learner_code', 'l.class_name',
+                    'ls.original_problem_latex', 'ls.status', 'ls.current_step_label',
+                    'ls.completed_steps_count', 'ls.hints_used', 'ls.needs_help_note', 'ls.updated_at'
+                )
+                ->orderByDesc('ls.updated_at')
+                ->get()
+                ->filter(fn ($s): bool => TuntasAuthService::classesMatch($s->class_name, $this->teacherClass))
+                // Satu baris per pelajar: sesi terbarunya (baris sudah urut dari yang terbaru).
+                ->unique('learner_id')
+                ->values();
 
         // Hanya konsep yang sudah pernah dinilai; konsep yang belum disentuh masih di default 0.30.
         $learnerIds = $sessions->pluck('learner_id')->all();
@@ -202,14 +220,14 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p class="text-sm font-bold text-kawung-on-dark-muted">
-                        {{ $en ? 'Teacher dashboard · BKT mastery monitoring' : 'Dasbor guru · Pemantauan penguasaan BKT' }}
+                        {{ $en ? 'Teacher dashboard · Mastery score monitoring' : 'Dasbor guru · Pemantauan nilai penguasaan' }}
                     </p>
                     <h1 class="text-2xl sm:text-3xl font-bold text-white mt-1 tracking-tight">
                         {{ $en ? 'Class progress monitor' : 'Pemantauan kemajuan kelas' }}
                     </h1>
                 </div>
                 <span class="inline-flex items-center px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-sm font-medium text-kawung-on-dark-muted">
-                    {{ $en ? 'Gate threshold 0.85' : 'Ambang gerbang 0,85' }}
+                    {{ $en ? 'Target score 0.85' : 'Target skor 0,85' }}
                 </span>
             </div>
 
@@ -248,8 +266,8 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                     </h2>
                     <p class="text-sm text-kawung-muted mt-1 max-w-[65ch]">
                         {{ $en
-                            ? 'Mastery below 0.85 keeps the next gate locked. Hint ratio > 1 indicates hint dependency.'
-                            : 'Penguasaan di bawah 0,85 belum membuka gerbang. Rasio petunjuk > 1 menandakan pelajar bergantung pada bantuan.' }}
+                            ? 'Mastery score below 0.85 keeps the next step locked. Hint ratio > 1 indicates hint dependency.'
+                            : 'Skor penguasaan di bawah 0,85 menahan langkah berikutnya. Rasio petunjuk > 1 menandakan pelajar bergantung pada bantuan.' }}
                     </p>
                 </div>
 
@@ -313,8 +331,8 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                     <table class="kawung-table text-sm">
                         <caption id="teacher-table-caption" class="visually-hidden">
                             {{ $en
-                                ? 'Summary of BKT mastery progress, active step, hint ratio, and learner help flags.'
-                                : 'Ringkasan progres penguasaan BKT, langkah aktif, rasio petunjuk, dan indikator bantuan pelajar.' }}
+                                ? 'Summary of mastery score progress, active step, hint ratio, and learner help flags.'
+                                : 'Ringkasan nilai penguasaan, langkah aktif, rasio petunjuk, dan indikator bantuan pelajar.' }}
                         </caption>
                         <thead>
                             <tr>

@@ -47,7 +47,7 @@ class EnglishModeTest extends TestCase
         $this->get(route('tuntas.teacher'))
             ->assertOk()
             ->assertSee('Class progress monitor')
-            ->assertSee('Gate threshold 0.85')
+            ->assertSee('Target score 0.85')
             ->assertSee('Teacher Dashboard')
             ->assertSee('Total learners')
             ->assertSee('Needs help');
@@ -76,7 +76,7 @@ class EnglishModeTest extends TestCase
             ->assertSee('Brief Theory:')
             ->assertSee('Find two integers whose product is +6 and whose sum is &minus;5.', false)
             ->assertSee('Your Mastery')
-            ->assertSee('Gate 0.85')
+            ->assertSee('Target score 0.85')
             ->assertSee('Check')
             ->assertSee('Hint')
             ->set('microAnswer', '2, 3')
@@ -111,8 +111,8 @@ class EnglishModeTest extends TestCase
             ->assertSee('Class progress monitor')
             ->assertSee('S01')
             ->assertSee('S02')
-            ->assertSee('Signed integer rules (at 02 · Gate 1: New numbers)')
-            ->assertSee('Factoring trinomials (at 04 · Gate 2: Factor new one)')
+            ->assertSee('Signed integer rules (at 02 · Self-check 1: New numbers)')
+            ->assertSee('Factoring trinomials (at 04 · Self-check 2: Factor new one)')
             ->assertSee('Completed')
             ->assertSee('Safe');
     }

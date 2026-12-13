@@ -37,12 +37,13 @@ return [
 
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
-        'model'   => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
         'verify_tls' => env('GEMINI_VERIFY_TLS', true),
+        'daily_limit' => (int) env('GEMINI_DAILY_MAX_CALLS', 3000),
     ],
 
     'sympy' => [
-        'url'    => env('SYMPY_API_URL', 'http://127.0.0.1:8001'),
+        'url' => env('SYMPY_API_URL', 'http://127.0.0.1:8001'),
         'secret' => env('SYMPY_API_SECRET'),
     ],
 

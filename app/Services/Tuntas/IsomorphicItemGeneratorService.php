@@ -378,7 +378,7 @@ class IsomorphicItemGeneratorService
                 $prodStr = $prod > 0 ? "+{$prod}" : (string) $prod;
 
                 return [
-                    'label' => $en ? 'GATE 1 · NEW NUMBERS' : 'GATE 1 · ANGKA BARU',
+                    'label' => $en ? 'SELF-CHECK 1 · NEW NUMBERS' : 'UJI MANDIRI 1 · ANGKA BARU',
                     'prompt' => $en
                         ? "Find two integers whose product is {$prodStr} and whose sum is {$sum}."
                         : "Cari dua bilangan bulat dengan hasil kali {$prodStr} dan hasil jumlah {$sum}.",
@@ -391,7 +391,7 @@ class IsomorphicItemGeneratorService
         }
 
         return [
-            'label' => $en ? 'GATE 1 · NEW NUMBERS' : 'GATE 1 · ANGKA BARU',
+            'label' => $en ? 'SELF-CHECK 1 · NEW NUMBERS' : 'UJI MANDIRI 1 · ANGKA BARU',
             'prompt' => $en
                 ? 'Find two integers whose product is +15 and whose sum is -8.'
                 : 'Cari dua bilangan bulat dengan hasil kali +15 dan hasil jumlah -8.',
@@ -423,7 +423,7 @@ class IsomorphicItemGeneratorService
                 return [
                     'label' => $requiredForm === 'roots_set'
                         ? 'TRANSFER PROBLEM'
-                        : ($en ? 'GATE 2 · NEW FACTORS' : 'GATE 2 · FAKTOR BARU'),
+                        : ($en ? 'SELF-CHECK 2 · NEW FACTORS' : 'UJI MANDIRI 2 · FAKTOR BARU'),
                     'prompt' => $requiredForm === 'roots_set'
                         ? ($en ? "Solve independently: find the roots of {$expr} (separate with a comma)." : "Selesaikan secara mandiri: tentukan akar-akar dari {$expr} (pisahkan dengan koma).")
                         : ($en ? "Factor {$expr}" : "Faktorkan {$expr}"),
@@ -436,7 +436,7 @@ class IsomorphicItemGeneratorService
         }
 
         return [
-            'label' => $en ? 'GATE 2 · NEW FACTORS' : 'GATE 2 · FAKTOR BARU',
+            'label' => $en ? 'SELF-CHECK 2 · NEW FACTORS' : 'UJI MANDIRI 2 · FAKTOR BARU',
             'prompt' => $en ? 'Factor x^2 - 9x + 20' : 'Faktorkan x^2 - 9x + 20',
             'placeholder' => self::FACTOR_FORMAT,
             'expected_expr' => '(x - 4)(x - 5)',
@@ -576,7 +576,7 @@ class IsomorphicItemGeneratorService
             $q2 = intdiv($a2, $m2);
 
             return [
-                'label' => $en ? 'GATE 1 · QUOTIENT CHECK' : 'GERBANG 1 · UJI HASIL BAGI',
+                'label' => $en ? 'SELF-CHECK 1 · QUOTIENT CHECK' : 'UJI MANDIRI 1 · UJI HASIL BAGI',
                 'prompt' => $en
                     ? "Prove with new numbers: for {$a2} mod {$m2}, what is the largest whole quotient of {$m2} into {$a2}?"
                     : "Buktikan dengan angka baru: untuk {$a2} mod {$m2}, berapa hasil bagi bulat maksimal {$m2} ke dalam {$a2}?",
@@ -646,7 +646,7 @@ class IsomorphicItemGeneratorService
             $q2 = intdiv($a2, $b2);
 
             return [
-                'label' => $en ? 'GATE 1 · DIVISION CHECK' : 'GERBANG 1 · UJI PEMBAGIAN',
+                'label' => $en ? 'SELF-CHECK 1 · DIVISION CHECK' : 'UJI MANDIRI 1 · UJI PEMBAGIAN',
                 'prompt' => $en
                     ? "Prove once more with new numbers: what is the integer quotient of {$a2} ÷ {$b2}?"
                     : "Buktikan sekali lagi dengan angka baru: berapakah hasil bagi bulat dari {$a2} ÷ {$b2}?",
@@ -724,7 +724,7 @@ class IsomorphicItemGeneratorService
             $picked = $gatePool[array_rand($gatePool)];
 
             return [
-                'label' => $en ? 'GATE 1 · ISOLATE CONSTANT' : 'GERBANG 1 · PINDAH RUAS',
+                'label' => $en ? 'SELF-CHECK 1 · ISOLATE CONSTANT' : 'UJI MANDIRI 1 · PINDAH RUAS',
                 'prompt' => $en
                     ? "For the new equation {$picked['eq']}, after moving the constant to the right side, what is the right-hand value?"
                     : "Untuk persamaan baru {$picked['eq']}, setelah konstanta dipindah ke ruas kanan, berapa nilai ruas kanannya?",
@@ -801,7 +801,7 @@ class IsomorphicItemGeneratorService
             $prod2 = $p2 * $n2;
 
             return [
-                'label' => $en ? 'GATE 1 · PERCENT PRODUCT' : 'GERBANG 1 · PERKALIAN PERSEN',
+                'label' => $en ? 'SELF-CHECK 1 · PERCENT PRODUCT' : 'UJI MANDIRI 1 · PERKALIAN PERSEN',
                 'prompt' => $en
                     ? "Test with new numbers for {$p2}% of {$n2}: what is {$p2} × {$n2}?"
                     : "Uji angka baru untuk {$p2}% dari {$n2}: berapa hasil perkalian {$p2} × {$n2}?",
@@ -863,7 +863,7 @@ class IsomorphicItemGeneratorService
             $sq2 = $a2 * $a2 + $b2 * $b2;
 
             return [
-                'label' => $en ? 'GATE 1 · NEW LEG SQUARES' : 'GERBANG 1 · KUADRAT SISI BARU',
+                'label' => $en ? 'SELF-CHECK 1 · NEW LEG SQUARES' : 'UJI MANDIRI 1 · KUADRAT SISI BARU',
                 'prompt' => $en
                     ? "For a right triangle with legs {$a2} and {$b2}, what is {$a2}² + {$b2}²?"
                     : "Untuk segitiga siku-siku dengan sisi {$a2} dan {$b2}, berapa nilai {$a2}² + {$b2}²?",
@@ -949,7 +949,7 @@ class IsomorphicItemGeneratorService
             };
 
             return [
-                'label' => $en ? 'GATE 1 · FORMULA STEP CHECK' : 'GERBANG 1 · UJI LANGKAH RUMUS',
+                'label' => $en ? 'SELF-CHECK 1 · FORMULA STEP CHECK' : 'UJI MANDIRI 1 · UJI LANGKAH RUMUS',
                 'prompt' => $prompt,
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $val2,
@@ -1039,7 +1039,7 @@ class IsomorphicItemGeneratorService
             $r2 = (string) (int) round(sqrt($pick));
 
             return [
-                'label' => $en ? 'GATE 1 · NEW ROOT CHECK' : 'GERBANG 1 · UJI AKAR BARU',
+                'label' => $en ? 'SELF-CHECK 1 · NEW ROOT CHECK' : 'UJI MANDIRI 1 · UJI AKAR BARU',
                 'prompt' => $en
                     ? "Prove with a new number: what is √{$pick}?"
                     : "Buktikan dengan angka baru: berapakah nilai √{$pick}?",
@@ -1103,7 +1103,7 @@ class IsomorphicItemGeneratorService
             $sq2 = (string) ($b2 * $b2);
 
             return [
-                'label' => $en ? 'GATE 1 · SQUARE CHECK' : 'GERBANG 1 · UJI KUADRAT',
+                'label' => $en ? 'SELF-CHECK 1 · SQUARE CHECK' : 'UJI MANDIRI 1 · UJI KUADRAT',
                 'prompt' => $en
                     ? "Test with a new number: what is {$b2}²?"
                     : "Uji angka baru: berapakah nilai {$b2}²?",
@@ -1161,19 +1161,25 @@ class IsomorphicItemGeneratorService
             ];
         }
         if ($stepOrder === 2) {
-            $gates = [
-                ['label' => '5 × 4', 'val' => '20'],
-                ['label' => '18 - 6', 'val' => '12'],
-                ['label' => '7 + 9', 'val' => '16'],
-                ['label' => '6 × 7', 'val' => '42'],
-            ];
-            $g = $gates[array_rand($gates)];
+            // Gerbang meniru bentuk bagian prioritas soal siswa (1 + 1 → 4 + 7); daftar tetap hanya cadangan.
+            $mirror = $this->sameShapeArithmetic($step1Label, [$step1Val]);
+            if ($mirror !== null) {
+                $g = ['label' => $mirror['expr'], 'val' => $mirror['val']];
+            } else {
+                $gates = [
+                    ['label' => '5 × 4', 'val' => '20'],
+                    ['label' => '18 - 6', 'val' => '12'],
+                    ['label' => '7 + 9', 'val' => '16'],
+                    ['label' => '6 × 7', 'val' => '42'],
+                ];
+                $g = $gates[array_rand($gates)];
+            }
 
             return [
-                'label' => $en ? 'GATE 1 · PRIORITY OPERATION' : 'GERBANG 1 · OPERASI PRIORITAS',
+                'label' => $en ? 'SELF-CHECK 1 · PRIORITY OPERATION' : 'UJI MANDIRI 1 · OPERASI PRIORITAS',
                 'prompt' => $en
-                    ? "Quick check: what is {$g['label']}?"
-                    : "Uji kecepatan berhitung: berapakah hasil dari {$g['label']}?",
+                    ? "Prove it with new numbers: what is {$g['label']}?"
+                    : "Buktikan dengan angka baru: berapakah hasil dari {$g['label']}?",
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $g['val'],
                 'required_form' => 'single_value',
@@ -1192,19 +1198,23 @@ class IsomorphicItemGeneratorService
                 'forbidden' => [$expected],
             ];
         }
-        $transfers = [
-            ['expr' => '(10 + 5) × 4', 'val' => '60'],
-            ['expr' => '8 + 6 × 5', 'val' => '38'],
-            ['expr' => '(24 - 9) × 2', 'val' => '30'],
-            ['expr' => '30 - 4 × 5', 'val' => '10'],
-        ];
-        $t = $transfers[array_rand($transfers)];
+        // Soal transfer = seluruh soal siswa dengan angka baru.
+        $t = $this->sameShapeArithmetic((string) ($params['expr'] ?? $latex), [$expected]);
+        if ($t === null) {
+            $transfers = [
+                ['expr' => '(10 + 5) × 4', 'val' => '60'],
+                ['expr' => '8 + 6 × 5', 'val' => '38'],
+                ['expr' => '(24 - 9) × 2', 'val' => '30'],
+                ['expr' => '30 - 4 × 5', 'val' => '10'],
+            ];
+            $t = $transfers[array_rand($transfers)];
+        }
 
         return [
             'label' => $en ? 'ARITHMETIC TRANSFER PROBLEM' : 'SOAL TRANSFER ARITMETIKA',
             'prompt' => $en
-                ? "Solve independently following the order of operations: {$t['expr']}."
-                : "Selesaikan secara mandiri dengan urutan operasi yang tepat: {$t['expr']}.",
+                ? "Solve one of the same kind on your own: {$t['expr']}."
+                : "Selesaikan sendiri soal sejenis dengan angka baru: {$t['expr']}.",
             'placeholder' => $this->singlePlaceholder($lang),
             'expected_expr' => $t['val'],
             'required_form' => 'single_value',
@@ -1311,6 +1321,65 @@ class IsomorphicItemGeneratorService
     /**
      * Evaluator aritmetika aman tanpa eval() (+, -, *, /, tanda kurung).
      */
+    /**
+     * Hasilnya bulat kalau soal asli bulat, tidak negatif kalau soal asli tidak negatif, dan tidak ada di $avoidValues.
+     *
+     * @return array{expr: string, val: string}|null null kalau 40 percobaan tidak menemukan angka yang cocok
+     */
+    private function sameShapeArithmetic(string $expr, array $avoidValues = []): ?array
+    {
+        $tokens = $this->tokenizeArithmetic(str_replace('×', '*', $expr));
+        $original = $tokens ? $this->evalBasicArithmetic(implode('', $tokens)) : null;
+        if ($original === null) {
+            return null;
+        }
+
+        $wantInteger = ! str_contains($original['value'], '/');
+        $allowNegative = str_starts_with($original['value'], '-');
+
+        for ($try = 0; $try < 40; $try++) {
+            $fresh = [];
+            foreach ($tokens as $i => $token) {
+                if (! ctype_digit($token)) {
+                    $fresh[] = $token;
+
+                    continue;
+                }
+                // Angka di samping × atau / maksimal 9 supaya masih bisa dihitung di kepala.
+                $nearMulDiv = in_array($tokens[$i - 1] ?? null, ['*', '/'], true) || in_array($tokens[$i + 1] ?? null, ['*', '/'], true);
+                $fresh[] = (string) random_int(2, $nearMulDiv ? 9 : max(20, min((int) $token, 99)));
+            }
+
+            $result = $fresh === $tokens ? null : $this->evalBasicArithmetic(implode('', $fresh));
+            if ($result === null
+                || ($wantInteger && str_contains($result['value'], '/'))
+                || (! $allowNegative && str_starts_with($result['value'], '-'))
+                || in_array($result['value'], $avoidValues, true)) {
+                continue;
+            }
+
+            return ['expr' => $this->formatArithmeticTokens($fresh), 'val' => $result['value']];
+        }
+
+        return null;
+    }
+
+    /** Minus unary tetap rapat dengan angkanya (-3). */
+    private function formatArithmeticTokens(array $tokens): string
+    {
+        $text = '';
+        foreach ($tokens as $i => $token) {
+            $previous = $tokens[$i - 1] ?? null;
+            $isUnaryMinus = $token === '-' && ($previous === null || in_array($previous, ['(', '+', '-', '*', '/'], true));
+
+            $text .= in_array($token, ['+', '-', '*', '/'], true) && ! $isUnaryMinus
+                ? ' '.($token === '*' ? '×' : $token).' '
+                : $token;
+        }
+
+        return $text;
+    }
+
     private function evalBasicArithmetic(string $expr): ?array
     {
         $tokens = $this->tokenizeArithmetic($expr);
@@ -1441,5 +1510,168 @@ class IsomorphicItemGeneratorService
         }
 
         return null;
+    }
+
+    /**
+     * Ringkasan jawaban akhir yang sudah dibuktikan pelajar untuk soal aslinya di seluruh topik yang didukung.
+     * Hanya ditampilkan setelah pelajar menyelesaikan soalnya sendiri atau seluruh sesi tuntas.
+     *
+     * @return array{problem: string, answer: string, summary: string}
+     */
+    public function formatSolvedSummary(array $params, string $lang = 'id'): array
+    {
+        $en = $lang === 'en';
+        $family = $params['family'] ?? 'quadratic';
+
+        if ($family === 'quadratic') {
+            $p = isset($params['p']) ? (int) $params['p'] : (isset($params['r1']) ? -(int) $params['r1'] : -2);
+            $q = isset($params['q']) ? (int) $params['q'] : (isset($params['r2']) ? -(int) $params['r2'] : -3);
+            $r1 = isset($params['r1']) ? (int) $params['r1'] : -$p;
+            $r2 = isset($params['r2']) ? (int) $params['r2'] : -$q;
+            $b = isset($params['b']) ? (int) $params['b'] : ($p + $q);
+            $c = isset($params['c']) ? (int) $params['c'] : ($p * $q);
+            $problem = (string) ($params['latex'] ?? $this->formatQuadratic($b, $c, true));
+            $factored = (string) ($params['factored'] ?? $this->formatFactored($p, $q));
+            [$smallRoot, $largeRoot] = $r1 <= $r2 ? [$r1, $r2] : [$r2, $r1];
+            $answer = $smallRoot === $largeRoot
+                ? "x = {$smallRoot}"
+                : ($en ? "x = {$smallRoot} or x = {$largeRoot}" : "x = {$smallRoot} atau x = {$largeRoot}");
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} → {$factored} = 0 → {$answer}",
+            ];
+        }
+
+        if ($family === 'linear') {
+            $a = (int) ($params['a'] ?? 2);
+            $rhs = (int) ($params['rhs'] ?? 8);
+            $problem = (string) ($params['latex'] ?? '2x + 6 = 14');
+            $sol = (string) ($params['expected_x'] ?? $this->formatFraction($rhs, $a));
+            $answer = "x = {$sol}";
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} → {$answer}",
+            ];
+        }
+
+        if ($family === 'modulo') {
+            $a = (int) ($params['a'] ?? 17);
+            $m = (int) ($params['m'] ?? 5);
+            $q = (int) ($params['q'] ?? intdiv($a, $m));
+            $r = (int) ($params['r'] ?? ($a - $q * $m));
+            $problem = "{$a} mod {$m}";
+            $answer = (string) $r;
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} = {$answer}",
+            ];
+        }
+
+        if ($family === 'division') {
+            $a = (int) ($params['a'] ?? 19);
+            $b = (int) ($params['b'] ?? 4);
+            $q = (int) ($params['q'] ?? intdiv($a, $b));
+            $r = (int) ($params['r'] ?? ($a - $q * $b));
+            $problem = "{$a} ÷ {$b}";
+            $answer = $r === 0
+                ? (string) $q
+                : ($en ? "{$q} remainder {$r}" : "{$q} sisa {$r}");
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} = {$answer}",
+            ];
+        }
+
+        $subtype = $params['subtype'] ?? 'arithmetic';
+
+        if ($subtype === 'percent') {
+            $p = (int) ($params['p'] ?? 25);
+            $n = (int) ($params['n'] ?? 80);
+            $prod = (int) ($params['prod'] ?? ($p * $n));
+            $problem = $en ? "{$p}% of {$n}" : "{$p}% dari {$n}";
+            $answer = (string) ($params['expected'] ?? $this->formatFraction($prod, 100));
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} = {$answer}",
+            ];
+        }
+
+        if ($subtype === 'pythagoras') {
+            $a = (int) ($params['a'] ?? 3);
+            $b = (int) ($params['b'] ?? 4);
+            $problem = "Pythagoras ({$a}, {$b})";
+            $expected = (string) ($params['expected'] ?? '5');
+            $answer = "c = {$expected}";
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} → {$answer}",
+            ];
+        }
+
+        if ($subtype === 'geometry') {
+            $shape = (string) ($params['shape'] ?? 'persegi panjang');
+            $metric = (string) ($params['metric'] ?? 'luas');
+            $d1 = (int) ($params['d1'] ?? 8);
+            $d2 = (int) ($params['d2'] ?? 5);
+            $problem = match ($shape) {
+                'persegi' => ($en ? ($metric === 'luas' ? 'Area of square' : 'Perimeter of square') : (ucfirst($metric).' persegi'))." (s = {$d1})",
+                'segitiga' => $en ? "Triangle area (b = {$d1}, h = {$d2})" : "Luas segitiga (a = {$d1}, t = {$d2})",
+                default => ($en ? ($metric === 'luas' ? 'Rectangle area' : 'Rectangle perimeter') : (ucfirst($metric).' persegi panjang'))." ({$d1} × {$d2})",
+            };
+            $answer = (string) ($params['expected'] ?? ($d1 * $d2));
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} = {$answer}",
+            ];
+        }
+
+        if ($subtype === 'root') {
+            $n = (int) ($params['n'] ?? 144);
+            $root = (int) ($params['root'] ?? (int) round(sqrt($n)));
+            $problem = "√{$n}";
+            $answer = (string) $root;
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} = {$answer}",
+            ];
+        }
+
+        if ($subtype === 'power') {
+            $base = (int) ($params['base'] ?? 2);
+            $exp = (int) ($params['exp'] ?? 5);
+            $problem = "{$base}^{$exp}";
+            $answer = (string) ($params['expected'] ?? (int) pow($base, $exp));
+
+            return [
+                'problem' => $problem,
+                'answer' => $answer,
+                'summary' => "{$problem} = {$answer}",
+            ];
+        }
+
+        $problem = (string) ($params['latex'] ?? '');
+        $answer = (string) ($params['expected'] ?? '');
+
+        return [
+            'problem' => $problem,
+            'answer' => $answer,
+            'summary' => "{$problem} = {$answer}",
+        ];
     }
 }

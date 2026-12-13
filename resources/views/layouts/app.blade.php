@@ -92,8 +92,8 @@
                 <li class="flex items-start gap-2">
                     <span class="w-2 h-2 rounded-full bg-[#0B352D] mt-2 shrink-0" aria-hidden="true"></span>
                     <span>
-                        <span data-locale="id"><strong>Bayesian Knowledge Tracing (BKT):</strong> Gerbang penguasaan terbuka hanya ketika <em>P</em>(<em>L</em>) &ge; 0,85 dari percobaan mandiri tanpa petunjuk.</span>
-                        <span data-locale="en"><strong>Bayesian Knowledge Tracing (BKT):</strong> Mastery gates open only once <em>P</em>(<em>L</em>) &ge; 0.85 from independent, unassisted attempts.</span>
+                        <span data-locale="id"><strong>Pelacakan Nilai Penguasaan:</strong> Langkah baru terbuka hanya saat skor penguasaan mencapai &ge; 0,85 dari percobaan mandiri tanpa petunjuk.</span>
+                        <span data-locale="en"><strong>Mastery Score Tracking:</strong> Next steps open only once your mastery score reaches &ge; 0.85 from independent, unassisted attempts.</span>
                     </span>
                 </li>
                 <li class="flex items-start gap-2">

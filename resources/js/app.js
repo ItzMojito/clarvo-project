@@ -19,19 +19,49 @@ function canTransitionDisplay() {
     return supportsDisplayTransition;
 }
 
-// Buka/tutup dialog "Tentang" native secara halus
+function supportsTopLayerExit() {
+    return window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay();
+}
+
+function showDialogSmoothly(dialog) {
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+    dialog.removeAttribute('data-closing');
+    if (!dialog.open) {
+        dialog.showModal();
+    }
+}
+
+async function closeDialogGracefully(dialog) {
+    if (dialog.hasAttribute('data-closing')) return;
+    if (supportsTopLayerExit()) {
+        dialog.close();
+        return;
+    }
+    dialog.setAttribute('data-closing', '');
+    const animations = dialog.getAnimations({ subtree: true });
+    if (animations.length > 0) {
+        await Promise.race([
+            Promise.allSettled(animations.map((a) => a.finished)),
+            new Promise((r) => setTimeout(r, 450)),
+        ]);
+    }
+    if (!dialog.hasAttribute('data-closing')) return;
+    dialog.removeAttribute('data-closing');
+    dialog.close();
+}
+
+// Buka/tutup dialog "Tentang" dan overlay lain secara halus
 document.addEventListener('click', (event) => {
     const openTrigger = event.target.closest('[data-open-dialog]');
     if (openTrigger) {
         const dialogId = openTrigger.getAttribute('data-open-dialog');
         const dialog = document.getElementById(dialogId);
-        if (dialog && typeof dialog.showModal === 'function') {
-            // Tutup popover menu seluler jika sedang terbuka
-            const mobileMenu = document.getElementById('kawung-mobile-menu');
+        if (dialog) {
+            const mobileMenu = document.getElementById('landing-mobile-menu') || document.getElementById('kawung-mobile-menu');
             if (mobileMenu?.matches(':popover-open')) {
                 mobileMenu.hidePopover?.();
             }
-            dialog.showModal();
+            showDialogSmoothly(dialog);
         }
         return;
     }
@@ -57,22 +87,17 @@ document.addEventListener('click', (event) => {
     }
 });
 
-async function closeDialogGracefully(dialog) {
-    if (canTransitionDisplay()) {
-        dialog.close();
-        return;
-    }
-    dialog.setAttribute('data-closing', '');
-    const animations = dialog.getAnimations();
-    if (animations.length > 0) {
-        await Promise.race([
-            Promise.allSettled(animations.map((a) => a.finished)),
-            new Promise((r) => setTimeout(r, 400)),
-        ]);
-    }
-    dialog.removeAttribute('data-closing');
-    dialog.close();
-}
+// Intercept Escape ('cancel') so fallback browsers also animate dialog closing smoothly
+document.addEventListener(
+    'cancel',
+    (event) => {
+        if (event.target instanceof HTMLDialogElement && event.target.open && !supportsTopLayerExit()) {
+            event.preventDefault();
+            closeDialogGracefully(event.target);
+        }
+    },
+    true,
+);
 
 // Auto-scroll area chat tutor setiap kali Livewire memperbarui DOM
 function scrollChatFeedToBottom() {
@@ -251,9 +276,38 @@ function insertIntoMathInput(input, rawText) {
     input.focus();
 }
 
+let authSwitchTimer = null;
+let authSwitchReadyAt = 0;
+
+function beginAuthInputsSwitch() {
+    const stage = document.querySelector('[data-auth-inputs]');
+    if (!stage) return;
+    clearTimeout(authSwitchTimer);
+    authSwitchReadyAt = performance.now() + 130;
+    stage.classList.add('is-switching');
+    authSwitchTimer = setTimeout(() => {
+        stage.classList.remove('is-switching');
+        authSwitchTimer = null;
+    }, 900);
+}
+
+function finishAuthInputsSwitch() {
+    const stage = document.querySelector('[data-auth-inputs]');
+    if (!stage || !stage.classList.contains('is-switching')) return;
+    const wait = Math.max(0, authSwitchReadyAt - performance.now());
+    clearTimeout(authSwitchTimer);
+    authSwitchTimer = setTimeout(() => {
+        requestAnimationFrame(() => {
+            document.querySelector('[data-auth-inputs]')?.classList.remove('is-switching');
+        });
+        authSwitchTimer = null;
+    }, wait);
+}
+
 document.addEventListener('livewire:init', () => {
     if (window.Livewire?.hook) {
         window.Livewire.hook('morphed', () => {
+            finishAuthInputsSwitch();
             requestAnimationFrame(scrollChatFeedToBottom);
             markLearningMoments();
             syncMathKeypads();
@@ -267,9 +321,77 @@ window.addEventListener('open-auth-dialog', () => {
     if (mobileMenu?.matches(':popover-open')) {
         mobileMenu.hidePopover?.();
     }
+    finishAuthInputsSwitch();
     const dialog = document.getElementById('tuntas-auth-dialog');
-    if (dialog && !dialog.open && typeof dialog.showModal === 'function') {
-        dialog.showModal();
+    showDialogSmoothly(dialog);
+});
+
+function applyAuthModeOptimistically(targetMode) {
+    const modeSwitch = document.querySelector('[data-auth-mode-switch]');
+    if (!modeSwitch || !targetMode) return false;
+    const prevMode = modeSwitch.getAttribute('data-active-mode');
+    modeSwitch.querySelectorAll('[data-auth-mode-btn]').forEach((btn) => {
+        const isTarget = btn.dataset.authModeBtn === targetMode;
+        btn.classList.toggle('is-active', isTarget);
+        btn.setAttribute('aria-pressed', isTarget ? 'true' : 'false');
+    });
+    modeSwitch.setAttribute('data-active-mode', targetMode);
+    return prevMode !== targetMode;
+}
+
+function applyAuthRoleOptimistically(targetRole) {
+    const tablist = document.querySelector('[data-auth-role-tablist]');
+    if (!tablist || !targetRole) return false;
+    const prevRole = tablist.getAttribute('data-active-role');
+    tablist.querySelectorAll('[data-auth-role-tab]').forEach((tab) => {
+        const isTarget = tab.dataset.authRoleTab === targetRole;
+        tab.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+        tab.classList.toggle('text-[#0B352D]', isTarget);
+        tab.classList.toggle('bg-white', isTarget);
+        tab.classList.toggle('text-[#526B65]', !isTarget);
+    });
+    tablist.setAttribute('data-active-role', targetRole);
+    return prevRole !== targetRole;
+}
+
+document.addEventListener('click', (event) => {
+    const openAuthTrigger = event.target.closest?.('[wire\\:click^="openAuth("]');
+    if (openAuthTrigger) {
+        const match = openAuthTrigger.getAttribute('wire:click')?.match(/openAuth\(\s*'([^']+)'\s*,\s*'([^']+)'\s*\)/);
+        const dialog = document.getElementById('tuntas-auth-dialog');
+        if (match && dialog) {
+            const [, nextMode, nextRole] = match;
+            const mobileMenu = document.getElementById('landing-mobile-menu');
+            if (mobileMenu?.matches(':popover-open')) {
+                mobileMenu.hidePopover?.();
+            }
+            const modeChanged = applyAuthModeOptimistically(nextMode);
+            const roleChanged = applyAuthRoleOptimistically(nextRole);
+            showDialogSmoothly(dialog);
+            if (modeChanged || roleChanged) {
+                beginAuthInputsSwitch();
+            }
+        }
+        return;
+    }
+
+    const modeBtn = event.target.closest?.('[data-auth-mode-btn]');
+    if (modeBtn) {
+        const modeSwitch = modeBtn.closest('[data-auth-mode-switch]');
+        if (modeSwitch && !modeBtn.classList.contains('is-active')) {
+            applyAuthModeOptimistically(modeBtn.dataset.authModeBtn || '');
+            beginAuthInputsSwitch();
+        }
+        return;
+    }
+
+    const roleTab = event.target.closest?.('[data-auth-role-tab]');
+    if (roleTab) {
+        const tablist = roleTab.closest('[data-auth-role-tablist]');
+        if (tablist && roleTab.getAttribute('aria-selected') !== 'true') {
+            applyAuthRoleOptimistically(roleTab.dataset.authRoleTab || '');
+            beginAuthInputsSwitch();
+        }
     }
 });
 
@@ -785,8 +907,20 @@ document.addEventListener('DOMContentLoaded', () => {
     initLandingHeroScrollController();
     learningState = readLearningState();
     document.querySelectorAll('dialog[data-auto-open="true"]').forEach((dialog) => {
+        dialog.setAttribute('data-auto-open', 'false');
         if (!dialog.open && typeof dialog.showModal === 'function') {
-            dialog.showModal();
+            requestAnimationFrame(() => showDialogSmoothly(dialog));
         }
     });
+
+    if (window.location.search) {
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('auth') || params.has('role')) {
+            params.delete('auth');
+            params.delete('role');
+            const qs = params.toString();
+            const cleanUrl = window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash;
+            window.history.replaceState(window.history.state, '', cleanUrl);
+        }
+    }
 });

@@ -7,7 +7,7 @@ Items marked **Open** still need a decision from the team.
 ## Identity
 
 - Clarvo is a Socratic maths tutor for Indonesian students. It should look like nothing else; its buttons should sit where every student already reaches for them.
-- The motif is the kawung batik pattern, used in the header band and the landing banner.
+- The motif is the kawung batik pattern, used in the header band and the landing banner. Its SVG tile paints its own `#0B352D` background, so the image is opaque. Dark Reader lightens dark images that have transparent areas, and colours behind a CSS mask, which left white text on the pattern unreadable; it leaves opaque dark images alone. The pattern may only sit on `#0B352D` bands.
 - The palette is deep green with one gold accent. Avoid dark plus mint, cream, and brown.
 - The typeface is Instrument Sans, loaded through the Vite plugin's Bunny Fonts. **Open:** write down why it was chosen.
 - Dial: ENERGY 2 / RHYTHM 2 / MOTION 2. **Open:** confirm. The landing page may go up to ENERGY 3; the workspace and the teacher dashboard stay calm.

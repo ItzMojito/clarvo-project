@@ -3,6 +3,7 @@
 use App\Services\Tuntas\AdaptiveTheoryService;
 use App\Services\Tuntas\TuntasAuthService;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -11,7 +12,9 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
     public string $lang = 'id';
     public string $filter = 'all';
     public string $search = '';
+    #[Locked]
     public string $teacherName = 'Pengajar';
+    #[Locked]
     public string $teacherClass = 'Class X-2';
 
     public function mount(TuntasAuthService $authService): mixed
@@ -95,26 +98,41 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
         };
     }
 
-    public function with(): array
+    public function with(TuntasAuthService $authService): array
     {
         $en = $this->lang === 'en';
         $dec = $en ? '.' : ',';
         $thou = $en ? ',' : '.';
 
-        $sessions = DB::table('learning_sessions as ls')
-            ->join('learners as l', 'l.id', '=', 'ls.learner_id')
-            ->where('l.is_private', false)
-            ->select(
-                'ls.id', 'ls.learner_id', 'l.code as learner_code', 'l.class_name',
-                'ls.original_problem_latex', 'ls.status', 'ls.current_step_label',
-                'ls.completed_steps_count', 'ls.hints_used', 'ls.needs_help_note', 'ls.updated_at'
-            )
-            ->orderByDesc('ls.updated_at')
-            ->get()
-            ->filter(fn ($s): bool => TuntasAuthService::classesMatch($s->class_name, $this->teacherClass))
-            // Satu baris per pelajar: sesi terbarunya (baris sudah urut dari yang terbaru).
-            ->unique('learner_id')
-            ->values();
+        $auth = $authService->current();
+        if (!$auth || ($auth['role'] ?? '') !== 'teacher') {
+            return [
+                'rows'  => collect(),
+                'stats' => ['total' => 0, 'needs_help' => 0, 'completed' => 0, 'active' => 0],
+            ];
+        }
+
+        $this->teacherName = $auth['name'] ?? ($en ? 'Instructor' : 'Pengajar');
+        $this->teacherClass = $auth['class_name'] ?? 'Class X-2';
+        $classVariants = TuntasAuthService::classFilterVariants($this->teacherClass);
+
+        $sessions = $classVariants === []
+            ? collect()
+            : DB::table('learning_sessions as ls')
+                ->join('learners as l', 'l.id', '=', 'ls.learner_id')
+                ->where('l.is_private', false)
+                ->whereIn(DB::raw('LOWER(TRIM(l.class_name))'), $classVariants)
+                ->select(
+                    'ls.id', 'ls.learner_id', 'l.code as learner_code', 'l.class_name',
+                    'ls.original_problem_latex', 'ls.status', 'ls.current_step_label',
+                    'ls.completed_steps_count', 'ls.hints_used', 'ls.needs_help_note', 'ls.updated_at'
+                )
+                ->orderByDesc('ls.updated_at')
+                ->get()
+                ->filter(fn ($s): bool => TuntasAuthService::classesMatch($s->class_name, $this->teacherClass))
+                // Satu baris per pelajar: sesi terbarunya (baris sudah urut dari yang terbaru).
+                ->unique('learner_id')
+                ->values();
 
         // Hanya konsep yang sudah pernah dinilai; konsep yang belum disentuh masih di default 0.30.
         $learnerIds = $sessions->pluck('learner_id')->all();

@@ -4,6 +4,7 @@ namespace App\Services\Tuntas;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 class TuntasAuthService
@@ -142,18 +143,29 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? 'Enter your Class Code and anonymous Student Code.' : 'Masukkan Kode Kelas dan Kode Pelajar anonimmu.'];
         }
 
+        $throttleId = self::normalizeClassCore($classInput).'|'.$code;
+        if ($blocked = $this->checkLoginThrottle('student', $throttleId, $en)) {
+            return $blocked;
+        }
+
         $learner = DB::table('learners')
             ->where('code', $code)
             ->where('is_private', false)
             ->first();
 
         if (! $learner || ! self::classesMatch($learner->class_name, $classInput)) {
+            $this->recordFailedLogin('student', $throttleId);
+
             return ['ok' => false, 'error' => $en ? 'Class Code and Student Code combination was not found.' : 'Kombinasi Kode Kelas dan Kode Pelajar tidak ditemukan.'];
         }
 
         if ($learner->pin_hash && ! Hash::check(trim((string) $pin), $learner->pin_hash)) {
+            $this->recordFailedLogin('student', $throttleId);
+
             return ['ok' => false, 'error' => $en ? 'Invalid access PIN for this student code.' : 'PIN akses tidak sesuai untuk kode pelajar ini.'];
         }
+
+        $this->clearLoginThrottle('student', $throttleId);
 
         $auth = [
             'role' => 'student',
@@ -228,14 +240,23 @@ class TuntasAuthService
     {
         $en = $lang === 'en';
         $cleanEmail = mb_strtolower(trim($email));
+
+        if ($blocked = $this->checkLoginThrottle('teacher', $cleanEmail, $en)) {
+            return $blocked;
+        }
+
         $user = DB::table('users')
             ->where('email', $cleanEmail)
             ->where('role', 'teacher')
             ->first();
 
         if (! $user || ! Hash::check($password, $user->password)) {
+            $this->recordFailedLogin('teacher', $cleanEmail);
+
             return ['ok' => false, 'error' => $en ? 'Invalid Teacher email or password.' : 'Email atau kata sandi Guru tidak valid.'];
         }
+
+        $this->clearLoginThrottle('teacher', $cleanEmail);
 
         $simLearnerId = $user->learner_id ?: $this->ensurePrivateLearnerForUser($user->id, 'SIM', $user->class_name ?? 'Class X-2');
         $code = DB::table('learners')->where('id', $simLearnerId)->value('code') ?? ('SIM-'.$user->id);
@@ -313,14 +334,23 @@ class TuntasAuthService
     {
         $en = $lang === 'en';
         $cleanEmail = mb_strtolower(trim($email));
+
+        if ($blocked = $this->checkLoginThrottle('individual', $cleanEmail, $en)) {
+            return $blocked;
+        }
+
         $user = DB::table('users')
             ->where('email', $cleanEmail)
             ->where('role', 'individual')
             ->first();
 
         if (! $user || ! Hash::check($password, $user->password)) {
+            $this->recordFailedLogin('individual', $cleanEmail);
+
             return ['ok' => false, 'error' => $en ? 'Invalid Individual account email or password.' : 'Email atau kata sandi akun Individual tidak sesuai.'];
         }
+
+        $this->clearLoginThrottle('individual', $cleanEmail);
 
         $learnerId = $user->learner_id ?: $this->ensurePrivateLearnerForUser($user->id, 'IND', 'Mandiri');
         $code = DB::table('learners')->where('id', $learnerId)->value('code') ?? ('IND-'.$user->id);
@@ -380,6 +410,58 @@ class TuntasAuthService
         return $learnerId;
     }
 
+    private function throttleKeys(string $scope, string $identifier): array
+    {
+        $ip = (string) (request()?->ip() ?? 'cli');
+
+        return [
+            'acct_ip' => [
+                'key' => "clarvo:login:{$scope}:acct_ip:".sha1($identifier.'|'.$ip),
+                'max' => 5,
+            ],
+            'acct' => [
+                'key' => "clarvo:login:{$scope}:acct:".sha1($identifier),
+                'max' => 10,
+            ],
+            'ip' => [
+                'key' => 'clarvo:login:ip:'.sha1($ip),
+                'max' => 30,
+            ],
+        ];
+    }
+
+    private function checkLoginThrottle(string $scope, string $identifier, bool $en): ?array
+    {
+        foreach ($this->throttleKeys($scope, $identifier) as $entry) {
+            if (RateLimiter::tooManyAttempts($entry['key'], $entry['max'])) {
+                $seconds = max(1, RateLimiter::availableIn($entry['key']));
+
+                return [
+                    'ok' => false,
+                    'error' => $en
+                        ? "Too many sign-in attempts. Try again in {$seconds} seconds."
+                        : "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik.",
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    private function recordFailedLogin(string $scope, string $identifier): void
+    {
+        foreach ($this->throttleKeys($scope, $identifier) as $entry) {
+            RateLimiter::hit($entry['key'], 60);
+        }
+    }
+
+    private function clearLoginThrottle(string $scope, string $identifier): void
+    {
+        $keys = $this->throttleKeys($scope, $identifier);
+        RateLimiter::clear($keys['acct_ip']['key']);
+        RateLimiter::clear($keys['acct']['key']);
+    }
+
     private function normalizeCode(string $code): string
     {
         return strtoupper(trim($code));
@@ -387,12 +469,46 @@ class TuntasAuthService
 
     private function normalizeClassName(string $raw): string
     {
-        $trimmed = trim($raw);
-        if ($trimmed === '') {
+        $cleaned = preg_replace('/\s+/', ' ', trim($raw));
+        if ($cleaned === null || $cleaned === '') {
             return '';
         }
 
-        return preg_match('/^class\s+/i', $trimmed) ? $trimmed : "Class {$trimmed}";
+        return preg_match('/^class\s+/i', $cleaned) ? $cleaned : "Class {$cleaned}";
+    }
+
+    public static function normalizeClassCore(?string $raw): string
+    {
+        $cleaned = preg_replace('/\s+/', ' ', trim((string) $raw));
+        if ($cleaned === null || $cleaned === '') {
+            return '';
+        }
+
+        $stripped = preg_replace('/^(?:(?:class|kelas)\s+)+/i', '', $cleaned);
+
+        return mb_strtolower(trim((string) $stripped));
+    }
+
+    /**
+     * Menghasilkan variasi lowercase nama kelas untuk query SQL WHERE IN yang aman di SQLite & MySQL.
+     *
+     * @return list<string>
+     */
+    public static function classFilterVariants(?string $raw): array
+    {
+        $core = self::normalizeClassCore($raw);
+        if ($core === '') {
+            return [];
+        }
+
+        $trimmed = mb_strtolower(trim((string) $raw));
+
+        return array_values(array_unique(array_filter([
+            $core,
+            "class {$core}",
+            "kelas {$core}",
+            $trimmed,
+        ])));
     }
 
     /**
@@ -400,18 +516,8 @@ class TuntasAuthService
      */
     public static function classesMatch(?string $firstClass, ?string $secondClass): bool
     {
-        $normalize = static function (?string $raw): string {
-            $cleaned = preg_replace('/\s+/', ' ', trim((string) $raw));
-            if ($cleaned === null || $cleaned === '') {
-                return '';
-            }
-            $stripped = preg_replace('/^(?:(?:class|kelas)\s+)+/i', '', $cleaned);
-
-            return mb_strtolower(trim((string) $stripped));
-        };
-
-        $first = $normalize($firstClass);
-        $second = $normalize($secondClass);
+        $first = self::normalizeClassCore($firstClass);
+        $second = self::normalizeClassCore($secondClass);
 
         return $first !== '' && $first === $second;
     }

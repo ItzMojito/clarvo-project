@@ -4,23 +4,32 @@ use App\Services\Tuntas\AdaptiveTheoryService;
 use App\Services\Tuntas\GateControllerService;
 use App\Services\Tuntas\TuntasAuthService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Clarvo · Ruang Belajar')] class extends Component
 {
-    /** Locked: browser tidak boleh mengganti ID ini, karena itu sama dengan masuk ke sesi pelajar lain. */
+    /** Locked: browser tidak boleh mengganti identitas sesi atau pelajar di sisi klien. */
     #[Locked]
     public ?int $sessionId = null;
     public string $lang = 'id';
+    #[Locked]
     public string $role = 'individual';
+    #[Locked]
     public string $learnerCode = 'IND-TAMU';
+    #[Locked]
     public string $className = 'Mandiri';
+    #[Locked]
     public string $displayName = 'Tamu';
+    #[Locked]
     public bool $isPrivate = true;
+    #[Locked]
     public bool $isGuest = false;
+    #[Locked]
     public int $guestSessionsUsed = 0;
+    #[Locked]
     public int $guestSessionLimit = TuntasAuthService::GUEST_SESSION_LIMIT;
     public string $problemInput = 'x^2 - 5x + 6 = 0';
     public string $microAnswer = '';
@@ -31,6 +40,11 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
     public function mount(TuntasAuthService $authService): void
     {
         $this->lang = TuntasAuthService::locale();
+        $this->syncAuthActor($authService);
+    }
+
+    private function syncAuthActor(TuntasAuthService $authService): array
+    {
         $auth = $authService->ensureWorkspaceAuth();
         $this->role = $auth['role'] ?? 'individual';
         $this->learnerCode = $auth['code'] ?? 'IND-TAMU';
@@ -39,6 +53,79 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $this->isPrivate = (bool) ($auth['is_private'] ?? true);
         $this->isGuest = $authService->isGuest($auth);
         $this->guestSessionsUsed = $this->isGuest ? $authService->guestSessionsUsed() : 0;
+
+        return $auth;
+    }
+
+    private function ownedSession(TuntasAuthService $authService): ?object
+    {
+        if (!$this->sessionId) {
+            return null;
+        }
+
+        $auth = $this->syncAuthActor($authService);
+        $learnerId = !empty($auth['learner_id'])
+            ? (int) $auth['learner_id']
+            : (int) DB::table('learners')->where('code', $auth['code'] ?? '')->value('id');
+
+        if ($learnerId <= 0) {
+            $this->reset('sessionId', 'messages', 'lastResult');
+
+            return null;
+        }
+
+        $session = DB::table('learning_sessions')
+            ->where('id', $this->sessionId)
+            ->where('learner_id', $learnerId)
+            ->first();
+
+        if (!$session) {
+            $this->reset('sessionId', 'messages', 'lastResult');
+
+            return null;
+        }
+
+        return $session;
+    }
+
+    private function tutorRateLimitError(array $auth, bool $en): ?string
+    {
+        $actorId = (string) ($auth['learner_id'] ?? $auth['code'] ?? session()->getId());
+        $ip = (string) (request()?->ip() ?? 'cli');
+
+        $actorMinuteKey = 'clarvo:tutor:actor:'.sha1($actorId);
+        $actorLimit = $this->isGuest ? 25 : 40;
+        if (RateLimiter::tooManyAttempts($actorMinuteKey, $actorLimit)) {
+            $seconds = max(1, RateLimiter::availableIn($actorMinuteKey));
+
+            return $en
+                ? "Too many tutor requests in a short time. Please wait {$seconds} seconds."
+                : "Terlalu banyak permintaan ke tutor dalam waktu singkat. Coba lagi dalam {$seconds} detik.";
+        }
+
+        if ($this->isGuest) {
+            $guestHourKey = 'clarvo:tutor:guest_hour:'.sha1($actorId);
+            if (RateLimiter::tooManyAttempts($guestHourKey, 80)) {
+                return $en
+                    ? 'Trial interaction limit reached. Please sign in or wait before trying again.'
+                    : 'Batas interaksi mode coba tercapai. Silakan masuk ke akun atau tunggu beberapa saat.';
+            }
+            RateLimiter::hit($guestHourKey, 3600);
+        }
+
+        $ipKey = 'clarvo:tutor:ip:'.sha1($ip);
+        if (RateLimiter::tooManyAttempts($ipKey, 120)) {
+            $seconds = max(1, RateLimiter::availableIn($ipKey));
+
+            return $en
+                ? "Too many requests from this network. Please wait {$seconds} seconds."
+                : "Terlalu banyak permintaan dari jaringan ini. Tunggu {$seconds} detik.";
+        }
+
+        RateLimiter::hit($actorMinuteKey, 60);
+        RateLimiter::hit($ipKey, 60);
+
+        return null;
     }
 
     public function setLang(string $lang): void
@@ -67,10 +154,19 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
     public function startNewProblem(GateControllerService $gate, TuntasAuthService $authService): void
     {
         $this->formError = null;
+        $en = $this->lang === 'en';
+        $auth = $this->syncAuthActor($authService);
+
+        if ($limitMsg = $this->tutorRateLimitError($auth, $en)) {
+            $this->formError = $limitMsg;
+
+            return;
+        }
+
         if ($this->isGuest) {
             $this->guestSessionsUsed = $authService->guestSessionsUsed();
             if ($this->guestSessionsUsed >= $this->guestSessionLimit) {
-                $this->formError = $this->lang === 'en'
+                $this->formError = $en
                     ? 'You have used all 3 free trial problem sessions. Please sign in or sign up to continue.'
                     : 'Batas 3 sesi soal gratis di mode coba sudah tercapai. Silakan masuk atau daftar untuk melanjutkan.';
 
@@ -78,7 +174,13 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             }
         }
 
-        $res = $gate->startSession($this->learnerCode, $this->problemInput, $this->className, $this->isPrivate, $this->lang);
+        $res = $gate->startSession(
+            (string) ($auth['code'] ?? $this->learnerCode),
+            $this->problemInput,
+            (string) ($auth['class_name'] ?? $this->className),
+            (bool) ($auth['is_private'] ?? $this->isPrivate),
+            $this->lang
+        );
 
         if (!$res['ok']) {
             $this->formError = $res['error'];
@@ -112,9 +214,20 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $this->microAnswer = '';
     }
 
-    public function submitAnswer(GateControllerService $gate): void
+    public function submitAnswer(GateControllerService $gate, TuntasAuthService $authService): void
     {
-        if (!$this->sessionId || trim($this->microAnswer) === '') {
+        if (trim($this->microAnswer) === '') {
+            return;
+        }
+
+        $session = $this->ownedSession($authService);
+        if (!$session) {
+            return;
+        }
+
+        if ($limitMsg = $this->tutorRateLimitError($authService->ensureWorkspaceAuth(), $this->lang === 'en')) {
+            $this->messages[] = ['id' => uniqid('msg_', true), 'sender' => 'tutor', 'text' => $limitMsg];
+
             return;
         }
 
@@ -122,7 +235,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $this->messages[] = ['id' => uniqid('msg_', true), 'sender' => 'student', 'text' => $input];
         $this->microAnswer = '';
 
-        $res = $gate->submitAttempt($this->sessionId, $input, $this->lang);
+        $res = $gate->submitAttempt((int) $session->id, $input, $this->lang);
         $this->lastResult = $res;
         $this->messages[] = [
             'id'         => uniqid('msg_', true),
@@ -133,13 +246,20 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         ];
     }
 
-    public function askHint(GateControllerService $gate): void
+    public function askHint(GateControllerService $gate, TuntasAuthService $authService): void
     {
-        if (!$this->sessionId) {
+        $session = $this->ownedSession($authService);
+        if (!$session) {
             return;
         }
 
-        $res = $gate->requestHint($this->sessionId, $this->lang);
+        if ($limitMsg = $this->tutorRateLimitError($authService->ensureWorkspaceAuth(), $this->lang === 'en')) {
+            $this->messages[] = ['id' => uniqid('msg_', true), 'sender' => 'tutor', 'text' => $limitMsg];
+
+            return;
+        }
+
+        $res = $gate->requestHint((int) $session->id, $this->lang);
         $this->messages[] = [
             'id'         => uniqid('msg_', true),
             'sender'     => 'tutor',
@@ -149,13 +269,20 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         ];
     }
 
-    public function continueReview(GateControllerService $gate): void
+    public function continueReview(GateControllerService $gate, TuntasAuthService $authService): void
     {
-        if (!$this->sessionId) {
+        $session = $this->ownedSession($authService);
+        if (!$session) {
             return;
         }
 
-        $msg = $gate->continueAfterReview($this->sessionId, $this->lang);
+        if ($limitMsg = $this->tutorRateLimitError($authService->ensureWorkspaceAuth(), $this->lang === 'en')) {
+            $this->messages[] = ['id' => uniqid('msg_', true), 'sender' => 'tutor', 'text' => $limitMsg];
+
+            return;
+        }
+
+        $msg = $gate->continueAfterReview((int) $session->id, $this->lang);
         $this->messages[] = ['id' => uniqid('msg_', true), 'sender' => 'tutor', 'text' => $msg];
     }
 
@@ -219,10 +346,11 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         return AdaptiveTheoryService::conceptLabel($code, $fallback, $this->lang);
     }
 
-    public function with(GateControllerService $gate): array
+    public function with(GateControllerService $gate, TuntasAuthService $authService): array
     {
         $en = $this->lang === 'en';
-        if (!$this->sessionId) {
+        $session = $this->ownedSession($authService);
+        if (!$session) {
             return [
                 'session' => null,
                 'steps' => collect(),
@@ -236,8 +364,6 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                 'solvedSummary' => null,
             ];
         }
-
-        $session = DB::table('learning_sessions')->where('id', $this->sessionId)->first();
         $steps = DB::table('session_steps as ss')
             ->join('step_blueprints as sb', 'sb.id', '=', 'ss.step_blueprint_id')
             ->where('ss.learning_session_id', $this->sessionId)

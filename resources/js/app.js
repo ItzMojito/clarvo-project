@@ -148,12 +148,25 @@ function syncDockedKeypad({ scroll = true } = {}) {
     if (overlap > 0) {
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         window.scrollBy({ top: overlap, behavior: reduce ? 'auto' : 'smooth' });
-        // Scroll halus bisa berhenti lebih awal; ukur ulang lalu koreksi sisanya.
-        window.setTimeout(() => {
+        // Scroll halus bisa berhenti lebih awal; ukur ulang lalu koreksi sisanya, kecuali pengguna sudah menggulir sendiri.
+        window.clearTimeout(dockCorrectionTimer);
+        dockCorrectionTimer = window.setTimeout(() => {
             const rest = dockedOverlap(keypad, height);
             if (!keypad.hidden && rest > 1) window.scrollBy({ top: rest, behavior: 'auto' });
         }, 600);
     }
+}
+
+let dockCorrectionTimer = 0;
+let learnerScrolledSinceDock = false;
+// Hanya gulir buatan pelajar yang dihitung; ketukan atau geser di dalam keyboard tidak.
+function noteLearnerScroll(event) {
+    if (event.target.closest?.('[data-math-keypad]')) return;
+    window.clearTimeout(dockCorrectionTimer);
+    learnerScrolledSinceDock = true;
+}
+for (const type of ['wheel', 'touchmove']) {
+    window.addEventListener(type, noteLearnerScroll, { passive: true });
 }
 
 // Utamakan tombol di [data-math-dock-anchor] (Periksa, Petunjuk); kalau layar terlalu pendek, cukup input-nya.
@@ -185,7 +198,8 @@ function syncMathKeypads() {
         if (toggle) toggle.setAttribute('aria-expanded', 'true');
     }
     syncMathInputModes();
-    syncDockedKeypad();
+    // Dipanggil tiap Livewire morph: angkat lagi tombol yang tertutup, kecuali pelajar sudah menggulir ke bagian lain.
+    syncDockedKeypad({ scroll: !learnerScrolledSinceDock });
 }
 
 function setMathKeypadOpen(keypadId, shouldOpen, { markDismissed = false } = {}) {
@@ -203,6 +217,7 @@ function setMathKeypadOpen(keypadId, shouldOpen, { markDismissed = false } = {})
         openMathKeypads.add(keypadId);
         dismissedMathKeypads.delete(keypadId);
         syncMathInputModes();
+        learnerScrolledSinceDock = false;
         syncDockedKeypad();
         return;
     }

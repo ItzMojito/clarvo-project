@@ -92,10 +92,12 @@ html {
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
 }
 
-/* High-contrast accessible focus ring */
+/* High-contrast accessible focus ring.
+   Emas saja cuma 1,9:1 di putih; celah 2 px diisi hijau tua (13,5:1) supaya cincin terlihat di latar terang dan gelap. */
 :where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 3px solid var(--kawung-gold);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--kawung-forest) !important;
 }
 
 /* Batik Kawung Motif Banner */

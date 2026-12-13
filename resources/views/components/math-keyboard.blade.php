@@ -96,7 +96,7 @@
 
     {{-- Baris 5: Tombol Aksi & Navigasi (7 kolom sesuai referensi gambar) --}}
     <div class="grid grid-cols-7 gap-1">
-        <button type="button" data-math-action="abc" aria-label="{{ $en ? 'Switch to letter keyboard' : 'Ganti ke keyboard huruf biasa' }}" class="math-kbd-key math-kbd-key--accent text-xs sm:text-sm">
+        <button type="button" data-math-action="abc" aria-label="{{ $en ? 'Switch to letter keyboard' : 'Ganti ke keyboard huruf biasa' }}" class="math-kbd-key math-kbd-key--accent text-xs">
             abc
         </button>
         <button type="button" data-math-insert="0" class="math-kbd-key">0</button>

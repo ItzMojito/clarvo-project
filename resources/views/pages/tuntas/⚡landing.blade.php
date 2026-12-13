@@ -177,8 +177,8 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
             <div class="py-3 flex items-center justify-between gap-4">
                 <a href="{{ route('tuntas.landing') }}" data-landing-top class="flex items-center gap-3 group min-h-[44px]">
                     <x-logo-mark :size="36" class="text-white" />
-                    <span class="font-bold tracking-wider text-lg sm:text-xl text-white">Clarvo</span>
-                    <span class="text-xs sm:text-sm font-medium text-kawung-gold hidden sm:inline">
+                    <span class="font-bold tracking-wider text-lg text-white">Clarvo</span>
+                    <span class="text-xs font-medium text-kawung-gold hidden sm:inline">
                         {{ $en ? 'Understand first, then move on.' : 'Paham dulu, baru lanjut.' }}
                     </span>
                 </a>
@@ -219,7 +219,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     <button
                         type="button"
                         wire:click="openAuth('login', 'student')"
-                        class="clarvo-glass-btn hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white min-h-11 cursor-pointer"
+                        class="clarvo-glass-btn hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white min-h-11 cursor-pointer"
                     >
                         <span>{{ $en ? 'Sign in' : 'Masuk' }}</span>
                     </button>
@@ -227,7 +227,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     <button
                         type="button"
                         wire:click="openAuth('register', 'student')"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-white/25 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition min-h-11 cursor-pointer"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-white/25 hover:bg-white/20 text-white text-xs font-bold transition min-h-11 cursor-pointer"
                     >
                         <span>{{ $en ? 'Sign up' : 'Daftar' }}</span>
                     </button>
@@ -371,7 +371,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                                 </span>
                             </div>
 
-                            <div class="rounded-xl bg-[#F2F6F4] border border-[#DCE5E2] p-4 text-xs sm:text-sm text-kawung-forest leading-relaxed math-expr">
+                            <div class="rounded-xl bg-[#F2F6F4] border border-[#DCE5E2] p-4 text-xs text-kawung-forest leading-relaxed math-expr">
                                 @if ($en)
                                     Before factoring <var class="math-var">x</var><sup>2</sup> &minus; 5<var class="math-var">x</var> + 6 = 0, find two integers whose product is +6 and sum is &minus;5.
                                 @else

@@ -25,8 +25,8 @@
         <div class="py-3 flex items-center justify-between gap-2 sm:gap-3">
             <a href="{{ route('tuntas.landing') }}" class="flex items-center gap-2 group min-h-[44px] shrink-0" title="{{ $en ? 'Back to Clarvo Home' : 'Kembali ke Beranda Clarvo' }}">
                 <x-logo-mark :size="36" class="text-white" />
-                <span class="font-bold tracking-wider text-lg sm:text-xl text-white">Clarvo</span>
-                <span class="text-xs sm:text-sm font-medium text-kawung-gold hidden xl:inline whitespace-nowrap">
+                <span class="font-bold tracking-wider text-lg text-white">Clarvo</span>
+                <span class="text-xs font-medium text-kawung-gold hidden xl:inline whitespace-nowrap">
                     {{ $en ? 'Understand first, then move on.' : 'Paham dulu, baru lanjut.' }}
                 </span>
             </a>
@@ -63,7 +63,7 @@
                     <button
                         type="button"
                         data-open-dialog="about-clarvo-dialog"
-                        class="px-2 py-2 rounded-xl text-xs sm:text-sm whitespace-nowrap shrink-0 text-kawung-on-dark-muted hover:text-white hover:bg-white/10 font-medium transition min-h-11 cursor-pointer"
+                        class="px-2 py-2 rounded-xl text-xs whitespace-nowrap shrink-0 text-kawung-on-dark-muted hover:text-white hover:bg-white/10 font-medium transition min-h-11 cursor-pointer"
                     >
                         {{ $en ? 'About' : 'Tentang' }}
                     </button>

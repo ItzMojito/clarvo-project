@@ -81,7 +81,7 @@
                 <span data-locale="id"><strong>Clarvo</strong> adalah tutor matematika yang memadukan tiga komponen inti:</span>
                 <span data-locale="en"><strong>Clarvo</strong> is a math tutor combining four core safeguards:</span>
             </p>
-            <ul class="space-y-2 text-xs sm:text-sm">
+            <ul class="space-y-2 text-xs">
                 <li class="flex items-start gap-2">
                     <span class="w-2 h-2 rounded-full bg-[#EBB134] mt-2 shrink-0" aria-hidden="true"></span>
                     <span>
@@ -180,7 +180,7 @@
             </div>
 
             <div class="p-6 space-y-4 text-sm text-kawung-forest leading-relaxed">
-                <div class="rounded-xl bg-kawung-sage border border-[#DCE6E2] px-4 py-3 text-xs sm:text-sm text-kawung-forest">
+                <div class="rounded-xl bg-kawung-sage border border-[#DCE6E2] px-4 py-3 text-xs text-kawung-forest">
                     <span data-locale="id"><strong>Pemberitahuan Tahap Pengembangan:</strong> Website <strong>Clarvo</strong> saat ini masih dalam <strong>tahap pengembangan aktif</strong>. Topik, rumus, dan variasi soal terus diperluas secara bertahap.</span>
                     <span data-locale="en"><strong>Prototype Notice:</strong> <strong>Clarvo</strong> is currently under <strong>active development</strong>. Topics, formulas, and problem variations are being expanded progressively.</span>
                 </div>

@@ -378,7 +378,7 @@ class IsomorphicItemGeneratorService
                 $prodStr = $prod > 0 ? "+{$prod}" : (string) $prod;
 
                 return [
-                    'label' => $en ? 'GATE 1 · NEW NUMBERS' : 'GATE 1 · ANGKA BARU',
+                    'label' => $en ? 'SELF-CHECK 1 · NEW NUMBERS' : 'UJI MANDIRI 1 · ANGKA BARU',
                     'prompt' => $en
                         ? "Find two integers whose product is {$prodStr} and whose sum is {$sum}."
                         : "Cari dua bilangan bulat dengan hasil kali {$prodStr} dan hasil jumlah {$sum}.",
@@ -391,7 +391,7 @@ class IsomorphicItemGeneratorService
         }
 
         return [
-            'label' => $en ? 'GATE 1 · NEW NUMBERS' : 'GATE 1 · ANGKA BARU',
+            'label' => $en ? 'SELF-CHECK 1 · NEW NUMBERS' : 'UJI MANDIRI 1 · ANGKA BARU',
             'prompt' => $en
                 ? 'Find two integers whose product is +15 and whose sum is -8.'
                 : 'Cari dua bilangan bulat dengan hasil kali +15 dan hasil jumlah -8.',
@@ -423,7 +423,7 @@ class IsomorphicItemGeneratorService
                 return [
                     'label' => $requiredForm === 'roots_set'
                         ? 'TRANSFER PROBLEM'
-                        : ($en ? 'GATE 2 · NEW FACTORS' : 'GATE 2 · FAKTOR BARU'),
+                        : ($en ? 'SELF-CHECK 2 · NEW FACTORS' : 'UJI MANDIRI 2 · FAKTOR BARU'),
                     'prompt' => $requiredForm === 'roots_set'
                         ? ($en ? "Solve independently: find the roots of {$expr} (separate with a comma)." : "Selesaikan secara mandiri: tentukan akar-akar dari {$expr} (pisahkan dengan koma).")
                         : ($en ? "Factor {$expr}" : "Faktorkan {$expr}"),
@@ -436,7 +436,7 @@ class IsomorphicItemGeneratorService
         }
 
         return [
-            'label' => $en ? 'GATE 2 · NEW FACTORS' : 'GATE 2 · FAKTOR BARU',
+            'label' => $en ? 'SELF-CHECK 2 · NEW FACTORS' : 'UJI MANDIRI 2 · FAKTOR BARU',
             'prompt' => $en ? 'Factor x^2 - 9x + 20' : 'Faktorkan x^2 - 9x + 20',
             'placeholder' => self::FACTOR_FORMAT,
             'expected_expr' => '(x - 4)(x - 5)',
@@ -576,7 +576,7 @@ class IsomorphicItemGeneratorService
             $q2 = intdiv($a2, $m2);
 
             return [
-                'label' => $en ? 'GATE 1 · QUOTIENT CHECK' : 'GERBANG 1 · UJI HASIL BAGI',
+                'label' => $en ? 'SELF-CHECK 1 · QUOTIENT CHECK' : 'UJI MANDIRI 1 · UJI HASIL BAGI',
                 'prompt' => $en
                     ? "Prove with new numbers: for {$a2} mod {$m2}, what is the largest whole quotient of {$m2} into {$a2}?"
                     : "Buktikan dengan angka baru: untuk {$a2} mod {$m2}, berapa hasil bagi bulat maksimal {$m2} ke dalam {$a2}?",
@@ -646,7 +646,7 @@ class IsomorphicItemGeneratorService
             $q2 = intdiv($a2, $b2);
 
             return [
-                'label' => $en ? 'GATE 1 · DIVISION CHECK' : 'GERBANG 1 · UJI PEMBAGIAN',
+                'label' => $en ? 'SELF-CHECK 1 · DIVISION CHECK' : 'UJI MANDIRI 1 · UJI PEMBAGIAN',
                 'prompt' => $en
                     ? "Prove once more with new numbers: what is the integer quotient of {$a2} ÷ {$b2}?"
                     : "Buktikan sekali lagi dengan angka baru: berapakah hasil bagi bulat dari {$a2} ÷ {$b2}?",
@@ -724,7 +724,7 @@ class IsomorphicItemGeneratorService
             $picked = $gatePool[array_rand($gatePool)];
 
             return [
-                'label' => $en ? 'GATE 1 · ISOLATE CONSTANT' : 'GERBANG 1 · PINDAH RUAS',
+                'label' => $en ? 'SELF-CHECK 1 · ISOLATE CONSTANT' : 'UJI MANDIRI 1 · PINDAH RUAS',
                 'prompt' => $en
                     ? "For the new equation {$picked['eq']}, after moving the constant to the right side, what is the right-hand value?"
                     : "Untuk persamaan baru {$picked['eq']}, setelah konstanta dipindah ke ruas kanan, berapa nilai ruas kanannya?",
@@ -801,7 +801,7 @@ class IsomorphicItemGeneratorService
             $prod2 = $p2 * $n2;
 
             return [
-                'label' => $en ? 'GATE 1 · PERCENT PRODUCT' : 'GERBANG 1 · PERKALIAN PERSEN',
+                'label' => $en ? 'SELF-CHECK 1 · PERCENT PRODUCT' : 'UJI MANDIRI 1 · PERKALIAN PERSEN',
                 'prompt' => $en
                     ? "Test with new numbers for {$p2}% of {$n2}: what is {$p2} × {$n2}?"
                     : "Uji angka baru untuk {$p2}% dari {$n2}: berapa hasil perkalian {$p2} × {$n2}?",
@@ -863,7 +863,7 @@ class IsomorphicItemGeneratorService
             $sq2 = $a2 * $a2 + $b2 * $b2;
 
             return [
-                'label' => $en ? 'GATE 1 · NEW LEG SQUARES' : 'GERBANG 1 · KUADRAT SISI BARU',
+                'label' => $en ? 'SELF-CHECK 1 · NEW LEG SQUARES' : 'UJI MANDIRI 1 · KUADRAT SISI BARU',
                 'prompt' => $en
                     ? "For a right triangle with legs {$a2} and {$b2}, what is {$a2}² + {$b2}²?"
                     : "Untuk segitiga siku-siku dengan sisi {$a2} dan {$b2}, berapa nilai {$a2}² + {$b2}²?",
@@ -949,7 +949,7 @@ class IsomorphicItemGeneratorService
             };
 
             return [
-                'label' => $en ? 'GATE 1 · FORMULA STEP CHECK' : 'GERBANG 1 · UJI LANGKAH RUMUS',
+                'label' => $en ? 'SELF-CHECK 1 · FORMULA STEP CHECK' : 'UJI MANDIRI 1 · UJI LANGKAH RUMUS',
                 'prompt' => $prompt,
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $val2,
@@ -1039,7 +1039,7 @@ class IsomorphicItemGeneratorService
             $r2 = (string) (int) round(sqrt($pick));
 
             return [
-                'label' => $en ? 'GATE 1 · NEW ROOT CHECK' : 'GERBANG 1 · UJI AKAR BARU',
+                'label' => $en ? 'SELF-CHECK 1 · NEW ROOT CHECK' : 'UJI MANDIRI 1 · UJI AKAR BARU',
                 'prompt' => $en
                     ? "Prove with a new number: what is √{$pick}?"
                     : "Buktikan dengan angka baru: berapakah nilai √{$pick}?",
@@ -1103,7 +1103,7 @@ class IsomorphicItemGeneratorService
             $sq2 = (string) ($b2 * $b2);
 
             return [
-                'label' => $en ? 'GATE 1 · SQUARE CHECK' : 'GERBANG 1 · UJI KUADRAT',
+                'label' => $en ? 'SELF-CHECK 1 · SQUARE CHECK' : 'UJI MANDIRI 1 · UJI KUADRAT',
                 'prompt' => $en
                     ? "Test with a new number: what is {$b2}²?"
                     : "Uji angka baru: berapakah nilai {$b2}²?",
@@ -1176,7 +1176,7 @@ class IsomorphicItemGeneratorService
             }
 
             return [
-                'label' => $en ? 'GATE 1 · PRIORITY OPERATION' : 'GERBANG 1 · OPERASI PRIORITAS',
+                'label' => $en ? 'SELF-CHECK 1 · PRIORITY OPERATION' : 'UJI MANDIRI 1 · OPERASI PRIORITAS',
                 'prompt' => $en
                     ? "Prove it with new numbers: what is {$g['label']}?"
                     : "Buktikan dengan angka baru: berapakah hasil dari {$g['label']}?",

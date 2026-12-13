@@ -71,9 +71,9 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
         if ($this->lang === 'en') {
             return match ($raw) {
                 'Prerequisite check' => '01 · Prerequisite check',
-                'Gate 1: new numbers' => '02 · Gate 1: New numbers',
+                'Gate 1: new numbers' => '02 · Self-check 1: New numbers',
                 'Write the factor form' => '03 · Write factor form',
-                'Gate 2: factor a new one' => '04 · Gate 2: Factor new one',
+                'Gate 2: factor a new one' => '04 · Self-check 2: Factor new one',
                 'Find the roots' => '05 · Find the roots',
                 'Transfer problem' => '06 · Transfer problem',
                 'Short review' => 'Short review (Remedial)',
@@ -84,14 +84,14 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
 
         return match ($raw) {
             'Prerequisite check' => '01 · Cek prasyarat',
-            'Gate 1: new numbers' => '02 · Gerbang 1: Angka baru',
+            'Gate 1: new numbers' => '02 · Uji mandiri 1: Angka baru',
             'Write the factor form' => '03 · Tulis bentuk faktor',
-            'Gate 2: factor a new one' => '04 · Gerbang 2: Faktorkan soal baru',
+            'Gate 2: factor a new one' => '04 · Uji mandiri 2: Faktorkan soal baru',
             'Find the roots' => '05 · Cari akar',
             'Transfer problem' => '06 · Soal transfer',
             'Short review' => 'Ulasan singkat (Remedial)',
             'Completed' => 'Selesai',
-            default => $raw,
+            default => AdaptiveTheoryService::stepTitle($raw, 'id'),
         };
     }
 
@@ -202,14 +202,14 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p class="text-sm font-bold text-[#9DC4B9]">
-                        {{ $en ? 'Teacher dashboard · BKT mastery monitoring' : 'Dasbor guru · Pemantauan penguasaan BKT' }}
+                        {{ $en ? 'Teacher dashboard · Mastery score monitoring' : 'Dasbor guru · Pemantauan nilai penguasaan' }}
                     </p>
                     <h1 class="text-2xl sm:text-3xl font-bold text-white mt-1 tracking-tight">
                         {{ $en ? 'Class progress monitor' : 'Pemantauan kemajuan kelas' }}
                     </h1>
                 </div>
                 <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-sm font-medium text-[#D2E3DB]">
-                    {{ $en ? 'Gate threshold 0.85' : 'Ambang gerbang 0,85' }}
+                    {{ $en ? 'Target score 0.85' : 'Target skor 0,85' }}
                 </span>
             </div>
 
@@ -248,8 +248,8 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                     </h2>
                     <p class="text-sm text-[#526B65] mt-0.5 max-w-[65ch]">
                         {{ $en
-                            ? 'Mastery below 0.85 keeps the next gate locked. Hint ratio > 1 indicates hint dependency.'
-                            : 'Penguasaan di bawah 0,85 belum membuka gerbang. Rasio petunjuk > 1 menandakan pelajar bergantung pada bantuan.' }}
+                            ? 'Mastery score below 0.85 keeps the next step locked. Hint ratio > 1 indicates hint dependency.'
+                            : 'Skor penguasaan di bawah 0,85 menahan langkah berikutnya. Rasio petunjuk > 1 menandakan pelajar bergantung pada bantuan.' }}
                     </p>
                 </div>
 
@@ -313,8 +313,8 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                     <table class="kawung-table text-sm">
                         <caption id="teacher-table-caption" class="visually-hidden">
                             {{ $en
-                                ? 'Summary of BKT mastery progress, active step, hint ratio, and learner help flags.'
-                                : 'Ringkasan progres penguasaan BKT, langkah aktif, rasio petunjuk, dan indikator bantuan pelajar.' }}
+                                ? 'Summary of mastery score progress, active step, hint ratio, and learner help flags.'
+                                : 'Ringkasan nilai penguasaan, langkah aktif, rasio petunjuk, dan indikator bantuan pelajar.' }}
                         </caption>
                         <thead>
                             <tr>

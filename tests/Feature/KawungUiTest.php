@@ -45,11 +45,11 @@ class KawungUiTest extends TestCase
             ->call('startNewProblem')
             ->assertSee('Cek prasyarat')
             ->assertSee('Angka baru')
-            ->assertSee('Gerbang 1')
+            ->assertSee('Uji mandiri 1')
             ->assertSee('Penguasaanmu')
             ->assertSee('Periksa')
             ->assertSee('Petunjuk')
-            ->assertSee('Garis kuning = gerbang');
+            ->assertSee('Garis kuning = target skor');
 
         // Simulasikan jawaban benar di Langkah 1 (0,30 -> 0,71) lalu minta petunjuk
         Http::fake([
@@ -63,7 +63,7 @@ class KawungUiTest extends TestCase
             ->set('microAnswer', '-2, -3')
             ->call('submitAnswer')
             ->assertSee('0,71')
-            ->assertSee('Gerbang 1')
+            ->assertSee('Uji mandiri 1')
             ->call('askHint')
             ->assertSee('Petunjuk 1');
     }
@@ -83,17 +83,17 @@ class KawungUiTest extends TestCase
         Livewire::test('pages::tuntas.teacher')
             ->assertSee('S01')
             ->assertSee('S02')
-            ->assertSee('Aturan tanda bilangan bulat (di 02 · Gerbang 1: Angka baru)')
+            ->assertSee('Aturan tanda bilangan bulat (di 02 · Uji mandiri 1: Angka baru)')
             ->call('setFilter', 'help')
-            ->assertSee('Aturan tanda bilangan bulat (di 02 · Gerbang 1: Angka baru)')
+            ->assertSee('Aturan tanda bilangan bulat (di 02 · Uji mandiri 1: Angka baru)')
             ->assertDontSee('Persamaan kuadrat')
             ->call('setFilter', 'completed')
             ->assertSee('S01')
-            ->assertDontSee('Aturan tanda bilangan bulat (di 02 · Gerbang 1: Angka baru)')
+            ->assertDontSee('Aturan tanda bilangan bulat (di 02 · Uji mandiri 1: Angka baru)')
             ->call('setFilter', 'all')
             ->set('search', 'S05')
             ->assertSee('S05')
-            ->assertDontSee('Aturan tanda bilangan bulat (di 02 · Gerbang 1: Angka baru)');
+            ->assertDontSee('Aturan tanda bilangan bulat (di 02 · Uji mandiri 1: Angka baru)');
     }
 
     public function test_teacher_dashboard_shows_one_row_per_learner(): void

@@ -153,7 +153,7 @@ class GateControllerService
                     'formula' => "Before solving {$parsed['latex']}, let us break down the calculation steps.",
                     default => (int) $active['step']->step_order === 1
                         ? "Before factoring {$parsed['latex']}, let us check the prerequisite first."
-                        : "Prerequisites for {$parsed['latex']} are already above the gate threshold, so this session begins at factoring.",
+                        : "Prerequisites for {$parsed['latex']} already meet the 0.85 target score, so this session begins at factoring.",
                 };
         } else {
             $introAction = $startsWithRecheck
@@ -165,7 +165,7 @@ class GateControllerService
                     'formula' => "Sebelum menyelesaikan soal {$parsed['latex']}, mari pecah langkah perhitungannya.",
                     default => (int) $active['step']->step_order === 1
                         ? "Sebelum memfaktorkan {$parsed['latex']}, mari cek prasyarat yang kamu butuhkan."
-                        : "Prasyarat untuk {$parsed['latex']} sudah di atas ambang gerbang, jadi sesi dimulai dari bentuk faktor.",
+                        : "Prasyarat untuk {$parsed['latex']} sudah mencapai target skor 0,85, jadi sesi dimulai dari bentuk faktor.",
                 };
         }
         $challengeMessage = "{$introAction}\n\n{$active['item']['prompt']}";
@@ -376,8 +376,8 @@ class GateControllerService
 
                             $systemFeedback = $this->masteryLine($step, $shouldScore, $hintUsed, $pBefore, $pAfter, $lang)
                                 .($en
-                                    ? " The next step gate is now open.\n\n{$nextTheory}\n\nNext step: {$nextActive['item']['prompt']}"
-                                    : " Gerbang langkah berikutnya terbuka.\n\n{$nextTheory}\n\nLangkah berikutnya: {$nextActive['item']['prompt']}");
+                                    ? " The next step is now open.\n\n{$nextTheory}\n\nNext step: {$nextActive['item']['prompt']}"
+                                    : " Langkah berikutnya sudah terbuka.\n\n{$nextTheory}\n\nLangkah berikutnya: {$nextActive['item']['prompt']}");
 
                             // Langkah sebelum transfer = langkah terakhir soal milik siswa.
                             if ($nextActive['step']->step_type === 'transfer') {
@@ -407,8 +407,8 @@ class GateControllerService
                         $tier = $this->theory->resolveTier($pAfter, 0, 0, false);
                         $extraForbidden = $fresh['forbidden'] ?? [];
                         $systemFeedback = $en
-                            ? 'Correct. Mastery rose to '.number_format($pAfter, 2, '.', ',').' (gate threshold 0.85).'
-                            : 'Benar. Penguasaan naik menjadi '.number_format($pAfter, 2, ',', '.').' (ambang gerbang 0,85).';
+                            ? 'Correct. Mastery score rose to '.number_format($pAfter, 2, '.', ',').' (target score 0.85).'
+                            : 'Benar. Nilai penguasaan naik menjadi '.number_format($pAfter, 2, ',', '.').' (target skor 0,85).';
                         if ($tier !== $tierBefore || $tier === 'advanced') {
                             $reinforcement = $this->theory->buildTheoryIntro($step->required_form, $params, $tier, $lang);
                             $systemFeedback .= "\n\n{$reinforcement}";

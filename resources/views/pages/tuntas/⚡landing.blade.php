@@ -387,7 +387,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                                     </p>
                                 </div>
                                 <span class="inline-flex items-center px-3 py-1 rounded-full bg-[#EAF2EF] text-[#0B352D] text-xs font-bold shrink-0">
-                                    {{ $en ? 'BKT Gate ≥ 0.85' : 'Gerbang BKT ≥ 0,85' }}
+                                    {{ $en ? 'Target score ≥ 0.85' : 'Target skor ≥ 0,85' }}
                                 </span>
                             </div>
 
@@ -415,7 +415,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                                     <x-icon name="shield" :size="14" />
                                     <span>{{ $en ? 'Answer key locked in backend' : 'Kunci jawaban ditahan di dalam kode' }}</span>
                                 </span>
-                                <span class="font-bold text-[#0B352D]">SymPy + BKT</span>
+                                <span class="font-bold text-[#0B352D]">{{ $en ? 'SymPy · Mastery score' : 'SymPy · Nilai penguasaan' }}</span>
                             </div>
                         </div>
                     </div>
@@ -471,7 +471,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                             </li>
                             <li class="flex items-start gap-2.5">
                                 <x-icon name="check" :size="18" class="mt-0.5 text-[#0E4D42]" />
-                                <span>{{ $en ? 'Your teacher sees a flag after three missed gates' : 'Guru diberi tanda setelah tiga kali gagal di gerbang' }}</span>
+                                <span>{{ $en ? 'Your teacher sees a flag after three missed self-checks' : 'Guru diberi tanda setelah tiga kali salah di uji mandiri' }}</span>
                             </li>
                     </ul>
                     <button
@@ -592,7 +592,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                             <x-icon name="lock" :size="22" />
                         </span>
                         <div>
-                            <h3 class="text-lg font-semibold text-[#0B352D]">{{ $en ? 'Unaided mastery gate 0.85' : 'Gerbang mandiri 0,85' }}</h3>
+                            <h3 class="text-lg font-semibold text-[#0B352D]">{{ $en ? 'Unaided target score 0.85' : 'Target skor mandiri 0,85' }}</h3>
                             <p class="mt-1 text-base text-[#33504A] leading-relaxed">{{ $en ? 'Opens the next step only after you answer a problem with new numbers without help.' : 'Membuka langkah berikutnya hanya setelah kamu menjawab soal dengan angka baru tanpa bantuan.' }}</p>
                         </div>
                     </div>
@@ -631,8 +631,8 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         [
                             'q_id' => 'Kapan langkah berikutnya terbuka?',
                             'q_en' => 'When does the next step open?',
-                            'a_id' => 'Saat penguasaan konsep mencapai 0,85 menurut Bayesian Knowledge Tracing. Hanya jawaban mandiri tanpa petunjuk yang dihitung. Konsep yang dikuasai lebih dari sehari lalu diuji ulang dengan angka baru di sesi berikutnya.',
-                            'a_en' => 'When your mastery of the concept reaches 0.85 under Bayesian Knowledge Tracing. Only answers given without a hint count. A concept mastered more than a day ago is checked again with new numbers in your next session.',
+                            'a_id' => 'Saat nilai penguasaan mencapai target 0,85. Hanya jawaban mandiri tanpa petunjuk yang dihitung. Konsep yang dikuasai lebih dari sehari lalu diuji ulang dengan angka baru di sesi berikutnya.',
+                            'a_en' => 'When your mastery score reaches 0.85. Only answers given without a hint count. A concept mastered more than a day ago is checked again with new numbers in your next session.',
                         ],
                         [
                             'q_id' => 'Apa yang dilihat guru?',

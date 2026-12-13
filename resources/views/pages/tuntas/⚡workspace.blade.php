@@ -171,9 +171,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             if ($en) {
                 return match ($stepOrder) {
                     1 => ['num' => '01', 'title' => 'Check prerequisite', 'gate_badge' => null, 'pill' => 'Prerequisite', 'pill_sub' => 'sign rules'],
-                    2 => ['num' => '02', 'title' => 'New numbers', 'gate_badge' => 'Gate 1', 'pill' => 'Gate 1', 'pill_sub' => 'new numbers'],
+                    2 => ['num' => '02', 'title' => 'New numbers', 'gate_badge' => 'Self-check 1', 'pill' => 'Self-check 1', 'pill_sub' => 'new numbers'],
                     3 => ['num' => '03', 'title' => 'Write factor form', 'gate_badge' => null, 'pill' => 'Guided', 'pill_sub' => 'factor form'],
-                    4 => ['num' => '04', 'title' => 'Factor new one', 'gate_badge' => 'Gate 2', 'pill' => 'Gate 2', 'pill_sub' => 'new factors'],
+                    4 => ['num' => '04', 'title' => 'Factor new one', 'gate_badge' => 'Self-check 2', 'pill' => 'Self-check 2', 'pill_sub' => 'new factors'],
                     5 => ['num' => '05', 'title' => 'Find the roots', 'gate_badge' => null, 'pill' => 'Guided', 'pill_sub' => 'values of x'],
                     default => ['num' => '06', 'title' => 'Transfer problem', 'gate_badge' => null, 'pill' => 'Transfer problem', 'pill_sub' => 'independent check'],
                 };
@@ -181,9 +181,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
             return match ($stepOrder) {
                 1 => ['num' => '01', 'title' => 'Cek prasyarat', 'gate_badge' => null, 'pill' => 'Cek prasyarat', 'pill_sub' => 'aturan tanda'],
-                2 => ['num' => '02', 'title' => 'Angka baru', 'gate_badge' => 'Gerbang 1', 'pill' => 'Gerbang 1', 'pill_sub' => 'angka baru'],
+                2 => ['num' => '02', 'title' => 'Angka baru', 'gate_badge' => 'Uji mandiri 1', 'pill' => 'Uji mandiri 1', 'pill_sub' => 'angka baru'],
                 3 => ['num' => '03', 'title' => 'Tulis bentuk faktor', 'gate_badge' => null, 'pill' => 'Terpandu', 'pill_sub' => 'bentuk faktor'],
-                4 => ['num' => '04', 'title' => 'Faktorkan soal baru', 'gate_badge' => 'Gerbang 2', 'pill' => 'Gerbang 2', 'pill_sub' => 'faktor baru'],
+                4 => ['num' => '04', 'title' => 'Faktorkan soal baru', 'gate_badge' => 'Uji mandiri 2', 'pill' => 'Uji mandiri 2', 'pill_sub' => 'faktor baru'],
                 5 => ['num' => '05', 'title' => 'Cari akar', 'gate_badge' => null, 'pill' => 'Terpandu', 'pill_sub' => 'nilai x'],
                 default => ['num' => '06', 'title' => 'Soal transfer', 'gate_badge' => null, 'pill' => 'Soal transfer', 'pill_sub' => 'evaluasi mandiri'],
             };
@@ -196,17 +196,17 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         return [
             'num'        => str_pad((string) $stepOrder, 2, '0', STR_PAD_LEFT),
             'title'      => AdaptiveTheoryService::stepTitle($rawTitle, $this->lang),
-            'gate_badge' => $stepType === 'gate_check' ? ($en ? 'Gate 1' : 'Gerbang 1') : null,
+            'gate_badge' => $stepType === 'gate_check' ? ($en ? 'Self-check 1' : 'Uji mandiri 1') : null,
             'pill'       => $en
                 ? match ($stepType) {
                     'diagnostic' => 'Prerequisite',
-                    'gate_check' => 'Gate 1',
+                    'gate_check' => 'Self-check 1',
                     'transfer'   => 'Transfer problem',
                     default      => 'Guided',
                 }
                 : match ($stepType) {
                     'diagnostic' => 'Cek prasyarat',
-                    'gate_check' => 'Gerbang 1',
+                    'gate_check' => 'Uji mandiri 1',
                     'transfer'   => 'Soal transfer',
                     default      => 'Terpandu',
                 },
@@ -741,7 +741,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 <span class="px-2.5 py-1 rounded-md bg-[#EBB134] text-[#092B24] text-xs font-bold">
                                     ✓ {{ $en ? 'Session Complete' : 'Sesi Tuntas' }}
                                 </span>
-                                <span class="text-xs font-medium text-[#9DC4B9]">{{ $en ? 'mastery gate reached' : 'gerbang penguasaan tercapai' }}</span>
+                                <span class="text-xs font-medium text-[#9DC4B9]">{{ $en ? 'target score reached' : 'nilai penguasaan tercapai' }}</span>
                             </div>
 
                             <p class="text-base sm:text-lg font-bold leading-snug">
@@ -888,7 +888,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                             {{ $en ? 'Your Mastery' : 'Penguasaanmu' }}
                         </h2>
                         <span class="text-xs font-bold text-[#0B352D] bg-[#EAF2EF] px-2.5 py-1 rounded-full tabular-nums">
-                            {{ $en ? 'Gate 0.85' : 'Gerbang 0,85' }}
+                            {{ $en ? 'Target score 0.85' : 'Target skor 0,85' }}
                         </span>
                     </div>
 
@@ -917,11 +917,11 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                         class="mastery-bar-fill relative h-full rounded-full overflow-hidden {{ $passed ? 'bg-emerald-600' : 'bg-[#0E4D42]' }}"
                                         style="width: {{ min($pct, 100) }}%"
                                     ></div>
-                                    {{-- Garis Kuning Ambang Gerbang 0.85 --}}
+                                    {{-- Garis Kuning Target Skor 0.85 --}}
                                     <div
                                         class="gate-threshold-mark absolute -top-1 -bottom-1 w-[3px] bg-[#D49B27] rounded-full shadow-xs"
                                         style="left: 85%"
-                                        title="{{ $en ? 'Gate threshold 0.85' : 'Ambang gerbang 0,85' }}"
+                                        title="{{ $en ? 'Target score 0.85' : 'Target nilai penguasaan 0,85' }}"
                                         aria-hidden="true"
                                     ></div>
                                 </div>
@@ -932,9 +932,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                     <div class="pt-3 border-t border-[#E6EEEC] space-y-2 text-xs text-[#526B65] leading-relaxed">
                         <p>
                             @if ($en)
-                                Yellow line = <strong class="text-[#0B352D]">0.85</strong> gate. Only verified independent answers raise this bar.
+                                Yellow line = <strong class="text-[#0B352D]">0.85</strong> target score. Only checked independent answers raise this score.
                             @else
-                                Garis kuning = gerbang <strong class="text-[#0B352D]">0,85</strong>. Hanya jawaban mandiri yang sudah diperiksa yang mengisi bar.
+                                Garis kuning = target skor <strong class="text-[#0B352D]">0,85</strong>. Hanya jawaban mandiri yang sudah diperiksa yang menaikkan skor.
                             @endif
                         </p>
                         <div class="flex items-center justify-between pt-1 text-xs font-semibold text-[#132A25]">

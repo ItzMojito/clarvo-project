@@ -323,9 +323,10 @@ class MultiTopicSupportAndOnboardingTest extends TestCase
             ->call('submitAnswer')
             ->set('microAnswer', '20')
             ->call('submitAnswer')
-            ->assertSee('Jawaban soalmu terverifikasi: 25% dari 80 = 20.')
+            ->assertSee('Kamu sudah menyelesaikan soalmu, 25% dari 80: jawabannya 20.')
             ->set('microAnswer', '24')
             ->call('submitAnswer')
+            ->assertSee('Kamu sudah menjawab soalmu, 25% dari 80 (20)')
             ->assertSee('Sesi Tuntas')
             ->assertSee('Jawaban akhir soalmu')
             ->assertSee('25% dari 80 = 20');

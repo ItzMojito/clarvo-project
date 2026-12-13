@@ -300,11 +300,15 @@ class GateControllerService
         $tier = $tierBefore;
         $useAdaptiveTheory = false;
         $extraForbidden = [];
+        // Ditempel setelah parafrase Gemini supaya Gemini tidak bisa membuangnya.
+        $ownProblemBefore = '';
+        $ownProblemAfter = '';
 
         DB::transaction(function () use (
             $sessionId, $session, $step, $item, $params, $vStatus, $isCorrect, $studentInput, $diagNote,
             $isValidMath, $shouldScore, $hintUsed, $pBefore, $tierBefore, $lang, $en,
-            &$pAfter, &$gateOpened, &$enteredRemedial, &$systemFeedback, &$tier, &$useAdaptiveTheory, &$extraForbidden
+            &$pAfter, &$gateOpened, &$enteredRemedial, &$systemFeedback, &$tier, &$useAdaptiveTheory, &$extraForbidden,
+            &$ownProblemBefore, &$ownProblemAfter
         ) {
             // _score(): perbarui BKT jika syarat scoring terpenuhi
             if ($shouldScore) {
@@ -370,25 +374,27 @@ class GateControllerService
                             $extraForbidden = $nextActive['item']['forbidden'] ?? [];
                             $useAdaptiveTheory = true;
 
-                            $solvedNotice = '';
-                            if ($this->items->isMainProblemSolvingStep((int) $step->step_order, $params)) {
-                                $solved = $this->items->formatSolvedSummary($params, $lang);
-                                $solvedNotice = $en
-                                    ? "\n\nYour problem is solved: {$solved['summary']}."
-                                    : "\n\nJawaban soalmu terverifikasi: {$solved['summary']}.";
-                            }
-
                             $systemFeedback = $this->masteryLine($step, $shouldScore, $hintUsed, $pBefore, $pAfter, $lang)
                                 .($en
-                                    ? " The next step gate is now open.{$solvedNotice}\n\n{$nextTheory}\n\nNext step: {$nextActive['item']['prompt']}"
-                                    : " Gerbang langkah berikutnya terbuka.{$solvedNotice}\n\n{$nextTheory}\n\nLangkah berikutnya: {$nextActive['item']['prompt']}");
+                                    ? " The next step gate is now open.\n\n{$nextTheory}\n\nNext step: {$nextActive['item']['prompt']}"
+                                    : " Gerbang langkah berikutnya terbuka.\n\n{$nextTheory}\n\nLangkah berikutnya: {$nextActive['item']['prompt']}");
+
+                            // Langkah sebelum transfer = langkah terakhir soal milik siswa.
+                            if ($nextActive['step']->step_type === 'transfer') {
+                                $ownProblemBefore = $this->ownProblemSolvedLine($params, (string) $item['expected_expr'], $lang);
+                            }
                         } else {
                             $tier = $this->theory->resolveTier($pAfter, 0, 0, false);
-                            $solved = $this->items->formatSolvedSummary($params, $lang);
                             $systemFeedback = $this->masteryLine($step, $shouldScore, $hintUsed, $pBefore, $pAfter, $lang)
-                                .($en
-                                    ? " Well done — all steps and the transfer problem are complete!\n\nFinal answer to your problem: {$solved['summary']}."
-                                    : " Selamat, seluruh langkah dan soal transfer telah tuntas!\n\nJawaban akhir soalmu: {$solved['summary']}.");
+                                .($en ? ' Well done — all steps in this problem are complete!' : ' Selamat, seluruh langkah soal ini telah tuntas!');
+
+                            // Jawaban soal milik siswa ada di langkah tepat sebelum transfer (kecuali akar kuadrat: nilai akarnya di langkah 1).
+                            if ($step->step_type === 'transfer') {
+                                $ownAnswer = ($params['subtype'] ?? '') === 'root'
+                                    ? (string) ($params['root'] ?? '')
+                                    : (string) ($this->items->forMainProblem((int) $step->step_order - 1, $params, $lang)['expected_expr'] ?? '');
+                                $ownProblemAfter = $this->ownProblemClosingLine($params, $ownAnswer, $lang);
+                            }
                         }
                     } else {
                         $fresh = $this->items->regenerateStepItem((int) $step->step_order, $params, [$item['expected_expr']], $lang);
@@ -478,6 +484,7 @@ class GateControllerService
         $finalMessage = $useAdaptiveTheory
             ? $this->gemini->adaptTheoryMessage($systemFeedback, $tier, $forbidden, $lang)
             : $this->gemini->rewordFeedback($systemFeedback, $forbidden, $lang);
+        $finalMessage = implode("\n\n", array_filter([$ownProblemBefore, $finalMessage, $ownProblemAfter]));
 
         return [
             'status' => $vStatus,
@@ -749,6 +756,25 @@ class GateControllerService
         return [
             'reply' => $reply,
         ];
+    }
+
+    /** Jawaban boleh disebut karena siswa baru saja menjawabnya dengan benar. */
+    private function ownProblemSolvedLine(array $params, string $answer, string $lang = 'id'): string
+    {
+        $problem = (string) ($params['latex'] ?? '');
+
+        return $lang === 'en'
+            ? "You solved your problem, {$problem}: the answer is {$answer}. Last, solve one more of the same kind with new numbers, on your own."
+            : "Kamu sudah menyelesaikan soalmu, {$problem}: jawabannya {$answer}. Terakhir, kerjakan sendiri satu soal sejenis dengan angka baru.";
+    }
+
+    private function ownProblemClosingLine(array $params, string $answer, string $lang = 'id'): string
+    {
+        $problem = (string) ($params['latex'] ?? '');
+
+        return $lang === 'en'
+            ? "You answered your problem, {$problem} ({$answer}), and solved one more of the same kind on your own."
+            : "Kamu sudah menjawab soalmu, {$problem} ({$answer}), dan mengerjakan sendiri satu soal sejenis.";
     }
 
     /**

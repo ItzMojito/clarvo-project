@@ -40,6 +40,8 @@ class EnglishModeTest extends TestCase
             ->assertSee('data-lang-swap', false)
             ->assertSee('Enter a math problem')
             ->assertSee('Guest')
+            ->assertDontSee('Anonymous')
+            ->assertDontSee('Anonim')
             ->assertDontSee('100% Private')
             ->assertDontSee('Private · Guest')
             ->assertSee('25% of 80')

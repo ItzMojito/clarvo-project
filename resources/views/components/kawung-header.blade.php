@@ -3,7 +3,7 @@
     'role' => 'student',
     'badge' => 'Kode S06',
     'mobileBadge' => 'S06',
-    'privacyTag' => 'Anonim',
+    'privacyTag' => null,
     'lang' => 'id',
 ])
 

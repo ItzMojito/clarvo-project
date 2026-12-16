@@ -206,20 +206,28 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     </div>
 
                     {{-- ID | EN Language Toggle --}}
-                    <div class="hidden sm:inline-flex items-center rounded-full bg-white/10 border border-white/15 p-0.5" role="group" aria-label="{{ $en ? 'Language' : 'Bahasa' }}">
+                    <div
+                        class="lang-switch lang-switch--pill hidden sm:inline-grid bg-white/10 border border-white/15 text-xs font-bold"
+                        data-lang-switch
+                        data-active-lang="{{ $lang }}"
+                        role="group"
+                        aria-label="{{ $en ? 'Language' : 'Bahasa' }}"
+                    >
                         <button
                             type="button"
                             wire:click="setLang('id')"
+                            data-lang-btn="id"
                             aria-pressed="{{ $lang === 'id' ? 'true' : 'false' }}"
-                            class="px-2.5 py-1 rounded-full text-xs font-bold transition cursor-pointer {{ $lang === 'id' ? 'bg-[#EBB134] text-[#092B24] shadow-xs' : 'text-[#D2E3DB] hover:text-white' }}"
+                            class="lang-switch-btn px-2.5 py-1 rounded-full cursor-pointer {{ $lang === 'id' ? 'is-active' : '' }}"
                         >
                             ID
                         </button>
                         <button
                             type="button"
                             wire:click="setLang('en')"
+                            data-lang-btn="en"
                             aria-pressed="{{ $lang === 'en' ? 'true' : 'false' }}"
-                            class="px-2.5 py-1 rounded-full text-xs font-bold transition cursor-pointer {{ $lang === 'en' ? 'bg-[#EBB134] text-[#092B24] shadow-xs' : 'text-[#D2E3DB] hover:text-white' }}"
+                            class="lang-switch-btn px-2.5 py-1 rounded-full cursor-pointer {{ $lang === 'en' ? 'is-active' : '' }}"
                         >
                             EN
                         </button>
@@ -274,9 +282,15 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         </li>
                         <li class="px-3.5 py-2 flex items-center justify-between text-xs text-[#D2E3DB] border-t border-white/10">
                             <span>{{ $en ? 'Language' : 'Bahasa' }}</span>
-                            <div class="inline-flex items-center rounded-lg border border-white/20 bg-[#072620]/70 p-0.5 font-bold">
-                                <button type="button" wire:click="setLang('id')" class="px-2 py-1 rounded cursor-pointer {{ $lang === 'id' ? 'bg-[#EBB134] text-[#092B24]' : 'text-[#D2E3DB]' }}">ID</button>
-                                <button type="button" wire:click="setLang('en')" class="px-2 py-1 rounded cursor-pointer {{ $lang === 'en' ? 'bg-[#EBB134] text-[#092B24]' : 'text-[#D2E3DB]' }}">EN</button>
+                            <div
+                                class="lang-switch lang-switch--compact inline-grid border border-white/20 bg-[#072620]/70 font-bold"
+                                data-lang-switch
+                                data-active-lang="{{ $lang }}"
+                                role="group"
+                                aria-label="{{ $en ? 'Language' : 'Bahasa' }}"
+                            >
+                                <button type="button" wire:click="setLang('id')" data-lang-btn="id" aria-pressed="{{ $lang === 'id' ? 'true' : 'false' }}" class="lang-switch-btn px-2 py-1 rounded cursor-pointer {{ $lang === 'id' ? 'is-active' : '' }}">ID</button>
+                                <button type="button" wire:click="setLang('en')" data-lang-btn="en" aria-pressed="{{ $lang === 'en' ? 'true' : 'false' }}" class="lang-switch-btn px-2 py-1 rounded cursor-pointer {{ $lang === 'en' ? 'is-active' : '' }}">EN</button>
                             </div>
                         </li>
                         <li>
@@ -307,7 +321,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
             <div class="kawung-glow-layer" data-parallax-glow></div>
         </div>
 
-        <div class="landing-hero-content max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex-1 flex items-center" data-parallax-content>
+        <div class="landing-hero-content max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex-1 flex items-center" data-parallax-content data-lang-swap>
             {{-- Hero Split Layout --}}
             <div class="landing-hero-grid w-full py-6 sm:py-8 lg:py-6 xl:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                 {{-- Left Headline & CTA --}}
@@ -438,7 +452,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
         </div>
     </header>
 
-    <main id="main-content" tabindex="-1" class="flex-1">
+    <main id="main-content" tabindex="-1" class="flex-1" data-lang-swap>
         {{-- SECTION 2: TIGA OPSI PENDAFTARAN --}}
         <section id="opsi-akun" tabindex="-1" class="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="options-heading">
             <div class="max-w-2xl space-y-3">

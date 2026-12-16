@@ -70,20 +70,28 @@
                 </div>
 
                 {{-- Language Switcher (ID | EN) --}}
-                <div class="hidden sm:inline-flex items-center shrink-0 rounded-xl border border-white/20 bg-[#072620]/70 p-0.5 text-xs font-bold" role="group" aria-label="{{ $en ? 'Language' : 'Bahasa' }}">
+                <div
+                    class="lang-switch hidden sm:inline-grid shrink-0 border border-white/20 bg-[#072620]/70 text-xs font-bold"
+                    data-lang-switch
+                    data-active-lang="{{ $lang }}"
+                    role="group"
+                    aria-label="{{ $en ? 'Language' : 'Bahasa' }}"
+                >
                     <button
                         type="button"
                         wire:click="setLang('id')"
+                        data-lang-btn="id"
                         aria-pressed="{{ $lang === 'id' ? 'true' : 'false' }}"
-                        class="px-2.5 py-1.5 rounded-lg transition cursor-pointer {{ $lang === 'id' ? 'bg-[#EBB134] text-[#092B24]' : 'text-[#D2E3DB] hover:text-white' }}"
+                        class="lang-switch-btn px-2.5 py-1.5 rounded-lg cursor-pointer {{ $lang === 'id' ? 'is-active' : '' }}"
                     >
                         ID
                     </button>
                     <button
                         type="button"
                         wire:click="setLang('en')"
+                        data-lang-btn="en"
                         aria-pressed="{{ $lang === 'en' ? 'true' : 'false' }}"
-                        class="px-2.5 py-1.5 rounded-lg transition cursor-pointer {{ $lang === 'en' ? 'bg-[#EBB134] text-[#092B24]' : 'text-[#D2E3DB] hover:text-white' }}"
+                        class="lang-switch-btn px-2.5 py-1.5 rounded-lg cursor-pointer {{ $lang === 'en' ? 'is-active' : '' }}"
                     >
                         EN
                     </button>
@@ -180,9 +188,15 @@
                     </li>
                     <li class="px-3.5 py-2 flex items-center justify-between text-xs text-[#D2E3DB] border-t border-white/10">
                         <span>{{ $en ? 'Language' : 'Bahasa' }}</span>
-                        <div class="inline-flex items-center rounded-lg border border-white/20 bg-[#072620]/70 p-0.5 font-bold">
-                            <button type="button" wire:click="setLang('id')" class="px-2 py-1 rounded cursor-pointer {{ $lang === 'id' ? 'bg-[#EBB134] text-[#092B24]' : 'text-[#D2E3DB]' }}">ID</button>
-                            <button type="button" wire:click="setLang('en')" class="px-2 py-1 rounded cursor-pointer {{ $lang === 'en' ? 'bg-[#EBB134] text-[#092B24]' : 'text-[#D2E3DB]' }}">EN</button>
+                        <div
+                            class="lang-switch lang-switch--compact inline-grid border border-white/20 bg-[#072620]/70 font-bold"
+                            data-lang-switch
+                            data-active-lang="{{ $lang }}"
+                            role="group"
+                            aria-label="{{ $en ? 'Language' : 'Bahasa' }}"
+                        >
+                            <button type="button" wire:click="setLang('id')" data-lang-btn="id" aria-pressed="{{ $lang === 'id' ? 'true' : 'false' }}" class="lang-switch-btn px-2 py-1 rounded cursor-pointer {{ $lang === 'id' ? 'is-active' : '' }}">ID</button>
+                            <button type="button" wire:click="setLang('en')" data-lang-btn="en" aria-pressed="{{ $lang === 'en' ? 'true' : 'false' }}" class="lang-switch-btn px-2 py-1 rounded cursor-pointer {{ $lang === 'en' ? 'is-active' : '' }}">EN</button>
                         </div>
                     </li>
                     <li class="pt-1 border-t border-white/10">
@@ -202,7 +216,7 @@
     </div>
     </div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 relative z-10" data-lang-swap>
         {{-- Hero Content Inside Batik Kawung Banner --}}
         @if(isset($slot) && !$slot->isEmpty())
             <div class="py-4 sm:py-5">

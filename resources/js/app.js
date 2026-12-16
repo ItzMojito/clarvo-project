@@ -1,3 +1,5 @@
+import { applyInstantLocaleSwap } from './i18n-instant';
+
 // Polyfill popover hanya jika dukungan native belum tersedia
 if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
     import('@oddbird/popover-polyfill').catch(() => {});
@@ -248,6 +250,10 @@ document.addEventListener('livewire:init', () => {
     if (window.Livewire?.hook) {
         window.Livewire.hook('morphed', () => {
             finishAuthInputsSwitch();
+            if (pendingLocaleTarget) {
+                syncLangSwitchesVisual(pendingLocaleTarget);
+                applyInstantLocaleSwap(pendingLocaleTarget);
+            }
             requestAnimationFrame(scrollChatFeedToBottom);
             markLearningMoments();
             syncMathKeypads();
@@ -294,7 +300,52 @@ function applyAuthRoleOptimistically(targetRole) {
     return prevRole !== targetRole;
 }
 
+let pendingLocaleTarget = null;
+let langGlideTimer = null;
+
+function syncLangSwitchesVisual(targetLang) {
+    document.querySelectorAll('[data-lang-switch]').forEach((sw) => {
+        sw.dataset.activeLang = targetLang;
+        sw.setAttribute('aria-label', targetLang === 'en' ? 'Language' : 'Bahasa');
+        sw.querySelectorAll('[data-lang-btn]').forEach((btn) => {
+            const active = btn.dataset.langBtn === targetLang;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+    });
+}
+
+function triggerLangContentGlide(targetLang) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cls = targetLang === 'en' ? 'is-lang-gliding-en' : 'is-lang-gliding-id';
+    const nodes = document.querySelectorAll('[data-lang-swap]');
+    clearTimeout(langGlideTimer);
+    nodes.forEach((el) => {
+        el.classList.remove('is-lang-gliding-en', 'is-lang-gliding-id');
+        void el.offsetWidth;
+        el.classList.add(cls);
+    });
+    langGlideTimer = setTimeout(() => {
+        nodes.forEach((el) => el.classList.remove('is-lang-gliding-en', 'is-lang-gliding-id'));
+        langGlideTimer = null;
+    }, 260);
+}
+
 document.addEventListener('click', (event) => {
+    const langBtn = event.target.closest?.('[data-lang-btn]');
+    if (langBtn) {
+        const nextLang = langBtn.dataset.langBtn === 'en' ? 'en' : 'id';
+        const currentLang =
+            pendingLocaleTarget || (document.documentElement.dataset.clarvoLang === 'en' ? 'en' : 'id');
+        if (nextLang !== currentLang) {
+            pendingLocaleTarget = nextLang;
+            syncLangSwitchesVisual(nextLang);
+            applyInstantLocaleSwap(nextLang);
+            triggerLangContentGlide(nextLang);
+        }
+        return;
+    }
+
     const openAuthTrigger = event.target.closest?.('[wire\\:click^="openAuth("]');
     if (openAuthTrigger) {
         const match = openAuthTrigger.getAttribute('wire:click')?.match(/openAuth\(\s*'([^']+)'\s*,\s*'([^']+)'\s*\)/);
@@ -338,6 +389,13 @@ document.addEventListener('click', (event) => {
 window.addEventListener('clarvo-locale', (event) => {
     const detail = event.detail || {};
     const nextLang = detail.lang === 'en' ? 'en' : 'id';
+    if (pendingLocaleTarget && pendingLocaleTarget !== nextLang) {
+        syncLangSwitchesVisual(pendingLocaleTarget);
+        applyInstantLocaleSwap(pendingLocaleTarget);
+        return;
+    }
+    pendingLocaleTarget = null;
+    syncLangSwitchesVisual(nextLang);
     document.documentElement.lang = nextLang;
     document.documentElement.dataset.clarvoLang = nextLang;
     if (typeof detail.title === 'string' && detail.title.length > 0) {

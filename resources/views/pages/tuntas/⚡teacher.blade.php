@@ -256,7 +256,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
         </div>
     </x-kawung-header>
 
-    <main id="main-content" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+    <main id="main-content" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6" data-lang-swap>
         <section class="bg-white rounded-2xl border border-[#D9E4E0] p-4 sm:p-6 shadow-xs space-y-5 animate-flow-in animate-flow-delay-1" aria-labelledby="class-overview-heading">
             {{-- Toolbar Filter & Search --}}
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">

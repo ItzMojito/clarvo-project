@@ -577,7 +577,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
     </x-kawung-header>
 
     {{-- Main Body --}}
-    <main id="main-content" tabindex="-1" class="flex-1 w-full">
+    <main id="main-content" tabindex="-1" class="flex-1 w-full" data-lang-swap>
         @if (!$session)
             <div class="max-w-xl w-full mx-auto px-4 py-8 sm:py-12">
                 <section class="bg-white rounded-2xl border border-[#D9E4E0] shadow-sm overflow-hidden animate-flow-in animate-flow-delay-1">

@@ -13,6 +13,31 @@
     --color-kawung-gold-hover: #F5C04B;
     --color-kawung-sage: #EAF2EF;
     --color-kawung-surface: #F3F6F5;
+    --color-kawung-muted: #526B65;
+    --color-kawung-on-dark-muted: #D2E3DB;
+    --color-kawung-border: #708A84;
+
+    /* Skala huruf 1,2 dari 16 px (DESIGN.md). Nama bawaan Tailwind dipetakan ulang: xs+sm jadi 13, lg+xl jadi 19. */
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.25rem;
+    --text-sm: 0.8125rem;
+    --text-sm--line-height: 1.25rem;
+    --text-base: 1rem;
+    --text-base--line-height: 1.5rem;
+    --text-lg: 1.1875rem;
+    --text-lg--line-height: 1.75rem;
+    --text-xl: 1.1875rem;
+    --text-xl--line-height: 1.75rem;
+    --text-2xl: 1.4375rem;
+    --text-2xl--line-height: 2rem;
+    --text-3xl: 1.75rem;
+    --text-3xl--line-height: 2.25rem;
+    --text-4xl: 2.0625rem;
+    --text-4xl--line-height: 2.5rem;
+    --text-5xl: 2.5rem;
+    --text-5xl--line-height: 3rem;
+    --text-6xl: 3rem;
+    --text-6xl--line-height: 3.5rem;
 }
 
 :root {
@@ -67,10 +92,12 @@ html {
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
 }
 
-/* High-contrast accessible focus ring */
+/* High-contrast accessible focus ring.
+   Emas saja cuma 1,9:1 di putih; celah 2 px diisi hijau tua (13,5:1) supaya cincin terlihat di latar terang dan gelap. */
 :where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 3px solid var(--kawung-gold);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--kawung-forest) !important;
 }
 
 /* Batik Kawung Motif Banner */
@@ -92,7 +119,9 @@ html {
     position: absolute;
     inset: -64px;
     opacity: 0.9;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31.5' fill='none' stroke='%23165649' stroke-width='1' stroke-opacity='0.45'/%3E%3Cellipse cx='16' cy='16' rx='18.5' ry='9.5' transform='rotate(45 16 16)' fill='%23134D41' fill-opacity='0.65' stroke='%231B6657' stroke-width='0.9' stroke-opacity='0.5'/%3E%3Cellipse cx='48' cy='16' rx='18.5' ry='9.5' transform='rotate(-45 48 16)' fill='%23134D41' fill-opacity='0.65' stroke='%231B6657' stroke-width='0.9' stroke-opacity='0.5'/%3E%3Cellipse cx='48' cy='48' rx='18.5' ry='9.5' transform='rotate(45 48 48)' fill='%23134D41' fill-opacity='0.65' stroke='%231B6657' stroke-width='0.9' stroke-opacity='0.5'/%3E%3Cellipse cx='16' cy='48' rx='18.5' ry='9.5' transform='rotate(-45 16 48)' fill='%23134D41' fill-opacity='0.65' stroke='%231B6657' stroke-width='0.9' stroke-opacity='0.5'/%3E%3Ccircle cx='32' cy='32' r='3.5' fill='%231C6758' fill-opacity='0.75'/%3E%3Ccircle cx='16' cy='16' r='1.8' fill='%231C6758' fill-opacity='0.7'/%3E%3Ccircle cx='48' cy='16' r='1.8' fill='%231C6758' fill-opacity='0.7'/%3E%3Ccircle cx='48' cy='48' r='1.8' fill='%231C6758' fill-opacity='0.7'/%3E%3Ccircle cx='16' cy='48' r='1.8' fill='%231C6758' fill-opacity='0.7'/%3E%3Ccircle cx='0' cy='0' r='3.5' fill='%231C6758' fill-opacity='0.65'/%3E%3Ccircle cx='64' cy='0' r='3.5' fill='%231C6758' fill-opacity='0.65'/%3E%3Ccircle cx='0' cy='64' r='3.5' fill='%231C6758' fill-opacity='0.65'/%3E%3Ccircle cx='64' cy='64' r='3.5' fill='%231C6758' fill-opacity='0.65'/%3E%3C/svg%3E");
+    /* Ubin SVG sengaja buram (rect #0B352D): Dark Reader membalik gambar gelap yang transparan maupun warna di balik
+       mask jadi terang, sehingga teks putih di atasnya tak terbaca. Gambar gelap yang buram dibiarkan apa adanya. */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230B352D'/%3E%3Ccircle cx='32' cy='32' r='31.5' fill='none' stroke='%23165649' stroke-width='1' stroke-opacity='0.45'/%3E%3Cellipse cx='16' cy='16' rx='18.5' ry='9.5' transform='rotate(45 16 16)' fill='%23134D41' fill-opacity='0.65' stroke='%231B6657' stroke-width='0.9' stroke-opacity='0.5'/%3E%3Cellipse cx='48' cy='16' rx='18.5' ry='9.5' transform='rotate(-45 48 16)' fill='%23134D41' fill-opacity='0.65' stroke='%231B6657' stroke-width='0.9' stroke-opacity='0.5'/%3E%3Cellipse cx='48' cy='48' rx='18.5' ry='9.5' transform='rotate(45 48 48)' fill='%23134D41' fill-opacity='0.65' stroke='%231B6657' stroke-width='0.9' stroke-opacity='0.5'/%3E%3Cellipse cx='16' cy='48' rx='18.5' ry='9.5' transform='rotate(-45 16 48)' fill='%23134D41' fill-opacity='0.65' stroke='%231B6657' stroke-width='0.9' stroke-opacity='0.5'/%3E%3Ccircle cx='32' cy='32' r='3.5' fill='%231C6758' fill-opacity='0.75'/%3E%3Ccircle cx='16' cy='16' r='1.8' fill='%231C6758' fill-opacity='0.7'/%3E%3Ccircle cx='48' cy='16' r='1.8' fill='%231C6758' fill-opacity='0.7'/%3E%3Ccircle cx='48' cy='48' r='1.8' fill='%231C6758' fill-opacity='0.7'/%3E%3Ccircle cx='16' cy='48' r='1.8' fill='%231C6758' fill-opacity='0.7'/%3E%3Ccircle cx='0' cy='0' r='3.5' fill='%231C6758' fill-opacity='0.65'/%3E%3Ccircle cx='64' cy='0' r='3.5' fill='%231C6758' fill-opacity='0.65'/%3E%3Ccircle cx='0' cy='64' r='3.5' fill='%231C6758' fill-opacity='0.65'/%3E%3Ccircle cx='64' cy='64' r='3.5' fill='%231C6758' fill-opacity='0.65'/%3E%3C/svg%3E");
     background-size: 64px 64px;
     will-change: transform;
 }
@@ -332,8 +361,9 @@ html {
 
 /* Compositor-based opt-in animations */
 @media (prefers-reduced-motion: no-preference) {
+    /* backwards, bukan both: transform yang tertinggal setelah animasi mengurung elemen fixed seperti keyboard ponsel. */
     .animate-flow-in {
-        animation: kawung-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: kawung-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
 
     .animate-flow-delay-1 {
@@ -387,9 +417,10 @@ html {
     }
 }
 
+/* Diam di transform none (bukan translateY(0)) supaya keyboard ponsel yang fixed tidak terkurung di kartu ini. */
 .gate-card-flow {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
     transition:
         opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
         transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
@@ -491,7 +522,7 @@ dialog.kawung-dialog {
     max-block-size: calc(100dvh - 3rem);
     contain: layout style;
     border: 1px solid var(--kawung-border);
-    border-radius: 1.25rem;
+    border-radius: 1rem;
     padding: 0;
     background-color: #FFFFFF;
     color: #132A25;
@@ -577,7 +608,8 @@ dialog.kawung-dialog[data-closing]::backdrop {
     inset-block-end: anchor(self-end);
     inset-inline-start: anchor(self-start);
     inset-inline-end: anchor(self-end);
-    background-color: var(--kawung-gold);
+    /* Pil putih, bukan emas: emas hanya untuk satu aksi utama per layar (DESIGN.md, Colour). */
+    background-color: #FFFFFF;
     border-radius: 0.5rem;
     box-shadow: 0 2px 8px rgba(7, 38, 32, 0.25);
     pointer-events: none;
@@ -602,7 +634,7 @@ dialog.kawung-dialog[data-closing]::backdrop {
 
 .auth-mode-btn.is-active {
     anchor-name: --auth-mode-active;
-    color: #092B24;
+    color: var(--kawung-forest);
 }
 
 /* Accessible Role Tabs inside Auth Modal (modern-web-guidance: anchor-positioning-tab-underline) */
@@ -714,7 +746,7 @@ dialog.kawung-dialog[data-closing]::backdrop {
     }
 
     .auth-mode-btn.is-active {
-        background-color: var(--kawung-gold);
+        background-color: #FFFFFF;
         box-shadow: 0 2px 8px rgba(7, 38, 32, 0.25);
     }
 
@@ -757,7 +789,7 @@ dialog.kawung-dialog[data-closing]::backdrop {
     max-inline-size: 100%;
     max-block-size: min(620px, 75dvh);
     container-type: inline-size;
-    border-radius: 0.875rem;
+    border-radius: 0.75rem;
     border: 1px solid var(--kawung-border);
     background: #FFFFFF;
 }
@@ -777,8 +809,8 @@ dialog.kawung-dialog[data-closing]::backdrop {
 }
 
 .kawung-table thead th {
-    padding: 0.875rem 1rem;
-    font-size: 0.75rem;
+    padding: 0.75rem 1rem;
+    font-size: 0.8125rem;
     font-weight: 700;
     color: #0B352D;
     border-block-end: 1px solid var(--kawung-border);
@@ -833,7 +865,7 @@ dialog.kawung-dialog[data-closing]::backdrop {
 
     .kawung-table tbody tr {
         border: 1px solid var(--kawung-border);
-        border-radius: 0.875rem;
+        border-radius: 0.75rem;
         overflow: hidden;
         background: #FFFFFF;
         box-shadow: 0 2px 8px rgba(11, 53, 45, 0.04);
@@ -857,9 +889,9 @@ dialog.kawung-dialog[data-closing]::backdrop {
         align-items: baseline;
         justify-content: space-between;
         gap: 0.75rem;
-        padding: 0.625rem 1rem;
+        padding: 0.5rem 1rem;
         border-block-end: 1px solid #F0F5F3;
-        font-size: 0.875rem;
+        font-size: 0.8125rem;
     }
 
     .kawung-table tbody td:last-child {
@@ -869,7 +901,7 @@ dialog.kawung-dialog[data-closing]::backdrop {
     .kawung-table tbody td::before {
         content: attr(data-label);
         font-weight: 600;
-        color: #4E625C;
+        color: var(--color-kawung-muted, #526B65);
         font-size: 0.8125rem;
         flex-shrink: 0;
     }
@@ -881,9 +913,9 @@ dialog.kawung-dialog[data-closing]::backdrop {
     inset-inline-end: 0.45rem;
     top: 50%;
     transform: translateY(-50%);
-    width: 2.35rem;
-    height: 2.35rem;
-    border-radius: 0.6rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.5rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -906,11 +938,11 @@ dialog.kawung-dialog[data-closing]::backdrop {
 }
 
 .math-kbd-panel {
-    margin-block-start: 0.625rem;
-    border-radius: 0.9rem;
+    margin-block-start: 0.5rem;
+    border-radius: 1rem;
     background-color: #F4F8F6;
     border: 1px solid #C8D7D2;
-    padding: 0.65rem;
+    padding: 0.75rem;
     box-shadow: 0 12px 28px -10px rgba(7, 38, 32, 0.25);
     display: flex;
     flex-direction: column;
@@ -935,13 +967,13 @@ dialog.kawung-dialog[data-closing]::backdrop {
 
 .math-kbd-chip {
     flex-shrink: 0;
-    padding: 0.35rem 0.65rem;
+    padding: 0.25rem 0.75rem;
     min-height: 32px;
     border-radius: 0.5rem;
     background-color: #FFFFFF;
     color: #0B352D;
     border: 1px solid #C8D7D2;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
@@ -951,11 +983,11 @@ dialog.kawung-dialog[data-closing]::backdrop {
 .math-kbd-close {
     flex-shrink: 0;
     min-height: 32px;
-    padding: 0.25rem 0.6rem;
+    padding: 0.25rem 0.75rem;
     border-radius: 0.5rem;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 700;
-    color: #3A544E;
+    color: #526B65;
     cursor: pointer;
     transition: background-color 130ms ease, color 130ms ease;
 }
@@ -971,13 +1003,13 @@ dialog.kawung-dialog[data-closing]::backdrop {
 }
 
 .math-kbd-key {
-    min-block-size: 42px;
-    border-radius: 0.55rem;
+    min-block-size: 44px;
+    border-radius: 0.5rem;
     background-color: #FFFFFF;
     color: #0B352D;
     border: 1px solid #CFDCD7;
     border-block-end-width: 2px;
-    font-size: 0.95rem;
+    font-size: 1rem;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
@@ -1001,16 +1033,17 @@ dialog.kawung-dialog[data-closing]::backdrop {
     color: #134A3F;
 }
 
+/* Emas hanya untuk satu kontrol per layar (Periksa), jadi tombol aksi hijau. Teks 9,3:1, tombol vs panel 9,4:1. */
 .math-kbd-key--accent {
-    background-color: var(--kawung-gold);
-    border-color: #C78C14;
-    color: #092B24;
+    background-color: #134A3F;
+    border-color: #0B352D;
+    color: #F3F6F5;
     font-weight: 700;
 }
 
 .math-kbd-key--accent:hover {
-    background-color: var(--kawung-gold-hover);
-    border-color: #A8740C;
+    background-color: #0E4D42;
+    border-color: #0B352D;
 }
 
 .math-kbd-key--submit {
@@ -1047,6 +1080,29 @@ dialog.kawung-dialog[data-closing]::backdrop {
         width: 2.75rem;
         height: 2.75rem;
         inset-inline-end: 0.2rem;
+    }
+}
+
+/* Di ponsel keyboard menempel di bawah layar selebar layar, supaya tombol bisa 48 px (DESIGN.md, Touch targets). */
+@media (max-width: 639px) {
+    .math-kbd-panel {
+        position: fixed;
+        inset-inline: 0;
+        inset-block-end: 0;
+        z-index: 40;
+        margin-block-start: 0;
+        border-radius: 1rem 1rem 0 0;
+        border-inline-width: 0;
+        border-block-end-width: 0;
+        padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    }
+
+    .math-kbd-key {
+        min-block-size: 48px;
+    }
+
+    body.math-kbd-open {
+        padding-block-end: var(--math-kbd-height, 0px);
     }
 }
 
@@ -1104,7 +1160,7 @@ html:not([data-clarvo-lang="en"]) [data-locale="en"] {
 
 /* Unified Sliding Language Switch (ID <-> EN) — 0ms GPU-composited slide */
 .lang-switch {
-    --lang-switch-pad: 2px;
+    --lang-switch-pad: 4px;
     --lang-switch-radius: 0.75rem;
     position: relative;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1130,7 +1186,8 @@ html:not([data-clarvo-lang="en"]) [data-locale="en"] {
     inset-inline-start: var(--lang-switch-pad);
     width: calc(50% - var(--lang-switch-pad));
     border-radius: calc(var(--lang-switch-radius) - var(--lang-switch-pad));
-    background-color: var(--kawung-gold);
+    /* Putih, bukan emas: emas hanya untuk satu aksi utama per layar (DESIGN.md). */
+    background-color: #FFFFFF;
     box-shadow: 0 2px 6px rgba(7, 38, 32, 0.28);
     pointer-events: none;
     transform: translate3d(0%, 0, 0);
@@ -1163,38 +1220,7 @@ html:not([data-clarvo-lang="en"]) [data-locale="en"] {
 }
 
 .lang-switch-btn.is-active {
-    color: #092B24;
-}
-
-/* Smooth directional micro-glide on page copy when toggling ID <-> EN */
-@keyframes clarvoLangGlideToEn {
-    from {
-        opacity: 0.62;
-        transform: translate3d(8px, 0, 0);
-    }
-    to {
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-    }
-}
-
-@keyframes clarvoLangGlideToId {
-    from {
-        opacity: 0.62;
-        transform: translate3d(-8px, 0, 0);
-    }
-    to {
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-    }
-}
-
-.is-lang-gliding-en {
-    animation: clarvoLangGlideToEn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.is-lang-gliding-id {
-    animation: clarvoLangGlideToId 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    color: var(--kawung-forest);
 }
 
 @media (forced-colors: active) {
@@ -1210,10 +1236,5 @@ html:not([data-clarvo-lang="en"]) [data-locale="en"] {
 @media (prefers-reduced-motion: reduce) {
     .lang-switch::before {
         transition: none;
-    }
-
-    .is-lang-gliding-en,
-    .is-lang-gliding-id {
-        animation: none;
     }
 }

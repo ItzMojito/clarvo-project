@@ -24,6 +24,21 @@ class KawungUiTest extends TestCase
         $this->seed(ClassDemoSeeder::class);
     }
 
+    public function test_notice_boxes_use_palette_colours_instead_of_cream(): void
+    {
+        // DESIGN.md: krem dan coklat di luar palet; kotak pemberitahuan pakai sage + forest.
+        $sageBox = '/class="[^"]*\bbg-kawung-sage\b[^"]*\btext-kawung-forest\b[^"]*">\s*<span[^>]*>\s*(?:<!--.*?-->\s*)*<strong>';
+
+        $landing = $this->get(route('tuntas.landing'))->assertStatus(200)->getContent();
+        $this->assertMatchesRegularExpression($sageBox.'Pribadi:/', $landing);
+
+        app(TuntasAuthService::class)->registerStudent('Class 10A', 'S06');
+        session()->put(TuntasAuthService::WELCOME_SESSION_KEY, true);
+
+        $workspace = $this->get(route('tuntas.workspace'))->assertStatus(200)->getContent();
+        $this->assertMatchesRegularExpression($sageBox.'Pemberitahuan Tahap Pengembangan:/', $workspace);
+    }
+
     public function test_workspace_renders_kawung_theme_and_stepper_flow(): void
     {
         // Login sebagai Siswa S06

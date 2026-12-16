@@ -158,6 +158,61 @@ function syncMathInputModes() {
     });
 }
 
+// Di ponsel keyboard menempel di bawah layar (CSS), jadi halaman diberi ruang bawah dan input digeser ke atas keyboard.
+function syncDockedKeypad({ scroll = true } = {}) {
+    const keypad = [...openMathKeypads].map((id) => document.getElementById(id)).find((k) => k && !k.hidden);
+    const docked = Boolean(keypad) && getComputedStyle(keypad).position === 'fixed';
+    document.body.classList.toggle('math-kbd-open', docked);
+    if (!docked) {
+        document.body.style.removeProperty('--math-kbd-height');
+        return;
+    }
+
+    const height = keypad.offsetHeight;
+    document.body.style.setProperty('--math-kbd-height', `${height}px`);
+    if (!scroll) return;
+    const overlap = dockedOverlap(keypad, height);
+    if (overlap > 0) {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollBy({ top: overlap, behavior: reduce ? 'auto' : 'smooth' });
+        // Scroll halus bisa berhenti lebih awal; ukur ulang lalu koreksi sisanya, kecuali pengguna sudah menggulir sendiri.
+        window.clearTimeout(dockCorrectionTimer);
+        dockCorrectionTimer = window.setTimeout(() => {
+            const rest = dockedOverlap(keypad, height);
+            if (!keypad.hidden && rest > 1) window.scrollBy({ top: rest, behavior: 'auto' });
+        }, 600);
+    }
+}
+
+let dockCorrectionTimer = 0;
+let learnerScrolledSinceDock = false;
+// Hanya gulir buatan pelajar yang dihitung; ketukan atau geser di dalam keyboard tidak.
+function noteLearnerScroll(event) {
+    if (event.target.closest?.('[data-math-keypad]')) return;
+    window.clearTimeout(dockCorrectionTimer);
+    learnerScrolledSinceDock = true;
+}
+for (const type of ['wheel', 'touchmove']) {
+    window.addEventListener(type, noteLearnerScroll, { passive: true });
+}
+
+// Utamakan tombol di [data-math-dock-anchor] (Periksa, Petunjuk); kalau layar terlalu pendek, cukup input-nya.
+function dockedOverlap(keypad, height) {
+    const input = document.getElementById(keypad.dataset.targetInput);
+    if (!input) return 0;
+    const limit = window.innerHeight - height - 16;
+    const anchor = keypad.closest('[data-math-wrapper]')?.querySelector('[data-math-dock-anchor]');
+    const inputBox = input.getBoundingClientRect();
+    let overlap = inputBox.bottom - limit;
+    if (anchor) {
+        const anchorOverlap = anchor.getBoundingClientRect().bottom - limit;
+        if (inputBox.top - anchorOverlap >= 8) overlap = anchorOverlap;
+    }
+    return overlap;
+}
+
+window.addEventListener('resize', () => syncDockedKeypad({ scroll: false }));
+
 function syncMathKeypads() {
     for (const keypadId of [...openMathKeypads]) {
         const keypad = document.getElementById(keypadId);
@@ -170,6 +225,8 @@ function syncMathKeypads() {
         if (toggle) toggle.setAttribute('aria-expanded', 'true');
     }
     syncMathInputModes();
+    // Dipanggil tiap Livewire morph: angkat lagi tombol yang tertutup, kecuali pelajar sudah menggulir ke bagian lain.
+    syncDockedKeypad({ scroll: !learnerScrolledSinceDock });
 }
 
 function setMathKeypadOpen(keypadId, shouldOpen, { markDismissed = false } = {}) {
@@ -187,12 +244,15 @@ function setMathKeypadOpen(keypadId, shouldOpen, { markDismissed = false } = {})
         openMathKeypads.add(keypadId);
         dismissedMathKeypads.delete(keypadId);
         syncMathInputModes();
+        learnerScrolledSinceDock = false;
+        syncDockedKeypad();
         return;
     }
 
     if (keypad) keypad.hidden = true;
     if (toggle) toggle.setAttribute('aria-expanded', 'false');
     openMathKeypads.delete(keypadId);
+    syncDockedKeypad();
     if (markDismissed) {
         dismissedMathKeypads.add(keypadId);
     } else {
@@ -301,7 +361,6 @@ function applyAuthRoleOptimistically(targetRole) {
 }
 
 let pendingLocaleTarget = null;
-let langGlideTimer = null;
 
 function syncLangSwitchesVisual(targetLang) {
     document.querySelectorAll('[data-lang-switch]').forEach((sw) => {
@@ -315,22 +374,6 @@ function syncLangSwitchesVisual(targetLang) {
     });
 }
 
-function triggerLangContentGlide(targetLang) {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const cls = targetLang === 'en' ? 'is-lang-gliding-en' : 'is-lang-gliding-id';
-    const nodes = document.querySelectorAll('[data-lang-swap]');
-    clearTimeout(langGlideTimer);
-    nodes.forEach((el) => {
-        el.classList.remove('is-lang-gliding-en', 'is-lang-gliding-id');
-        void el.offsetWidth;
-        el.classList.add(cls);
-    });
-    langGlideTimer = setTimeout(() => {
-        nodes.forEach((el) => el.classList.remove('is-lang-gliding-en', 'is-lang-gliding-id'));
-        langGlideTimer = null;
-    }, 260);
-}
-
 document.addEventListener('click', (event) => {
     const langBtn = event.target.closest?.('[data-lang-btn]');
     if (langBtn) {
@@ -340,8 +383,8 @@ document.addEventListener('click', (event) => {
         if (nextLang !== currentLang) {
             pendingLocaleTarget = nextLang;
             syncLangSwitchesVisual(nextLang);
+            // Tanpa animasi geser konten: memudarkan <main> setinggi halaman membuat frame tersendat.
             applyInstantLocaleSwap(nextLang);
-            triggerLangContentGlide(nextLang);
         }
         return;
     }

@@ -100,7 +100,10 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
     private function tutorRateLimitError(array $auth, bool $en): ?string
     {
-        $actorId = (string) ($auth['learner_id'] ?? $auth['code'] ?? session()->getId());
+        // Tamu dihitung per sesi browser: baris learner-nya baru dibuat di soal pertama, jadi ID-nya berubah di tengah jalan.
+        $actorId = $this->isGuest
+            ? 'guest:'.session()->getId()
+            : (string) ($auth['learner_id'] ?? $auth['code'] ?? session()->getId());
         $ip = (string) (request()?->ip() ?? 'cli');
 
         $actorMinuteKey = 'clarvo:tutor:actor:'.sha1($actorId);
@@ -114,6 +117,15 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         }
 
         if ($this->isGuest) {
+            // Dihitung per IP per hari: tamu baru tanpa cookie tidak mendapat jatah baru.
+            $guestIpDayKey = 'clarvo:tutor:guest_ip_day:'.sha1($ip);
+            if (RateLimiter::tooManyAttempts($guestIpDayKey, (int) config('tuntas.guest_tutor_requests_per_ip_per_day', 400))) {
+                return $en
+                    ? 'The trial limit for this network is used up for today. Sign in or sign up to keep going.'
+                    : 'Batas interaksi mode coba dari jaringan ini sudah habis untuk hari ini. Masuk atau daftar untuk lanjut.';
+            }
+            RateLimiter::hit($guestIpDayKey, 86400);
+
             $guestHourKey = 'clarvo:tutor:guest_hour:'.sha1($actorId);
             if (RateLimiter::tooManyAttempts($guestHourKey, 80)) {
                 return $en
@@ -189,6 +201,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             return;
         }
 
+        $guestIpSessionKey = 'clarvo:guest:sessions:ip_day:'.sha1((string) (request()?->ip() ?? 'cli'));
         if ($this->isGuest) {
             $this->guestSessionsUsed = $authService->guestSessionsUsed();
             if ($this->guestSessionsUsed >= $this->guestSessionLimit) {
@@ -198,6 +211,16 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
                 return;
             }
+
+            if (RateLimiter::tooManyAttempts($guestIpSessionKey, (int) config('tuntas.guest_sessions_per_ip_per_day', 60))) {
+                $this->formError = $en
+                    ? 'The trial problem limit for this network is used up for today. Sign in or sign up to keep going.'
+                    : 'Batas soal mode coba dari jaringan ini sudah habis untuk hari ini. Masuk atau daftar untuk lanjut.';
+
+                return;
+            }
+
+            $auth = $authService->ensureGuestLearner();
         }
 
         $res = $gate->startSession(
@@ -205,7 +228,8 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             $this->problemInput,
             (string) ($auth['class_name'] ?? $this->className),
             (bool) ($auth['is_private'] ?? $this->isPrivate),
-            $this->lang
+            $this->lang,
+            !empty($auth['learner_id']) ? (int) $auth['learner_id'] : null
         );
 
         if (!$res['ok']) {
@@ -215,6 +239,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
         if ($this->isGuest) {
             $this->guestSessionsUsed = $authService->incrementGuestSessionCount();
+            RateLimiter::hit($guestIpSessionKey, 86400);
         }
 
         $this->sessionId = $res['session_id'];

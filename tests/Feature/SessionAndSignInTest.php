@@ -110,9 +110,11 @@ class SessionAndSignInTest extends TestCase
         });
 
         $auth = app(TuntasAuthService::class);
-        $first = $auth->enterGuestIndividual();
+        $auth->enterGuestIndividual();
+        $first = $auth->ensureGuestLearner();
         $auth->logout();
-        $second = $auth->enterGuestIndividual();
+        $auth->enterGuestIndividual();
+        $second = $auth->ensureGuestLearner();
 
         $this->assertSame('IND-AAAAAA', $first['code']);
         $this->assertSame('IND-BBBBBB', $second['code']);

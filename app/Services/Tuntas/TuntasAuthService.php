@@ -517,14 +517,13 @@ class TuntasAuthService
 
     public function enterGuestIndividual(string $name = 'Tamu'): array
     {
-        [$learnerId, $privCode] = $this->insertPrivateLearner('IND', 'Mandiri');
-
+        // Baris learner baru dibuat saat tamu memulai soal pertama (ensureGuestLearner), bukan di setiap kunjungan.
         $auth = [
             'role' => 'individual',
             'user_id' => null,
             'is_guest' => true,
-            'learner_id' => $learnerId,
-            'code' => $privCode,
+            'learner_id' => null,
+            'code' => null,
             'class_name' => 'Mandiri',
             'name' => $name,
             'is_private' => true,
@@ -560,6 +559,20 @@ class TuntasAuthService
                 }
             }
         }
+    }
+
+    public function ensureGuestLearner(): array
+    {
+        $auth = $this->current() ?? [];
+        if (! $this->isGuest($auth) || ! empty($auth['learner_id'])) {
+            return $auth;
+        }
+
+        [$learnerId, $code] = $this->insertPrivateLearner('IND', 'Mandiri');
+        $auth = array_merge($auth, ['learner_id' => $learnerId, 'code' => $code]);
+        session([self::SESSION_KEY => $auth]);
+
+        return $auth;
     }
 
     private function ensurePrivateLearnerForUser(int $userId, string $prefix, string $className): int

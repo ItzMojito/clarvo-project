@@ -86,10 +86,10 @@ class AdaptiveTheoryService
             if ($en) {
                 return match ($requiredForm) {
                     'integers_pair' => $c < 0
-                        ? 'Let us use the simplest rule: since the target product is negative, the two numbers must have opposite signs — one positive and one negative. Look for a pair whose difference matches the target sum.'
+                        ? 'Let us use the simplest rule: since the target product is negative, the two numbers must have opposite signs: one positive and one negative. Look for a pair whose difference matches the target sum.'
                         : ($b < 0
                             ? 'Here is the easiest way to see it: the product is positive while the sum is negative, which means both numbers are negative (like adding two debts together).'
-                            : 'Simple check: both numbers are positive — just look for two small positive numbers that match both the target product and target sum.'),
+                            : 'Simple check: both numbers are positive. Just look for two small positive numbers that match both the target product and target sum.'),
                     'factored_form' => 'Let us keep it simple: write two sets of parentheses side by side containing x, then place both integers inside with their signs without multiplying them back out.',
                     default => 'Easiest check: look at each parenthesis on its own, then find what number makes the expression inside that parenthesis equal zero.',
                 };
@@ -97,7 +97,7 @@ class AdaptiveTheoryService
 
             return match ($requiredForm) {
                 'integers_pair' => $c < 0
-                    ? 'Kita pakai cara paling gampang ya: karena target hasil kalinya bertanda negatif, dua angkanya wajib beda kubu — satu angka positif dan satu angka negatif. Cari pasangan yang selisihnya pas dengan target jumlah.'
+                    ? 'Kita pakai cara paling gampang ya: karena target hasil kalinya bertanda negatif, dua angkanya wajib beda kubu: satu angka positif dan satu angka negatif. Cari pasangan yang selisihnya pas dengan target jumlah.'
                     : ($b < 0
                         ? 'Cara paling gampangnya begini: hasil kalinya positif tetapi hasil jumlahnya negatif, berarti kedua angka rahasianya sama-sama negatif (ibarat utang ditambah utang).'
                         : 'Cara gampangnya: kedua angka sama-sama positif, cukup cari dua angka kecil yang kalau dikalikan dan dijumlahkan cocok dengan target.'),
@@ -172,7 +172,7 @@ class AdaptiveTheoryService
                     'factored_form' => match ($level) {
                         1 => 'Hint 1: Picture two bracket slots (x ...)(x ...). Fill the blanks with the two integers that satisfy both the product and sum rules.',
                         2 => 'Hint 2: If an integer is positive, use a plus sign inside the parentheses; if it is negative, use a minus sign.',
-                        default => 'Hint 3: Leave both parentheses side by side as a product — do not expand them back into x².',
+                        default => 'Hint 3: Leave both parentheses side by side as a product. Do not expand them back into x².',
                     },
                     default => match ($level) {
                         1 => 'Hint 1: When two parentheses multiply to zero, at least one of those parentheses must evaluate to zero.',
@@ -364,10 +364,10 @@ class AdaptiveTheoryService
         if ($lang === 'en') {
             if ($tier === 'baby') {
                 if ($c < 0) {
-                    return 'Brief Theory (Plain Language): Before solving this step, picture finding two secret numbers. Because the target product is negative, those two numbers must have opposite signs — one positive and one negative. The larger number decides whether the sum ends up positive or negative.';
+                    return 'Brief Theory (Plain Language): Before solving this step, picture finding two secret numbers. Because the target product is negative, those two numbers must have opposite signs: one positive and one negative. The larger number decides whether the sum ends up positive or negative.';
                 }
                 if ($b < 0) {
-                    return 'Brief Theory (Plain Language): Picture two secret numbers. When two negative numbers multiply, the product turns positive — yet when you add them together, the sum stays negative, just like debt plus debt!';
+                    return 'Brief Theory (Plain Language): Picture two secret numbers. When two negative numbers multiply, the product turns positive, yet when you add them together, the sum stays negative, just like debt plus debt!';
                 }
 
                 return 'Brief Theory (Plain Language): We just need two positive numbers that hit the target product when multiplied and the target sum when combined.';
@@ -382,10 +382,10 @@ class AdaptiveTheoryService
 
         if ($tier === 'baby') {
             if ($c < 0) {
-                return 'Teori Singkat (Bahasa Sederhana): Sebelum memecahkan soal ini, bayangkan kamu mencari dua angka rahasia. Karena target hasil kalinya bertanda negatif, dua angka itu pasti berbeda jenis — satu positif dan satu negatif. Angka yang lebih besar menentukan apakah jumlahnya nanti positif atau negatif.';
+                return 'Teori Singkat (Bahasa Sederhana): Sebelum memecahkan soal ini, bayangkan kamu mencari dua angka rahasia. Karena target hasil kalinya bertanda negatif, dua angka itu pasti berbeda jenis: satu positif dan satu negatif. Angka yang lebih besar menentukan apakah jumlahnya nanti positif atau negatif.';
             }
             if ($b < 0) {
-                return 'Teori Singkat (Bahasa Sederhana): Bayangkan kamu punya dua angka rahasia. Kalau dua angka bertanda negatif dikalikan hasilnya menjadi positif, tapi kalau keduanya digabung hasilnya tetap negatif — persis seperti utang ditambah utang!';
+                return 'Teori Singkat (Bahasa Sederhana): Bayangkan kamu punya dua angka rahasia. Kalau dua angka bertanda negatif dikalikan hasilnya menjadi positif, tapi kalau keduanya digabung hasilnya tetap negatif, persis seperti utang ditambah utang!';
             }
 
             return 'Teori Singkat (Bahasa Sederhana): Kita cukup mencari dua angka positif yang kalau dikalikan tepat mengenai target kali, dan kalau digabung tepat mengenai target jumlah.';
@@ -454,7 +454,7 @@ class AdaptiveTheoryService
 
         if ($family === 'modulo') {
             return $en ? match ($tier) {
-                'baby' => 'Brief Theory (Plain Language): Modulo (a mod m) means finding the REMAINDER after sharing evenly! Picture splitting candies equally into boxes of m — whatever candies cannot fill a full box is the modulo answer.',
+                'baby' => 'Brief Theory (Plain Language): Modulo (a mod m) means finding the REMAINDER after sharing evenly! Picture splitting candies equally into boxes of m. Whatever candies cannot fill a full box is the modulo answer.',
                 'advanced' => 'Analytical Theory: In modular congruence a ≡ r (mod m) with 0 ≤ r < m, the Euclidean division algorithm yields a = m·q + r. Determine the integer quotient q first to isolate the residue r.',
                 default => 'Brief Theory: The modulo operation a mod m returns the remainder after integer division of a by m. Find how many whole times m fits into a, then compute the leftover remainder.',
             } : match ($tier) {
@@ -513,7 +513,7 @@ class AdaptiveTheoryService
                     default => 'Brief Theory: Finding √n means finding the non-negative value r such that r × r = n.',
                 },
                 'power' => match ($tier) {
-                    'baby' => 'Brief Theory (Plain Language): An exponent means multiplying the same base repeatedly! Careful — do not multiply the base by the exponent.',
+                    'baby' => 'Brief Theory (Plain Language): An exponent means multiplying the same base repeatedly! Careful: do not multiply the base by the exponent.',
                     'advanced' => 'Advanced Theory: Integer exponentiation a^n represents the associative repeated product of base a taken n times.',
                     default => 'Brief Theory: A power a^n means multiplying a by itself n times, starting from a × a.',
                 },
@@ -579,12 +579,12 @@ class AdaptiveTheoryService
             if ($requiredForm === 'quotient_remainder') {
                 if ($en) {
                     return $tier === 'baby'
-                        ? 'Simple format: write two numbers separated by a comma — first how many whole groups fit, second how much is left over (write 0 if exact).'
+                        ? 'Simple format: write two numbers separated by a comma: first how many whole groups fit, second how much is left over (write 0 if exact).'
                         : 'Use the format quotient, remainder (example: 4, 3). Verify that divisor × quotient + remainder equals the dividend.';
                 }
 
                 return $tier === 'baby'
-                    ? 'Cara gampangnya: tulis dua angka dipisah koma — angka depan berapa kelompok penuh yang berhasil dibagi, angka belakang berapa sisa yang tertinggal (tulis 0 bila pas tanpa sisa).'
+                    ? 'Cara gampangnya: tulis dua angka dipisah koma: angka depan berapa kelompok penuh yang berhasil dibagi, angka belakang berapa sisa yang tertinggal (tulis 0 bila pas tanpa sisa).'
                     : 'Tulis format hasil_bagi, sisa (contoh: 4, 3). Pastikan pembagi × hasil_bagi + sisa sama dengan bilangan awal.';
             }
 

@@ -28,7 +28,7 @@ class GateControllerService
         return $lang === 'en' ? self::REVIEW_PENDING_EN : self::REVIEW_PENDING;
     }
 
-    public function startSession(string $learnerCode, string $problemInput, string $className = 'Class 10A', bool $isPrivate = false, string $lang = 'id'): array
+    public function startSession(string $learnerCode, string $problemInput, string $className = 'Class 10A', bool $isPrivate = false, string $lang = 'id', ?int $learnerId = null): array
     {
         $en = $lang === 'en';
         $code = strtoupper(trim($learnerCode)) ?: 'S06';
@@ -45,8 +45,11 @@ class GateControllerService
 
         $targetConcept = DB::table('concepts')->where('code', $parsed['concept_code'])->firstOrFail();
 
-        $sessionId = DB::transaction(function () use ($code, $parsed, $targetConcept, $className, $isPrivate, $lang) {
-            $existingLearner = DB::table('learners')->where('code', $code)->first();
+        $sessionId = DB::transaction(function () use ($code, $parsed, $targetConcept, $className, $isPrivate, $lang, $learnerId) {
+            // Pemanggil yang sudah login memberi learner_id-nya sendiri, jadi sesi selalu milik pelajar yang sama dengan cek kepemilikan.
+            $existingLearner = $learnerId
+                ? DB::table('learners')->where('id', $learnerId)->first()
+                : DB::table('learners')->where('code', $code)->first();
             if ($existingLearner) {
                 $learnerId = $existingLearner->id;
             } else {
@@ -386,7 +389,7 @@ class GateControllerService
                         } else {
                             $tier = $this->theory->resolveTier($pAfter, 0, 0, false);
                             $systemFeedback = $this->masteryLine($step, $shouldScore, $hintUsed, $pBefore, $pAfter, $lang)
-                                .($en ? ' Well done — all steps in this problem are complete!' : ' Selamat, seluruh langkah soal ini telah tuntas!');
+                                .($en ? ' Well done, all steps in this problem are complete!' : ' Selamat, seluruh langkah soal ini telah tuntas!');
 
                             // Jawaban soal milik siswa ada di langkah tepat sebelum transfer (kecuali akar kuadrat: nilai akarnya di langkah 1).
                             if ($step->step_type === 'transfer') {

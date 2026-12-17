@@ -82,3 +82,18 @@ class VerifyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ApiKeyCheckTest(unittest.TestCase):
+    def test_api_key_is_compared_in_constant_time(self):
+        from unittest import mock
+
+        import hmac
+        from fastapi import HTTPException
+
+        req = main.VerifyRequest(student_input="1, 2", expected_expr="1, 2", required_form="integers_pair")
+        with mock.patch("hmac.compare_digest", wraps=hmac.compare_digest) as compare:
+            with self.assertRaises(HTTPException):
+                main.verify(req, x_api_key="wrong")
+            self.assertTrue(main.verify(req, x_api_key="test-secret")["is_correct"])
+        self.assertEqual(compare.call_count, 2)

@@ -2,6 +2,7 @@
 
 namespace App\Services\Tuntas;
 
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -105,11 +106,22 @@ class TuntasAuthService
 
     public function logout(): void
     {
-        session()->forget([self::SESSION_KEY, self::WELCOME_SESSION_KEY]);
+        // Sesi lama dibuang seluruhnya (ID dan token CSRF baru); hanya bahasa dan jatah mode coba yang dibawa.
+        $keep = array_filter([
+            self::LOCALE_SESSION_KEY => session(self::LOCALE_SESSION_KEY),
+            self::GUEST_SESSION_COUNT_SESSION_KEY => session(self::GUEST_SESSION_COUNT_SESSION_KEY),
+        ], fn ($value) => $value !== null);
+
+        session()->invalidate();
+        session()->regenerateToken();
+        session($keep);
     }
 
     private function establishAuthSession(array $auth): void
     {
+        // ID sesi baru setiap kali masuk, supaya ID yang sempat diketahui orang lain sebelum login tidak ikut terautentikasi.
+        session()->regenerate();
+
         if (! $this->isGuest($auth)) {
             session()->forget(self::GUEST_SESSION_COUNT_SESSION_KEY);
         }
@@ -150,15 +162,20 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? "Student code {$code} is already registered. Please sign in or pick another code." : "Kode Pelajar {$code} sudah terdaftar. Silakan masuk atau gunakan kode lain."];
         }
 
-        $learnerId = DB::table('learners')->insertGetId([
-            'code' => $code,
-            'class_name' => $class,
-            'classroom_id' => $classroom->id,
-            'is_private' => false,
-            'pin_hash' => Hash::make($pinTrim),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        try {
+            $learnerId = DB::table('learners')->insertGetId([
+                'code' => $code,
+                'class_name' => $class,
+                'classroom_id' => $classroom->id,
+                'is_private' => false,
+                'pin_hash' => Hash::make($pinTrim),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Pelajar lain mendaftarkan kode yang sama di detik yang sama, setelah cek di atas.
+            return ['ok' => false, 'error' => $en ? "Student code {$code} is already registered. Please sign in or pick another code." : "Kode Pelajar {$code} sudah terdaftar. Silakan masuk atau gunakan kode lain."];
+        }
 
         $auth = [
             'role' => 'student',
@@ -324,46 +341,44 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? 'That email is already registered. Please sign in.' : 'Email tersebut sudah terdaftar. Silakan masuk ke akunmu.'];
         }
 
-        $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $class, $password) {
-            $simCode = 'SIM-'.strtoupper(Str::random(6));
-            $simLearnerId = DB::table('learners')->insertGetId([
-                'code' => $simCode,
-                'class_name' => $class,
-                'is_private' => true,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        try {
+            $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $class, $password) {
+                [$simLearnerId, $simCode] = $this->insertPrivateLearner('SIM', $class);
 
-            $userId = DB::table('users')->insertGetId([
-                'name' => $cleanName,
-                'email' => $cleanEmail,
-                'password' => Hash::make($password),
-                'role' => 'teacher',
-                'class_name' => $class,
-                'learner_id' => $simLearnerId,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+                $userId = DB::table('users')->insertGetId([
+                    'name' => $cleanName,
+                    'email' => $cleanEmail,
+                    'password' => Hash::make($password),
+                    'role' => 'teacher',
+                    'class_name' => $class,
+                    'learner_id' => $simLearnerId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
 
-            DB::table('classrooms')->insert([
-                'teacher_user_id' => $userId,
-                'name' => $class,
-                'join_code' => self::generateJoinCode(),
-                'is_demo' => false,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+                DB::table('classrooms')->insert([
+                    'teacher_user_id' => $userId,
+                    'name' => $class,
+                    'join_code' => self::generateJoinCode(),
+                    'is_demo' => false,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
 
-            return [
-                'role' => 'teacher',
-                'user_id' => $userId,
-                'learner_id' => $simLearnerId,
-                'code' => $simCode,
-                'class_name' => $class,
-                'name' => $cleanName,
-                'is_private' => true,
-            ];
-        });
+                return [
+                    'role' => 'teacher',
+                    'user_id' => $userId,
+                    'learner_id' => $simLearnerId,
+                    'code' => $simCode,
+                    'class_name' => $class,
+                    'name' => $cleanName,
+                    'is_private' => true,
+                ];
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Dua pendaftaran dengan email yang sama di waktu bersamaan: yang kedua mendapat pesan biasa, bukan error 500.
+            return ['ok' => false, 'error' => $en ? 'That email is already registered. Please sign in.' : 'Email tersebut sudah terdaftar. Silakan masuk ke akunmu.'];
+        }
 
         $this->establishAuthSession($auth);
 
@@ -427,37 +442,34 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? 'Email is already registered. Please sign in via the Sign in tab.' : 'Email sudah terdaftar. Silakan masuk melalui tab Masuk.'];
         }
 
-        $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $password) {
-            $privCode = 'IND-'.strtoupper(Str::random(6));
-            $learnerId = DB::table('learners')->insertGetId([
-                'code' => $privCode,
-                'class_name' => 'Mandiri',
-                'is_private' => true,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        try {
+            $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $password) {
+                [$learnerId, $privCode] = $this->insertPrivateLearner('IND', 'Mandiri');
 
-            $userId = DB::table('users')->insertGetId([
-                'name' => $cleanName,
-                'email' => $cleanEmail,
-                'password' => Hash::make($password),
-                'role' => 'individual',
-                'class_name' => null,
-                'learner_id' => $learnerId,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+                $userId = DB::table('users')->insertGetId([
+                    'name' => $cleanName,
+                    'email' => $cleanEmail,
+                    'password' => Hash::make($password),
+                    'role' => 'individual',
+                    'class_name' => null,
+                    'learner_id' => $learnerId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
 
-            return [
-                'role' => 'individual',
-                'user_id' => $userId,
-                'learner_id' => $learnerId,
-                'code' => $privCode,
-                'class_name' => 'Mandiri',
-                'name' => $cleanName,
-                'is_private' => true,
-            ];
-        });
+                return [
+                    'role' => 'individual',
+                    'user_id' => $userId,
+                    'learner_id' => $learnerId,
+                    'code' => $privCode,
+                    'class_name' => 'Mandiri',
+                    'name' => $cleanName,
+                    'is_private' => true,
+                ];
+            });
+        } catch (UniqueConstraintViolationException) {
+            return ['ok' => false, 'error' => $en ? 'Email is already registered. Please sign in via the Sign in tab.' : 'Email sudah terdaftar. Silakan masuk melalui tab Masuk.'];
+        }
 
         $this->establishAuthSession($auth);
 
@@ -505,14 +517,7 @@ class TuntasAuthService
 
     public function enterGuestIndividual(string $name = 'Tamu'): array
     {
-        $privCode = 'IND-'.strtoupper(Str::random(6));
-        $learnerId = DB::table('learners')->insertGetId([
-            'code' => $privCode,
-            'class_name' => 'Mandiri',
-            'is_private' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        [$learnerId, $privCode] = $this->insertPrivateLearner('IND', 'Mandiri');
 
         $auth = [
             'role' => 'individual',
@@ -529,16 +534,37 @@ class TuntasAuthService
         return $auth;
     }
 
+    /**
+     * Membuat learner privat berkode acak. Kode yang ternyata sudah dipakai dicoba ulang dengan kode baru, bukan jadi error 500.
+     *
+     * @return array{0: int, 1: string} [id, kode]
+     */
+    private function insertPrivateLearner(string $prefix, string $className): array
+    {
+        for ($attempt = 1; ; $attempt++) {
+            $code = $prefix.'-'.strtoupper(Str::random(6));
+            try {
+                // Transaksi bersarang = savepoint, jadi insert yang gagal tidak membatalkan transaksi pemanggil.
+                $id = DB::transaction(fn () => DB::table('learners')->insertGetId([
+                    'code' => $code,
+                    'class_name' => $className,
+                    'is_private' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]));
+
+                return [(int) $id, $code];
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt >= 5) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
     private function ensurePrivateLearnerForUser(int $userId, string $prefix, string $className): int
     {
-        $code = $prefix.'-'.strtoupper(Str::random(6));
-        $learnerId = DB::table('learners')->insertGetId([
-            'code' => $code,
-            'class_name' => $className,
-            'is_private' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        [$learnerId] = $this->insertPrivateLearner($prefix, $className);
         DB::table('users')->where('id', $userId)->update(['learner_id' => $learnerId, 'updated_at' => now()]);
 
         return $learnerId;
@@ -563,9 +589,15 @@ class TuntasAuthService
                 'max' => 20,
                 'decay' => 3600,
             ],
+            // Satu kelas biasanya keluar lewat satu IP sekolah: 30 salah ketik semenit tidak boleh mengunci semua.
             'ip' => [
                 'key' => 'clarvo:login:ip:'.sha1($ip),
-                'max' => 30,
+                'max' => 120,
+            ],
+            'ip_hour' => [
+                'key' => 'clarvo:login:ip_hour:'.sha1($ip),
+                'max' => 600,
+                'decay' => 3600,
             ],
         ];
     }

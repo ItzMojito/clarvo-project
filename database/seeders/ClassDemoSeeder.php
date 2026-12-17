@@ -2,12 +2,15 @@
 
 namespace Database\Seeders;
 
+use App\Services\Tuntas\TuntasAuthService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class ClassDemoSeeder extends Seeder
 {
+    public const DEMO_JOIN_CODE = 'DEMOX2';
+
     public function run(): void
     {
         $concepts = DB::table('concepts')->pluck('id', 'code');
@@ -156,7 +159,7 @@ class ClassDemoSeeder extends Seeder
 
         // Demo Akun Guru & Individual (idempoten)
         DB::table('users')->updateOrInsert(
-            ['email' => 'guru@tuntas.local'],
+            ['email' => TuntasAuthService::DEMO_TEACHER_EMAIL],
             [
                 'name'       => 'Ibu Sari',
                 'password'   => Hash::make('tuntas123'),
@@ -166,6 +169,23 @@ class ClassDemoSeeder extends Seeder
                 'updated_at' => now(),
             ]
         );
+
+        // Kelas demo bersifat publik, jadi ditandai is_demo: menolak pelajar baru dan hanya memuat S01-S05.
+        $demoTeacherId = DB::table('users')->where('email', TuntasAuthService::DEMO_TEACHER_EMAIL)->value('id');
+        DB::table('classrooms')->updateOrInsert(
+            ['join_code' => self::DEMO_JOIN_CODE],
+            [
+                'teacher_user_id' => $demoTeacherId,
+                'name'       => 'Class X-2',
+                'is_demo'    => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]
+        );
+        $demoClassroomId = DB::table('classrooms')->where('join_code', self::DEMO_JOIN_CODE)->value('id');
+        DB::table('learners')
+            ->whereIn('code', array_column($dummyLearners, 'code'))
+            ->update(['classroom_id' => $demoClassroomId]);
 
         DB::table('learners')->updateOrInsert(
             ['code' => 'IND-RAKA'],

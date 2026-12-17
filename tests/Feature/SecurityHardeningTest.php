@@ -6,6 +6,7 @@ use App\Services\Tuntas\GateControllerService;
 use App\Services\Tuntas\GeminiSocraticService;
 use App\Services\Tuntas\TuntasAuthService;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
@@ -57,8 +58,11 @@ class SecurityHardeningTest extends TestCase
         $gate = app(GateControllerService::class);
         $gate->startSession('A01', 'x^2 - 7x + 12 = 0', 'Class 11 IPA 1', false);
         $gate->startSession('B02', 'x^2 - 9 = 0', 'Kelas X-2', false);
+        $this->placeInDemoClass('B02');
 
         app(TuntasAuthService::class)->registerTeacher('Bu Dina', 'dina@sekolah.sch.id', '11 IPA 1', 'gurupass123');
+        $dinaId = DB::table('users')->where('email', 'dina@sekolah.sch.id')->value('id');
+        DB::table('learners')->where('code', 'A01')->update(['classroom_id' => DB::table('classrooms')->where('teacher_user_id', $dinaId)->value('id')]);
 
         $caught = false;
         try {
@@ -73,7 +77,7 @@ class SecurityHardeningTest extends TestCase
             ->assertDontSee('S01')
             ->assertDontSee('B02');
 
-        // Guru Class X-2 tetap melihat format Kelas X-2 dari SQL filter.
+        // Guru demo melihat pelajar kelas demonya, termasuk yang tercatat dengan format Kelas X-2.
         app(TuntasAuthService::class)->loginTeacher('guru@tuntas.local', 'tuntas123');
 
         Livewire::test('pages::tuntas.teacher')
@@ -85,7 +89,7 @@ class SecurityHardeningTest extends TestCase
     public function test_login_rate_limiter_blocks_repeated_failed_attempts(): void
     {
         $auth = app(TuntasAuthService::class);
-        $auth->registerStudent('Class 10A', 'S15', '4321');
+        $auth->registerStudent($this->classJoinCode(), 'S15', '4321');
         $auth->logout();
 
         for ($i = 0; $i < 5; $i++) {

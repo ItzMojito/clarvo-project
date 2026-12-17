@@ -109,19 +109,26 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
             return [
                 'rows'  => collect(),
                 'stats' => ['total' => 0, 'needs_help' => 0, 'completed' => 0, 'active' => 0],
+                'classrooms' => collect(),
             ];
         }
 
         $this->teacherName = $auth['name'] ?? ($en ? 'Instructor' : 'Pengajar');
         $this->teacherClass = $auth['class_name'] ?? 'Class X-2';
-        $classVariants = TuntasAuthService::classFilterVariants($this->teacherClass);
 
-        $sessions = $classVariants === []
+        // Dasbor hanya memuat kelas milik guru ini; nama kelas yang sama milik guru lain tidak ikut terbaca.
+        $classrooms = DB::table('classrooms')
+            ->where('teacher_user_id', (int) ($auth['user_id'] ?? 0))
+            ->orderBy('id')
+            ->get(['id', 'name', 'join_code', 'is_demo']);
+        $classroomIds = $classrooms->pluck('id')->all();
+
+        $sessions = $classroomIds === []
             ? collect()
             : DB::table('learning_sessions as ls')
                 ->join('learners as l', 'l.id', '=', 'ls.learner_id')
                 ->where('l.is_private', false)
-                ->whereIn(DB::raw('LOWER(TRIM(l.class_name))'), $classVariants)
+                ->whereIn('l.classroom_id', $classroomIds)
                 ->select(
                     'ls.id', 'ls.learner_id', 'l.code as learner_code', 'l.class_name',
                     'ls.original_problem_latex', 'ls.status', 'ls.current_step_label',
@@ -129,7 +136,6 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                 )
                 ->orderByDesc('ls.updated_at')
                 ->get()
-                ->filter(fn ($s): bool => TuntasAuthService::classesMatch($s->class_name, $this->teacherClass))
                 // Satu baris per pelajar: sesi terbarunya (baris sudah urut dari yang terbaru).
                 ->unique('learner_id')
                 ->values();
@@ -197,6 +203,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
         return [
             'rows'  => $filtered,
             'stats' => $stats,
+            'classrooms' => $classrooms,
         ];
     }
 };
@@ -230,6 +237,22 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                     {{ $en ? 'Target score 0.85' : 'Target skor 0,85' }}
                 </span>
             </div>
+
+            {{-- Kode gabung: satu-satunya cara pelajar masuk ke kelas ini --}}
+            @foreach ($classrooms as $classroom)
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-sm text-[#D2E3DB]" data-join-code="{{ $classroom->join_code }}">
+                    <span class="font-semibold text-white">{{ $classroom->name }}</span>
+                    <span>{{ $en ? 'Join code' : 'Kode gabung' }}</span>
+                    <span class="font-mono text-base font-bold tracking-widest text-[#EBB134] select-all">{{ $classroom->join_code }}</span>
+                    <span class="text-[#9DC4B9]">
+                        @if ($classroom->is_demo)
+                            {{ $en ? 'Demo class, closed to new students.' : 'Kelas demo, tertutup untuk pelajar baru.' }}
+                        @else
+                            {{ $en ? 'Students enter this code when they sign up.' : 'Pelajar memasukkan kode ini saat mendaftar.' }}
+                        @endif
+                    </span>
+                </div>
+            @endforeach
 
             {{-- Summary KPI Cards Inside Kawung Header --}}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">

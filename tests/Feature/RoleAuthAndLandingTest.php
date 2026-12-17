@@ -47,7 +47,7 @@ class RoleAuthAndLandingTest extends TestCase
         Livewire::test('pages::tuntas.landing')
             ->set('authMode', 'register')
             ->set('authRole', 'student')
-            ->set('studentClass', 'Class 10A')
+            ->set('studentClass', $this->classJoinCode())
             ->set('studentCode', 'S09')
             ->call('submitStudentAuth')
             ->assertRedirect(route('tuntas.workspace'));
@@ -194,8 +194,9 @@ class RoleAuthAndLandingTest extends TestCase
         $gate = app(GateControllerService::class);
         $gate->startSession('A01', 'x^2 - 7x + 12 = 0', 'Class 11 IPA 1', false);
         $gate->startSession('B02', 'x^2 - 9 = 0', 'X-2', false);
+        $this->placeInDemoClass('B02');
 
-        // Guru demo (Class X-2) hanya melihat siswa Class X-2 (termasuk format "X-2"), bukan kelas 11 IPA 1.
+        // Guru demo hanya melihat pelajar di kelas demonya, bukan kelas 11 IPA 1.
         app(TuntasAuthService::class)->loginTeacher('guru@tuntas.local', 'tuntas123');
 
         Livewire::test('pages::tuntas.teacher')
@@ -205,8 +206,11 @@ class RoleAuthAndLandingTest extends TestCase
             ->assertDontSee('x^2 - 7x + 12 = 0');
 
         // Guru kelas 11 IPA 1 hanya melihat A01, bukan siswa demo Class X-2.
+        // Guru kelas 11 IPA 1 hanya melihat pelajar yang bergabung lewat kode miliknya, bukan siswa demo Class X-2.
         $this->post(route('tuntas.logout'));
         app(TuntasAuthService::class)->registerTeacher('Bu Dina', 'dina@sekolah.sch.id', '11 IPA 1', 'gurupass123');
+        $dinaId = DB::table('users')->where('email', 'dina@sekolah.sch.id')->value('id');
+        DB::table('learners')->where('code', 'A01')->update(['classroom_id' => DB::table('classrooms')->where('teacher_user_id', $dinaId)->value('id')]);
 
         Livewire::test('pages::tuntas.teacher')
             ->assertSee('A01')

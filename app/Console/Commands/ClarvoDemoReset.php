@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use Database\Seeders\ClassDemoSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -31,6 +32,7 @@ class ClarvoDemoReset extends Command
         $learnerId = DB::table('learners')->insertGetId([
             'code' => self::RETURNING_LEARNER,
             'class_name' => 'Class X-2',
+            'classroom_id' => DB::table('classrooms')->where('join_code', ClassDemoSeeder::DEMO_JOIN_CODE)->value('id'),
             'is_private' => false,
             'created_at' => now(),
             'updated_at' => now(),

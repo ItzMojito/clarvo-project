@@ -13,7 +13,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
     public ?string $authError = null;
 
     // Form fields: Siswa
-    public string $studentClass = 'Class 10A';
+    public string $studentClass = '';
     public string $studentCode = '';
     public string $studentPin = '';
 
@@ -873,7 +873,11 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 
                     <div>
                         <label for="auth-student-class" class="block text-sm font-semibold text-[#0B352D] mb-1.5">
-                            {{ $en ? 'Class code' : 'Kode kelas' }}
+                            @if ($authMode === 'register')
+                                {{ $en ? 'Class join code' : 'Kode gabung kelas' }}
+                            @else
+                                {{ $en ? 'Class join code or class name' : 'Kode gabung atau nama kelas' }}
+                            @endif
                         </label>
                         <input
                             id="auth-student-class"
@@ -883,7 +887,8 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                             spellcheck="false"
                             required
                             class="w-full rounded-xl border border-[#C7D6D1] bg-[#FAFDFC] px-3.5 py-3 text-base font-semibold text-[#0B352D] focus:bg-white focus:border-[#0B352D]"
-                            placeholder="{{ $en ? 'e.g. Class 10A or X-2' : 'misal: Class 10A atau X-2' }}"
+                            autocapitalize="characters"
+                            placeholder="{{ $authMode === 'register' ? ($en ? '6 characters from your teacher' : '6 karakter dari gurumu') : ($en ? 'e.g. K7Q29F or Class 10A' : 'misal: K7Q29F atau Class 10A') }}"
                         >
                     </div>
 

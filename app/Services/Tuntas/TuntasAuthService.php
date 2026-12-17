@@ -19,6 +19,35 @@ class TuntasAuthService
 
     public const GUEST_SESSION_COUNT_SESSION_KEY = 'clarvo_guest_session_count';
 
+    public const DEMO_TEACHER_EMAIL = 'guru@tuntas.local';
+
+    // Tanpa 0/O dan 1/I supaya kode gabung tidak salah baca saat didikte di kelas.
+    private const JOIN_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+    public static function generateJoinCode(): string
+    {
+        do {
+            $code = '';
+            for ($i = 0; $i < 6; $i++) {
+                $code .= self::JOIN_CODE_ALPHABET[random_int(0, strlen(self::JOIN_CODE_ALPHABET) - 1)];
+            }
+        } while (DB::table('classrooms')->where('join_code', $code)->exists());
+
+        return $code;
+    }
+
+    public static function normalizeJoinCode(string $raw): string
+    {
+        return strtoupper((string) preg_replace('/[\s-]+/', '', $raw));
+    }
+
+    private function findClassroomByJoinCode(string $raw): ?object
+    {
+        $code = self::normalizeJoinCode($raw);
+
+        return $code === '' ? null : DB::table('classrooms')->where('join_code', $code)->first();
+    }
+
     public static function locale(): string
     {
         return session(self::LOCALE_SESSION_KEY, 'id') === 'en' ? 'en' : 'id';
@@ -95,15 +124,21 @@ class TuntasAuthService
     {
         $en = $lang === 'en';
         $code = $this->normalizeCode($learnerCode);
-        $class = $this->normalizeClassName($classCode);
 
         if ($code === '' || strlen($code) > 20 || ! preg_match('/^[A-Z0-9_-]+$/', $code)) {
             return ['ok' => false, 'error' => $en ? 'Student code must use letters/numbers (e.g. S06), max 20 characters.' : 'Kode Pelajar wajib berupa huruf/angka (misal S06), maksimal 20 karakter.'];
         }
 
-        if ($class === '') {
-            return ['ok' => false, 'error' => $en ? 'Class code is required (e.g. 10A or X-2).' : 'Kode Kelas wajib diisi (misal 10A atau X-2).'];
+        // Pelajar hanya bisa masuk kelas lewat kode gabung dari gurunya, jadi nama kelas tidak lagi cukup.
+        $classroom = $this->findClassroomByJoinCode($classCode);
+        if (! $classroom) {
+            return ['ok' => false, 'error' => $en ? 'Class join code not found. Ask your teacher for the 6-character code.' : 'Kode gabung kelas tidak ditemukan. Minta kode 6 karakter dari gurumu.'];
         }
+
+        if ($classroom->is_demo) {
+            return ['ok' => false, 'error' => $en ? 'The demo class does not take new students.' : 'Kelas demo tidak menerima pelajar baru.'];
+        }
+        $class = $classroom->name;
 
         $exists = DB::table('learners')->where('code', $code)->first();
         if ($exists) {
@@ -114,6 +149,7 @@ class TuntasAuthService
         $learnerId = DB::table('learners')->insertGetId([
             'code' => $code,
             'class_name' => $class,
+            'classroom_id' => $classroom->id,
             'is_private' => false,
             'pin_hash' => $pinTrim !== '' ? Hash::make($pinTrim) : null,
             'created_at' => now(),
@@ -153,7 +189,7 @@ class TuntasAuthService
             ->where('is_private', false)
             ->first();
 
-        if (! $learner || ! self::classesMatch($learner->class_name, $classInput)) {
+        if (! $learner || ! $this->learnerMatchesClassInput($learner, $classInput)) {
             $this->recordFailedLogin('student', $throttleId);
 
             return ['ok' => false, 'error' => $en ? 'Class Code and Student Code combination was not found.' : 'Kombinasi Kode Kelas dan Kode Pelajar tidak ditemukan.'];
@@ -178,6 +214,18 @@ class TuntasAuthService
         $this->establishAuthSession($auth);
 
         return ['ok' => true, 'auth' => $auth];
+    }
+
+    private function learnerMatchesClassInput(object $learner, string $classInput): bool
+    {
+        if ($learner->classroom_id) {
+            $joinCode = DB::table('classrooms')->where('id', $learner->classroom_id)->value('join_code');
+            if ($joinCode && hash_equals($joinCode, self::normalizeJoinCode($classInput))) {
+                return true;
+            }
+        }
+
+        return self::classesMatch($learner->class_name, $classInput);
     }
 
     public function registerTeacher(string $name, string $email, string $classCode, string $password, string $lang = 'id'): array
@@ -216,6 +264,15 @@ class TuntasAuthService
                 'role' => 'teacher',
                 'class_name' => $class,
                 'learner_id' => $simLearnerId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('classrooms')->insert([
+                'teacher_user_id' => $userId,
+                'name' => $class,
+                'join_code' => self::generateJoinCode(),
+                'is_demo' => false,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

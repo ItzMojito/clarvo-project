@@ -1,0 +1,156 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\Tuntas\GateControllerService;
+use App\Services\Tuntas\TuntasAuthService;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class ClassJoinCodeTest extends TestCase
+{
+    use DatabaseMigrations;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config()->set('services.gemini.api_key', '');
+        config()->set('services.sympy.secret', 'test-secret');
+        $this->seed();
+    }
+
+    private function registerTeacherViaLanding(string $name, string $email, string $class): string
+    {
+        Livewire::test('pages::tuntas.landing')
+            ->set('authMode', 'register')
+            ->set('authRole', 'teacher')
+            ->set('teacherName', $name)
+            ->set('teacherEmail', $email)
+            ->set('teacherClass', $class)
+            ->set('teacherPassword', 'gurupass123')
+            ->call('submitTeacherAuth')
+            ->assertRedirect(route('tuntas.teacher'));
+
+        $userId = DB::table('users')->where('email', $email)->value('id');
+
+        return (string) DB::table('classrooms')->where('teacher_user_id', $userId)->value('join_code');
+    }
+
+    private function registerStudentViaLanding(string $classCode, string $code): Testable
+    {
+        return Livewire::test('pages::tuntas.landing')
+            ->set('authMode', 'register')
+            ->set('authRole', 'student')
+            ->set('studentClass', $classCode)
+            ->set('studentCode', $code)
+            ->set('studentPin', '2468')
+            ->call('submitStudentAuth');
+    }
+
+    public function test_teacher_sees_join_code_and_students_who_join_with_it(): void
+    {
+        $joinCode = $this->registerTeacherViaLanding('Bu Dina', 'dina@sekolah.sch.id', '11 IPA 1');
+        $this->assertMatchesRegularExpression('/^[A-Z2-9]{6}$/', $joinCode);
+
+        Livewire::test('pages::tuntas.teacher')->assertSee($joinCode);
+
+        $this->post(route('tuntas.logout'));
+        $this->registerStudentViaLanding(strtolower($joinCode), 'A01')->assertRedirect(route('tuntas.workspace'));
+        app(GateControllerService::class)->startSession('A01', 'x^2 - 7x + 12 = 0');
+
+        $this->post(route('tuntas.logout'));
+        app(TuntasAuthService::class)->loginTeacher('dina@sekolah.sch.id', 'gurupass123');
+
+        Livewire::test('pages::tuntas.teacher')->assertSee('A01');
+    }
+
+    public function test_second_teacher_with_the_same_class_name_cannot_see_the_first_class(): void
+    {
+        $joinCode = $this->registerTeacherViaLanding('Bu Dina', 'dina@sekolah.sch.id', '11 IPA 1');
+        $this->post(route('tuntas.logout'));
+        $this->registerStudentViaLanding($joinCode, 'A01')->assertRedirect(route('tuntas.workspace'));
+        app(GateControllerService::class)->startSession('A01', 'x^2 - 7x + 12 = 0');
+
+        $this->post(route('tuntas.logout'));
+        $otherCode = $this->registerTeacherViaLanding('Penyusup', 'penyusup@contoh.id', '11 IPA 1');
+
+        $this->assertNotSame($joinCode, $otherCode);
+        Livewire::test('pages::tuntas.teacher')
+            ->assertDontSee('A01')
+            ->assertDontSee('x^2 - 7x + 12 = 0');
+    }
+
+    public function test_student_registration_rejects_a_class_name_or_unknown_join_code(): void
+    {
+        $this->registerStudentViaLanding('11 IPA 1', 'A02')
+            ->assertNoRedirect()
+            ->assertSee('Kode gabung kelas tidak ditemukan');
+
+        $this->assertDatabaseMissing('learners', ['code' => 'A02']);
+    }
+
+    public function test_demo_class_accepts_no_new_students_and_ignores_legacy_learners_with_its_name(): void
+    {
+        $demoCode = (string) DB::table('classrooms')->where('is_demo', true)->value('join_code');
+        $this->assertNotSame('', $demoCode);
+
+        $this->registerStudentViaLanding($demoCode, 'S99')
+            ->assertNoRedirect()
+            ->assertSee('Kelas demo tidak menerima pelajar baru');
+        $this->assertDatabaseMissing('learners', ['code' => 'S99']);
+
+        // Pelajar lama yang kebetulan bernama kelas X-2 tidak ikut tampil di dasbor guru demo yang publik.
+        app(GateControllerService::class)->startSession('B02', 'x^2 - 9 = 0', 'X-2', false);
+        app(TuntasAuthService::class)->loginTeacher('guru@tuntas.local', 'tuntas123');
+
+        Livewire::test('pages::tuntas.teacher')
+            ->assertSee('S01')
+            ->assertDontSee('B02');
+    }
+
+    public function test_student_can_still_sign_in_with_class_name_or_join_code(): void
+    {
+        $joinCode = $this->registerTeacherViaLanding('Bu Dina', 'dina@sekolah.sch.id', '11 IPA 1');
+        $this->post(route('tuntas.logout'));
+        $this->registerStudentViaLanding($joinCode, 'A03')->assertRedirect(route('tuntas.workspace'));
+        $this->post(route('tuntas.logout'));
+
+        $auth = app(TuntasAuthService::class);
+        $this->assertTrue($auth->loginStudent($joinCode, 'A03', '2468')['ok']);
+        $auth->logout();
+        $this->assertTrue($auth->loginStudent('Class 11 IPA 1', 'A03', '2468')['ok']);
+        $auth->logout();
+        $this->assertTrue($auth->loginStudent('Class X-2', 'S01')['ok']);
+    }
+
+    public function test_migration_gives_each_existing_teacher_their_class_but_not_the_demo_one(): void
+    {
+        Artisan::call('migrate:rollback', ['--step' => 1]);
+        DB::table('learners')->delete();
+
+        $teacherId = DB::table('users')->insertGetId([
+            'name' => 'Bu Lama', 'email' => 'lama@sekolah.sch.id', 'password' => Hash::make('x'),
+            'role' => 'teacher', 'class_name' => 'Class 9B', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        foreach ([['L01', 'Class 9B'], ['L02', 'kelas 9b'], ['L03', 'Class X-2'], ['L04', 'Class 7C']] as [$code, $class]) {
+            DB::table('learners')->insert(['code' => $code, 'class_name' => $class, 'is_private' => false, 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        Artisan::call('migrate');
+
+        $classroom = DB::table('classrooms')->where('teacher_user_id', $teacherId)->first();
+        $this->assertNotNull($classroom);
+        $this->assertSame('Class 9B', $classroom->name);
+        $linked = DB::table('learners')->where('classroom_id', $classroom->id)->orderBy('code')->pluck('code')->all();
+        $this->assertSame(['L01', 'L02'], $linked);
+
+        // Guru demo tidak mewarisi pelajar sungguhan bernama kelas X-2, dan kelas tanpa guru tetap tanpa pemilik.
+        $this->assertNull(DB::table('learners')->where('code', 'L03')->value('classroom_id'));
+        $this->assertNull(DB::table('learners')->where('code', 'L04')->value('classroom_id'));
+    }
+}

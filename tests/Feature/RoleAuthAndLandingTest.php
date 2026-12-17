@@ -49,6 +49,7 @@ class RoleAuthAndLandingTest extends TestCase
             ->set('authRole', 'student')
             ->set('studentClass', $this->classJoinCode())
             ->set('studentCode', 'S09')
+            ->set('studentPin', '2468')
             ->call('submitStudentAuth')
             ->assertRedirect(route('tuntas.workspace'));
 

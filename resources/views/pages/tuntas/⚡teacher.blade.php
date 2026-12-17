@@ -16,6 +16,11 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
     public string $teacherName = 'Pengajar';
     #[Locked]
     public string $teacherClass = 'Class X-2';
+    /** PIN sementara hasil reset, hanya ditampilkan sekali ke guru yang mereset. */
+    #[Locked]
+    public ?array $resetNotice = null;
+    #[Locked]
+    public ?string $resetError = null;
 
     public function mount(TuntasAuthService $authService): mixed
     {
@@ -39,6 +44,13 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
             lang: $this->lang,
             title: $this->lang === 'en' ? 'Clarvo · Teacher Dashboard' : 'Clarvo · Dasbor Guru'
         );
+    }
+
+    public function resetPin(int $learnerId, TuntasAuthService $authService): void
+    {
+        $res = $authService->resetStudentPin($learnerId, $this->lang);
+        $this->resetNotice = $res['ok'] ? ['code' => $res['code'], 'pin' => $res['pin']] : null;
+        $this->resetError = $res['ok'] ? null : $res['error'];
     }
 
     public function setFilter(string $filter): void
@@ -165,6 +177,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
 
             return (object) [
                 'id'             => $s->id,
+                'learner_id'     => (int) $s->learner_id,
                 'code'           => $s->learner_code,
                 'class_name'     => $s->class_name,
                 'status'         => $s->status,
@@ -339,6 +352,22 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                 </div>
             </div>
 
+            @if ($resetNotice)
+                <div role="status" class="rounded-xl border border-[#EBB134] bg-[#FBEFCF] px-4 py-3 text-sm text-[#0B352D]">
+                    <p class="font-bold">
+                        {{ $en ? "Temporary PIN for {$resetNotice['code']}:" : "PIN sementara untuk {$resetNotice['code']}:" }}
+                        <span class="font-mono text-base tracking-widest select-all">{{ $resetNotice['pin'] }}</span>
+                    </p>
+                    <p class="mt-0.5">
+                        {{ $en
+                            ? 'Give it to the student. It works once: they must choose their own PIN right after signing in. It will not be shown again.'
+                            : 'Berikan ke pelajar. PIN ini hanya untuk sekali masuk: pelajar wajib membuat PIN sendiri setelahnya. PIN ini tidak ditampilkan lagi.' }}
+                    </p>
+                </div>
+            @elseif ($resetError)
+                <p role="alert" class="rounded-xl border border-[#E7B4B4] bg-[#FBEAEA] px-4 py-3 text-sm font-semibold text-[#9B2C2C]">{{ $resetError }}</p>
+            @endif
+
             {{-- Accessible Responsive Data Table --}}
             @if ($rows->isEmpty())
                 <div class="rounded-xl border border-dashed border-[#C7D6D1] bg-[#FAFDFC] p-10 text-center space-y-2">
@@ -366,6 +395,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                                 <th scope="col">{{ $en ? 'Hints (per step)' : 'Petunjuk (per langkah)' }}</th>
                                 <th scope="col">{{ $en ? 'Needs help' : 'Perlu bantuan' }}</th>
                                 <th scope="col">{{ $en ? 'Last activity' : 'Aktivitas terakhir' }}</th>
+                                <th scope="col">PIN</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -439,6 +469,17 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                                     </td>
                                     <td data-label="{{ $en ? 'Last activity' : 'Aktivitas terakhir' }}" class="text-sm font-medium text-[#526B65] tabular-nums whitespace-nowrap">
                                         {{ $r->last_activity }}
+                                    </td>
+                                    <td data-label="PIN">
+                                        <button
+                                            type="button"
+                                            wire:click="resetPin({{ $r->learner_id }})"
+                                            wire:confirm="{{ $en ? "Reset the PIN for {$r->code}? Their current PIN stops working." : "Reset PIN {$r->code}? PIN lamanya tidak berlaku lagi." }}"
+                                            aria-label="{{ $en ? "Reset PIN for {$r->code}" : "Reset PIN {$r->code}" }}"
+                                            class="inline-flex items-center min-h-11 px-3 rounded-lg border border-[#C7D6D1] text-sm font-semibold text-[#0B352D] hover:bg-[#EAF2EF] cursor-pointer whitespace-nowrap"
+                                        >
+                                            {{ $en ? 'Reset PIN' : 'Reset PIN' }}
+                                        </button>
                                     </td>
                                 </tr>
                             @endforeach

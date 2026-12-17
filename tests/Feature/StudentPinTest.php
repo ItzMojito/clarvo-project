@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Services\Tuntas\GateControllerService;
 use App\Services\Tuntas\TuntasAuthService;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -20,7 +22,7 @@ class StudentPinTest extends TestCase
         $this->seed();
     }
 
-    private function registerStudent(string $joinCode, string $code, string $pin): \Livewire\Features\SupportTesting\Testable
+    private function registerStudent(string $joinCode, string $code, string $pin): Testable
     {
         return Livewire::test('pages::tuntas.landing')
             ->set('authMode', 'register')
@@ -118,7 +120,7 @@ class StudentPinTest extends TestCase
         $auth->logout();
 
         $this->registerStudent($joinCode, 'P04', '4826');
-        app(\App\Services\Tuntas\GateControllerService::class)->startSession('P04', 'x^2 - 5x + 6 = 0');
+        app(GateControllerService::class)->startSession('P04', 'x^2 - 5x + 6 = 0');
         $learnerId = (int) DB::table('learners')->where('code', 'P04')->value('id');
         $auth->logout();
 

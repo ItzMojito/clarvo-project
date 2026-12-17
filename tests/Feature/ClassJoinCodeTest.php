@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Services\Tuntas\GateControllerService;
 use App\Services\Tuntas\TuntasAuthService;
+use Database\Seeders\ClassDemoSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -40,7 +42,7 @@ class ClassJoinCodeTest extends TestCase
         return (string) DB::table('classrooms')->where('teacher_user_id', $userId)->value('join_code');
     }
 
-    private function registerStudentViaLanding(string $classCode, string $code): \Livewire\Features\SupportTesting\Testable
+    private function registerStudentViaLanding(string $classCode, string $code): Testable
     {
         return Livewire::test('pages::tuntas.landing')
             ->set('authMode', 'register')
@@ -124,7 +126,7 @@ class ClassJoinCodeTest extends TestCase
         $auth->logout();
         $this->assertTrue($auth->loginStudent('Class 11 IPA 1', 'A03', '2468')['ok']);
         $auth->logout();
-        $this->assertTrue($auth->loginStudent('Class X-2', 'S01', \Database\Seeders\ClassDemoSeeder::DEMO_STUDENT_PIN)['ok']);
+        $this->assertTrue($auth->loginStudent('Class X-2', 'S01', ClassDemoSeeder::DEMO_STUDENT_PIN)['ok']);
     }
 
     public function test_migration_gives_each_existing_teacher_their_class_but_not_the_demo_one(): void

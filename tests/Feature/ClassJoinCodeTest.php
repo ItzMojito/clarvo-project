@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\Tuntas\GateControllerService;
 use App\Services\Tuntas\TuntasAuthService;
+use Database\Seeders\ClassDemoSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -125,12 +126,13 @@ class ClassJoinCodeTest extends TestCase
         $auth->logout();
         $this->assertTrue($auth->loginStudent('Class 11 IPA 1', 'A03', '2468')['ok']);
         $auth->logout();
-        $this->assertTrue($auth->loginStudent('Class X-2', 'S01')['ok']);
+        $this->assertTrue($auth->loginStudent('Class X-2', 'S01', ClassDemoSeeder::DEMO_STUDENT_PIN)['ok']);
     }
 
     public function test_migration_gives_each_existing_teacher_their_class_but_not_the_demo_one(): void
     {
-        Artisan::call('migrate:rollback', ['--step' => 1]);
+        // Mundur ke sebelum migrasi kelas (dua migrasi terakhir), isi data lama, lalu migrasi lagi.
+        Artisan::call('migrate:rollback', ['--step' => 2]);
         DB::table('learners')->delete();
 
         $teacherId = DB::table('users')->insertGetId([

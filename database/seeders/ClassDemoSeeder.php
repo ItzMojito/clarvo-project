@@ -11,6 +11,9 @@ class ClassDemoSeeder extends Seeder
 {
     public const DEMO_JOIN_CODE = 'DEMOX2';
 
+    // PIN pelajar demo ikut publik seperti sandi guru demo; dipakai tombol isi demo di luar produksi.
+    public const DEMO_STUDENT_PIN = '1234';
+
     public function run(): void
     {
         $concepts = DB::table('concepts')->pluck('id', 'code');
@@ -105,6 +108,7 @@ class ClassDemoSeeder extends Seeder
                 [
                     'class_name' => $item['class_name'],
                     'is_private' => false,
+                    'pin_hash' => Hash::make(self::DEMO_STUDENT_PIN),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]

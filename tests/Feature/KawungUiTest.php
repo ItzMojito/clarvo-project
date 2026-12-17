@@ -27,7 +27,7 @@ class KawungUiTest extends TestCase
     public function test_workspace_renders_kawung_theme_and_stepper_flow(): void
     {
         // Login sebagai Siswa S06
-        app(TuntasAuthService::class)->registerStudent($this->classJoinCode(), 'S06');
+        app(TuntasAuthService::class)->registerStudent($this->classJoinCode(), 'S06', '2468');
 
         $this->get(route('tuntas.workspace'))
             ->assertStatus(200)

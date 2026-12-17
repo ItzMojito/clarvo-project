@@ -31,6 +31,12 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
     public int $guestSessionsUsed = 0;
     #[Locked]
     public int $guestSessionLimit = TuntasAuthService::GUEST_SESSION_LIMIT;
+    /** Pelajar tanpa PIN atau dengan PIN sementara harus membuat PIN sebelum ruang belajar terbuka. */
+    #[Locked]
+    public bool $needsPin = false;
+    public string $newPin = '';
+    public string $newPinConfirm = '';
+    public ?string $pinError = null;
     public string $problemInput = 'x^2 - 5x + 6 = 0';
     public string $microAnswer = '';
     public array $messages = []; // In-memory only (tidak disimpan ke DB sesuai esai)
@@ -53,6 +59,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $this->isPrivate = (bool) ($auth['is_private'] ?? true);
         $this->isGuest = $authService->isGuest($auth);
         $this->guestSessionsUsed = $this->isGuest ? $authService->guestSessionsUsed() : 0;
+        $this->needsPin = $authService->isPinSetupRequired($auth);
 
         return $auth;
     }
@@ -64,6 +71,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         }
 
         $auth = $this->syncAuthActor($authService);
+        if ($this->needsPin) {
+            return null;
+        }
         $learnerId = !empty($auth['learner_id'])
             ? (int) $auth['learner_id']
             : (int) DB::table('learners')->where('code', $auth['code'] ?? '')->value('id');
@@ -128,6 +138,19 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         return null;
     }
 
+    public function savePin(TuntasAuthService $authService): void
+    {
+        $res = $authService->setStudentPin($this->newPin, $this->newPinConfirm, $this->lang);
+        if (!$res['ok']) {
+            $this->pinError = $res['error'];
+
+            return;
+        }
+
+        $this->reset('newPin', 'newPinConfirm', 'pinError');
+        $this->syncAuthActor($authService);
+    }
+
     public function setLang(string $lang): void
     {
         $this->lang = in_array($lang, ['id', 'en'], true) ? $lang : 'id';
@@ -156,6 +179,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $this->formError = null;
         $en = $this->lang === 'en';
         $auth = $this->syncAuthActor($authService);
+        if ($this->needsPin) {
+            return;
+        }
 
         if ($limitMsg = $this->tutorRateLimitError($auth, $en)) {
             $this->formError = $limitMsg;
@@ -578,7 +604,40 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
     {{-- Main Body --}}
     <main id="main-content" tabindex="-1" class="flex-1 w-full" data-lang-swap>
-        @if (!$session)
+        @if ($needsPin)
+            {{-- Ruang belajar tertutup sampai pelajar membuat PIN sendiri --}}
+            <div class="max-w-md w-full mx-auto px-4 py-8 sm:py-12">
+                <section class="bg-white rounded-2xl border border-[#D9E4E0] shadow-sm p-6 sm:p-8 animate-flow-in" aria-labelledby="set-pin-heading">
+                    <h2 id="set-pin-heading" class="text-lg sm:text-xl font-bold text-[#0B352D]">
+                        {{ $en ? 'Set your PIN first' : 'Buat PIN dulu' }}
+                    </h2>
+                    <p class="text-sm text-[#526B65] mt-1.5 max-w-[55ch]">
+                        {{ $en
+                            ? "Code {$learnerCode} has no PIN of its own yet. Pick 4 to 6 digits so nobody else can sign in with your code."
+                            : "Kode {$learnerCode} belum punya PIN sendiri. Pilih 4 sampai 6 angka supaya orang lain tidak bisa masuk dengan kodemu." }}
+                    </p>
+                    <form wire:submit="savePin" class="space-y-4 mt-5">
+                        <div>
+                            <label for="set-pin" class="block text-sm font-semibold text-[#0B352D] mb-1.5">{{ $en ? 'New PIN' : 'PIN baru' }}</label>
+                            <input id="set-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" required wire:model="newPin"
+                                class="w-full rounded-xl border border-[#C7D6D1] bg-[#FAFDFC] px-3.5 py-3 text-base text-[#0B352D] focus:bg-white focus:border-[#0B352D]">
+                        </div>
+                        <div>
+                            <label for="set-pin-confirm" class="block text-sm font-semibold text-[#0B352D] mb-1.5">{{ $en ? 'Type it again' : 'Ketik sekali lagi' }}</label>
+                            <input id="set-pin-confirm" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" required wire:model="newPinConfirm"
+                                @if ($pinError) aria-describedby="set-pin-error" aria-invalid="true" @endif
+                                class="w-full rounded-xl border border-[#C7D6D1] bg-[#FAFDFC] px-3.5 py-3 text-base text-[#0B352D] focus:bg-white focus:border-[#0B352D]">
+                        </div>
+                        @if ($pinError)
+                            <p id="set-pin-error" role="alert" class="text-sm font-semibold text-[#9B2C2C]">{{ $pinError }}</p>
+                        @endif
+                        <button type="submit" class="w-full py-3 rounded-xl bg-[#0B352D] hover:bg-[#134A3F] text-white text-sm font-bold transition cursor-pointer min-h-[46px]">
+                            {{ $en ? 'Save PIN and open the workspace' : 'Simpan PIN dan buka ruang belajar' }}
+                        </button>
+                    </form>
+                </section>
+            </div>
+        @elseif (!$session)
             <div class="max-w-xl w-full mx-auto px-4 py-8 sm:py-12">
                 <section class="bg-white rounded-2xl border border-[#D9E4E0] shadow-sm overflow-hidden animate-flow-in animate-flow-delay-1">
 

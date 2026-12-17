@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Tuntas\TuntasAuthService;
+use Database\Seeders\ClassDemoSeeder;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -96,7 +97,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
     {
         $this->studentClass = 'Class X-2';
         $this->studentCode = 'S02';
-        $this->studentPin = '';
+        $this->studentPin = ClassDemoSeeder::DEMO_STUDENT_PIN;
         $this->authError = null;
     }
 
@@ -911,15 +912,18 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 
                     <div>
                         <label for="auth-student-pin" class="block text-sm font-semibold text-[#0B352D] mb-1.5">
-                            {{ $en ? 'Security PIN (optional)' : 'PIN keamanan (opsional)' }}
+                            {{ $authMode === 'register' ? ($en ? 'PIN (4 to 6 digits)' : 'PIN (4 sampai 6 angka)') : 'PIN' }}
                         </label>
                         <input
                             id="auth-student-pin"
                             type="password"
+                            inputmode="numeric"
+                            maxlength="6"
                             wire:model="studentPin"
                             autocomplete="{{ $authMode === 'register' ? 'new-password' : 'current-password' }}"
+                            @if ($authMode === 'register') required @endif
                             class="w-full rounded-xl border border-[#C7D6D1] bg-[#FAFDFC] px-3.5 py-3 text-base text-[#0B352D] focus:bg-white focus:border-[#0B352D]"
-                            placeholder="{{ $en ? 'Leave empty if no PIN' : 'Kosongkan jika tanpa PIN' }}"
+                            placeholder="{{ $authMode === 'register' ? ($en ? 'You will need it every time you sign in' : 'Dipakai setiap kali masuk') : ($en ? 'Leave empty if you never set one' : 'Kosongkan kalau belum pernah membuat PIN') }}"
                         >
                     </div>
 

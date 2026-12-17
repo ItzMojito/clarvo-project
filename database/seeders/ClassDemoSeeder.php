@@ -28,9 +28,9 @@ class ClassDemoSeeder extends Seeder
                 'needs_help' => null,
                 'masteries' => [
                     'signed_integer_rules' => 0.94,
-                    'integer_product_sum'  => 0.91,
+                    'integer_product_sum' => 0.91,
                     'factoring_trinomials' => 0.93,
-                    'quadratic_equations'  => 0.89,
+                    'quadratic_equations' => 0.89,
                 ],
             ],
             [
@@ -44,9 +44,9 @@ class ClassDemoSeeder extends Seeder
                 'needs_help' => ['concept_code' => 'signed_integer_rules', 'concept' => 'Signed-integer rules', 'step' => 'Gate 1: new numbers'],
                 'masteries' => [
                     'signed_integer_rules' => 0.19,
-                    'integer_product_sum'  => 0.30,
+                    'integer_product_sum' => 0.30,
                     'factoring_trinomials' => 0.30,
-                    'quadratic_equations'  => 0.30,
+                    'quadratic_equations' => 0.30,
                 ],
             ],
             [
@@ -60,9 +60,9 @@ class ClassDemoSeeder extends Seeder
                 'needs_help' => null,
                 'masteries' => [
                     'signed_integer_rules' => 0.89,
-                    'integer_product_sum'  => 0.87,
+                    'integer_product_sum' => 0.87,
                     'factoring_trinomials' => 0.72,
-                    'quadratic_equations'  => 0.41,
+                    'quadratic_equations' => 0.41,
                 ],
             ],
             [
@@ -76,9 +76,9 @@ class ClassDemoSeeder extends Seeder
                 'needs_help' => ['concept_code' => 'factoring_trinomials', 'concept' => 'Factoring trinomials', 'step' => 'Gate 2: factor a new one'],
                 'masteries' => [
                     'signed_integer_rules' => 0.88,
-                    'integer_product_sum'  => 0.42,
+                    'integer_product_sum' => 0.42,
                     'factoring_trinomials' => 0.30,
-                    'quadratic_equations'  => 0.30,
+                    'quadratic_equations' => 0.30,
                 ],
             ],
             [
@@ -92,9 +92,9 @@ class ClassDemoSeeder extends Seeder
                 'needs_help' => null,
                 'masteries' => [
                     'signed_integer_rules' => 0.90,
-                    'integer_product_sum'  => 0.86,
+                    'integer_product_sum' => 0.86,
                     'factoring_trinomials' => 0.88,
-                    'quadratic_equations'  => 0.65,
+                    'quadratic_equations' => 0.65,
                 ],
             ],
         ];
@@ -113,7 +113,7 @@ class ClassDemoSeeder extends Seeder
             $learnerId = DB::table('learners')->where('code', $item['code'])->value('id');
 
             foreach ($item['masteries'] as $code => $pL) {
-                if (!isset($concepts[$code])) {
+                if (! isset($concepts[$code])) {
                     continue;
                 }
 
@@ -161,9 +161,9 @@ class ClassDemoSeeder extends Seeder
         DB::table('users')->updateOrInsert(
             ['email' => TuntasAuthService::DEMO_TEACHER_EMAIL],
             [
-                'name'       => 'Ibu Sari',
-                'password'   => Hash::make('tuntas123'),
-                'role'       => 'teacher',
+                'name' => 'Ibu Sari',
+                'password' => Hash::make('tuntas123'),
+                'role' => 'teacher',
                 'class_name' => 'Class X-2',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -176,8 +176,8 @@ class ClassDemoSeeder extends Seeder
             ['join_code' => self::DEMO_JOIN_CODE],
             [
                 'teacher_user_id' => $demoTeacherId,
-                'name'       => 'Class X-2',
-                'is_demo'    => true,
+                'name' => 'Class X-2',
+                'is_demo' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]
@@ -201,9 +201,9 @@ class ClassDemoSeeder extends Seeder
         DB::table('users')->updateOrInsert(
             ['email' => 'raka@tuntas.local'],
             [
-                'name'       => 'Raka',
-                'password'   => Hash::make('tuntas123'),
-                'role'       => 'individual',
+                'name' => 'Raka',
+                'password' => Hash::make('tuntas123'),
+                'role' => 'individual',
                 'class_name' => null,
                 'learner_id' => $rakaLearnerId,
                 'created_at' => now(),

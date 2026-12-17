@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -40,7 +41,7 @@ class ClassJoinCodeTest extends TestCase
         return (string) DB::table('classrooms')->where('teacher_user_id', $userId)->value('join_code');
     }
 
-    private function registerStudentViaLanding(string $classCode, string $code): \Livewire\Features\SupportTesting\Testable
+    private function registerStudentViaLanding(string $classCode, string $code): Testable
     {
         return Livewire::test('pages::tuntas.landing')
             ->set('authMode', 'register')

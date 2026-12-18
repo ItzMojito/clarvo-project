@@ -9,11 +9,12 @@ class IsomorphicItemGeneratorService
 
     public const FACTOR_FORMAT = 'format: (x - a)(x - b)';
 
-    public const SINGLE_VALUE_FORMAT = 'format: satu nilai (misal 8 atau -3)';
+    // Tanpa contoh angka: angka contoh bisa kebetulan sama dengan jawaban (misalnya 8 pada 2x + 6 = 14).
+    public const SINGLE_VALUE_FORMAT = 'format: satu angka, boleh negatif';
 
     public const QUOTIENT_REM_FORMAT = 'format: hasil_bagi, sisa';
 
-    public const SINGLE_VALUE_FORMAT_EN = 'format: single value (e.g. 8 or -3)';
+    public const SINGLE_VALUE_FORMAT_EN = 'format: one number, negative allowed';
 
     public const QUOTIENT_REM_FORMAT_EN = 'format: quotient, remainder';
 

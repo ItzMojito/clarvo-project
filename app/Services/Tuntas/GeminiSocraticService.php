@@ -8,6 +8,18 @@ use Illuminate\Support\Facades\RateLimiter;
 
 class GeminiSocraticService
 {
+    /**
+     * Angka yang ditulis sebagai kata. Kata yang tidak ada di pesan sistem dianggap angka baru,
+     * supaya jawaban seperti "dua dan tiga" tidak lolos hanya karena tidak memakai digit.
+     */
+    private const NUMBER_WORDS = [
+        'nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas',
+        'belas', 'puluh', 'ratus', 'seratus', 'setengah', 'sepertiga', 'seperempat',
+        'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+        'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'thirty',
+        'forty', 'fifty', 'hundred', 'half', 'third', 'quarter',
+    ];
+
     private function withinDailyBudget(): bool
     {
         $limit = (int) config('services.gemini.daily_limit', 3000);
@@ -291,6 +303,7 @@ PROMPT;
      * 2. Memuat angka apa pun yang tidak ada di pesan sistem.
      * 3. Menambah kata tanda (positif/negatif/minus/plus) yang tidak ada di pesan sistem.
      * 4. Mengandung salah satu string jawaban terlarang secara eksplisit.
+     * 5. Menulis angka sebagai kata (dua, three) yang tidak ada di pesan sistem.
      */
     public function isSafe(string $candidate, string $allowedSystemMessage, array $forbiddenAnswers = []): bool
     {
@@ -313,9 +326,10 @@ PROMPT;
             }
         }
 
-        // 3. Ekstrak seluruh angka (bertanda & nilai absolutnya): tidak boleh ada angka baru
-        preg_match_all('/-?\d+(?:\.\d+)?/', str_replace('−', '-', $candLower), $candNums);
-        preg_match_all('/-?\d+(?:\.\d+)?/', str_replace('−', '-', $sysLower), $sysNums);
+        // 3. Ekstrak seluruh angka (bertanda & nilai absolutnya): tidak boleh ada angka baru.
+        // \p{Nd} dengan flag u ikut menangkap digit non-ASCII seperti ２ atau ٣, yang tidak tertangkap \d.
+        preg_match_all('/-?\p{Nd}+(?:\.\p{Nd}+)?/u', str_replace('−', '-', $candLower), $candNums);
+        preg_match_all('/-?\p{Nd}+(?:\.\p{Nd}+)?/u', str_replace('−', '-', $sysLower), $sysNums);
 
         $allowedNums = [];
         foreach ($sysNums[0] as $n) {
@@ -329,7 +343,14 @@ PROMPT;
             }
         }
 
-        // 4. Cek kata tanda baru (sign words)
+        // 4. Angka yang ditulis sebagai kata juga tidak boleh baru
+        foreach (self::NUMBER_WORDS as $word) {
+            if (preg_match('/\b'.$word.'\b/u', $candLower) && ! preg_match('/\b'.$word.'\b/u', $sysLower)) {
+                return false;
+            }
+        }
+
+        // 5. Cek kata tanda baru (sign words)
         $signWords = ['negatif', 'positif', 'minus', 'plus', 'negative', 'positive'];
         foreach ($signWords as $word) {
             $inCand = (bool) preg_match('/\b'.$word.'\b/u', $candLower);

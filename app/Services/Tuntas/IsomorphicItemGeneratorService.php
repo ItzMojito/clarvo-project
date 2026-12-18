@@ -9,13 +9,20 @@ class IsomorphicItemGeneratorService
 
     public const FACTOR_FORMAT = 'format: (x - a)(x - b)';
 
-    public const SINGLE_VALUE_FORMAT = 'format: satu nilai (misal 8 atau -3)';
+    // Tanpa contoh angka: angka contoh bisa kebetulan sama dengan jawaban (misalnya 8 pada 2x + 6 = 14).
+    public const SINGLE_VALUE_FORMAT = 'format: satu angka, boleh negatif';
 
     public const QUOTIENT_REM_FORMAT = 'format: hasil_bagi, sisa';
 
-    public const SINGLE_VALUE_FORMAT_EN = 'format: single value (e.g. 8 or -3)';
+    public const SINGLE_VALUE_FORMAT_EN = 'format: one number, negative allowed';
 
     public const QUOTIENT_REM_FORMAT_EN = 'format: quotient, remainder';
+
+    // Batas angka soal linear dan aritmetika, sama dengan modulus/pembagian. Angka lebih besar membuat int PHP meluap jadi float.
+    private const MAX_INPUT_NUMBER = 10000;
+
+    // Batas hasil antara aritmetika: di atas ini dianggap soal tidak dikenali, bukan dihitung sampai meluap.
+    private const MAX_INTERMEDIATE = 1_000_000_000_000;
 
     /**
      * Mem-parsing berbagai jenis soal matematika yang didukung Clarvo:
@@ -295,7 +302,8 @@ class IsomorphicItemGeneratorService
         // 4. Akar kuadrat sempurna (sqrt(144), akar 144, square root of 144)
         if (preg_match('/^(?:sqrt\s*\(\s*(\d+)\s*\)|(?:akar(?:\s+kuadrat)?(?:\s+dari)?|square\s+root(?:\s+of)?)\s*[\(\s]*(\d+)\)?)$/iu', $cleanNoEq, $m) === 1) {
             $n = (int) ($m[1] !== '' ? $m[1] : $m[2]);
-            if ($n >= 0 && $n <= 10000) {
+            // n = 0 ditolak: langkah 1 meminta "bilangan bulat positif", sedangkan akar 0 adalah 0.
+            if ($n >= 1 && $n <= 10000) {
                 $root = (int) round(sqrt($n));
                 if ($root * $root === $n) {
                     return [
@@ -1268,6 +1276,10 @@ class IsomorphicItemGeneratorService
         $xCoef = 0;
         $const = 0;
         foreach ($matches[0] as $term) {
+            $digits = preg_replace('/\D/', '', $term);
+            if ($digits !== '' && (strlen($digits) > 5 || (int) $digits > self::MAX_INPUT_NUMBER)) {
+                return null;
+            }
             if (str_ends_with($term, 'x')) {
                 $raw = substr($term, 0, -1);
                 $xCoef += ($raw === '+') ? 1 : (($raw === '-') ? -1 : (int) $raw);
@@ -1430,7 +1442,24 @@ class IsomorphicItemGeneratorService
             return null;
         }
 
-        return implode('', $m[0]) === $clean ? $m[0] : null;
+        if (implode('', $m[0]) !== $clean) {
+            return null;
+        }
+        foreach ($m[0] as $token) {
+            if (ctype_digit($token) && (strlen($token) > 5 || (int) $token > self::MAX_INPUT_NUMBER)) {
+                return null;
+            }
+        }
+
+        return $m[0];
+    }
+
+    /**
+     * Pecahan hasil antara masih wajar? Float (int yang meluap) atau angka raksasa membuat soal dianggap tidak dikenali.
+     */
+    private function withinBounds(int|float $num, int|float $den): bool
+    {
+        return is_int($num) && is_int($den) && abs($num) <= self::MAX_INTERMEDIATE && abs($den) <= self::MAX_INTERMEDIATE;
     }
 
     private function parseAddSub(array $tokens, int &$pos): ?array
@@ -1449,6 +1478,9 @@ class IsomorphicItemGeneratorService
                 ? ($left['num'] * $right['den'] + $right['num'] * $left['den'])
                 : ($left['num'] * $right['den'] - $right['num'] * $left['den']);
             $den = $left['den'] * $right['den'];
+            if (! $this->withinBounds($num, $den)) {
+                return null;
+            }
             $g = $this->gcd(abs($num), abs($den));
             $left = ['num' => intdiv($num, $g), 'den' => intdiv($den, $g)];
         }
@@ -1473,6 +1505,9 @@ class IsomorphicItemGeneratorService
             }
             $num = $op === '*' ? ($left['num'] * $right['num']) : ($left['num'] * $right['den']);
             $den = $op === '*' ? ($left['den'] * $right['den']) : ($left['den'] * $right['num']);
+            if (! $this->withinBounds($num, $den)) {
+                return null;
+            }
             if ($den < 0) {
                 $num = -$num;
                 $den = -$den;

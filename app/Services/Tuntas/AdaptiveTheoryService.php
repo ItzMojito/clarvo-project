@@ -580,12 +580,12 @@ class AdaptiveTheoryService
                 if ($en) {
                     return $tier === 'baby'
                         ? 'Simple format: write two numbers separated by a comma: first how many whole groups fit, second how much is left over (write 0 if exact).'
-                        : 'Use the format quotient, remainder (example: 4, 3). Verify that divisor × quotient + remainder equals the dividend.';
+                        : 'Write two numbers separated by a comma: quotient, remainder. Verify that divisor × quotient + remainder equals the dividend.';
                 }
 
                 return $tier === 'baby'
                     ? 'Cara gampangnya: tulis dua angka dipisah koma: angka depan berapa kelompok penuh yang berhasil dibagi, angka belakang berapa sisa yang tertinggal (tulis 0 bila pas tanpa sisa).'
-                    : 'Tulis format hasil_bagi, sisa (contoh: 4, 3). Pastikan pembagi × hasil_bagi + sisa sama dengan bilangan awal.';
+                    : 'Tulis dua angka dipisah koma: hasil_bagi, sisa. Pastikan pembagi × hasil_bagi + sisa sama dengan bilangan awal.';
             }
 
             if ($en) {

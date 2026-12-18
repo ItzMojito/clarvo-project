@@ -1,5 +1,7 @@
-fastapi>=0.115.0
-uvicorn>=0.32.0
-sympy>=1.13.0
-pydantic>=2.9.0
-python-dotenv>=1.0.1
+# Versi dikunci persis seperti di .venv yang lulus test_main.py; naikkan dengan sengaja lalu jalankan tesnya lagi.
+fastapi==0.165.0
+uvicorn==0.55.0
+sympy==1.14.0
+mpmath==1.3.0
+pydantic==2.14.4
+python-dotenv==1.2.4

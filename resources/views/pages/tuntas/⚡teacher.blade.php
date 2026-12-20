@@ -137,12 +137,13 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
 
         $sessions = $classroomIds === []
             ? collect()
-            : DB::table('learning_sessions as ls')
-                ->join('learners as l', 'l.id', '=', 'ls.learner_id')
+            // leftJoin: pelajar yang baru bergabung tetap tampil, supaya guru tahu mereka masuk dan bisa mereset PIN-nya.
+            : DB::table('learners as l')
+                ->leftJoin('learning_sessions as ls', 'ls.learner_id', '=', 'l.id')
                 ->where('l.is_private', false)
                 ->whereIn('l.classroom_id', $classroomIds)
                 ->select(
-                    'ls.id', 'ls.learner_id', 'l.code as learner_code', 'l.class_name',
+                    'ls.id', 'l.id as learner_id', 'l.code as learner_code', 'l.class_name',
                     'ls.original_problem_latex', 'ls.status', 'ls.current_step_label',
                     'ls.completed_steps_count', 'ls.hints_used', 'ls.needs_help_note', 'ls.updated_at'
                 )
@@ -176,21 +177,20 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
             $hintsPerStep = number_format($hintsPerStepRaw, 2, $dec, $thou);
 
             return (object) [
-                'id'             => $s->id,
                 'learner_id'     => (int) $s->learner_id,
                 'code'           => $s->learner_code,
                 'class_name'     => $s->class_name,
-                'status'         => $s->status,
-                'problem'        => $s->original_problem_latex,
-                'current_step'   => $this->stepLabel($s->current_step_label),
+                'status'         => $s->status ?? 'new',
+                'problem'        => $s->original_problem_latex ?? '-',
+                'current_step'   => $s->id ? $this->stepLabel($s->current_step_label) : ($this->lang === 'en' ? 'Not started' : 'Belum mulai'),
                 'weakest_name'   => $weakestName,
                 'weakest_score'  => $weakestScore,
                 'weakest_label'  => "{$weakestName} (" . number_format($weakestScore, 2, $dec, $thou) . ')',
                 'hints_used'     => (int) $s->hints_used,
                 'hints_ratio'    => $hintsPerStepRaw,
-                'hints_label'    => "{$s->hints_used} ({$hintsPerStep})",
+                'hints_label'    => (int) $s->hints_used." ({$hintsPerStep})",
                 'needs_help'     => $this->helpNote($s->needs_help_note),
-                'last_activity'  => \Carbon\Carbon::parse($s->updated_at)->format('d/m/Y, H:i'),
+                'last_activity'  => $s->updated_at ? \Carbon\Carbon::parse($s->updated_at)->format('d/m/Y, H:i') : '-',
             ];
         });
 
@@ -405,7 +405,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                                     $passedGate = $r->weakest_score >= 0.85;
                                     $highHintRatio = $r->hints_ratio > 1.0;
                                 @endphp
-                                <tr wire:key="teacher-row-{{ $r->id }}">
+                                <tr wire:key="teacher-row-{{ $r->learner_id }}">
                                     <th scope="row">
                                         <div class="flex items-center gap-2">
                                             <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#EAF2EF] text-[#0B352D] border border-[#C8D7D2] text-[#092B24] font-bold text-sm shrink-0">

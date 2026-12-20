@@ -335,9 +335,14 @@ class TuntasAuthService
             ->where('l.id', $learnerId)
             ->where('l.is_private', false)
             ->where('c.teacher_user_id', (int) $auth['user_id'])
-            ->first(['l.id', 'l.code']);
+            ->first(['l.id', 'l.code', 'c.is_demo']);
         if (! $learner) {
             return $notAllowed;
+        }
+
+        // Akun guru demo bersifat publik: PIN yang direset pengunjung akan merusak demo untuk semua orang.
+        if ($learner->is_demo) {
+            return ['ok' => false, 'error' => $en ? 'PINs in the demo class cannot be reset.' : 'PIN pelajar di kelas demo tidak bisa direset.'];
         }
 
         $tempPin = sprintf('%06d', random_int(0, 999999));

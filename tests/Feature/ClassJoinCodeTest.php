@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Services\Tuntas\GateControllerService;
 use App\Services\Tuntas\TuntasAuthService;
+use Database\Seeders\ClassDemoSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -40,7 +42,7 @@ class ClassJoinCodeTest extends TestCase
         return (string) DB::table('classrooms')->where('teacher_user_id', $userId)->value('join_code');
     }
 
-    private function registerStudentViaLanding(string $classCode, string $code): \Livewire\Features\SupportTesting\Testable
+    private function registerStudentViaLanding(string $classCode, string $code): Testable
     {
         return Livewire::test('pages::tuntas.landing')
             ->set('authMode', 'register')
@@ -124,7 +126,7 @@ class ClassJoinCodeTest extends TestCase
         $auth->logout();
         $this->assertTrue($auth->loginStudent('Class 11 IPA 1', 'A03', '2468')['ok']);
         $auth->logout();
-        $this->assertTrue($auth->loginStudent('Class X-2', 'S01', \Database\Seeders\ClassDemoSeeder::DEMO_STUDENT_PIN)['ok']);
+        $this->assertTrue($auth->loginStudent('Class X-2', 'S01', ClassDemoSeeder::DEMO_STUDENT_PIN)['ok']);
     }
 
     public function test_migration_gives_each_existing_teacher_their_class_but_not_the_demo_one(): void
@@ -152,5 +154,23 @@ class ClassJoinCodeTest extends TestCase
         // Guru demo tidak mewarisi pelajar sungguhan bernama kelas X-2, dan kelas tanpa guru tetap tanpa pemilik.
         $this->assertNull(DB::table('learners')->where('code', 'L03')->value('classroom_id'));
         $this->assertNull(DB::table('learners')->where('code', 'L04')->value('classroom_id'));
+    }
+
+    public function test_a_student_who_has_not_started_a_problem_is_on_the_dashboard(): void
+    {
+        $auth = app(TuntasAuthService::class);
+        $auth->registerTeacher('Bu Rina', 'rina@sekolah.sch.id', '12 IPS 2', 'gurupass123');
+        $joinCode = (string) DB::table('classrooms')->where('name', 'Class 12 IPS 2')->value('join_code');
+        $auth->registerStudent($joinCode, 'BARU1', '4821');
+        $learnerId = (int) DB::table('learners')->where('code', 'BARU1')->value('id');
+        $auth->loginTeacher('rina@sekolah.sch.id', 'gurupass123');
+
+        Livewire::test('pages::tuntas.teacher')
+            ->assertSee('BARU1')
+            ->assertSee('Belum mulai')
+            ->call('resetPin', $learnerId)
+            ->assertSee('PIN sementara')
+            ->call('setFilter', 'active')
+            ->assertDontSee('wire:key="teacher-row-'.$learnerId.'"', false);
     }
 }

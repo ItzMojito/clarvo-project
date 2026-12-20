@@ -10,6 +10,12 @@ class GateControllerService
 {
     public const FAILURE_CAP = 3;
 
+    /**
+     * Soal "dua bilangan dengan hasil kali dan jumlah tertentu" juga menguji konsep hasil kali dan jumlah.
+     * Tanpa ini konsep itu tidak pernah dinilai, selalu dianggap lemah, dan soal kuadrat selalu mulai lagi dari langkah 1.
+     */
+    private const ALSO_SCORES = ['integers_pair' => ['integer_product_sum']];
+
     private const REVIEW_PENDING = 'Baca ulasan singkat dulu, lalu tekan Lanjut dengan angka baru.';
 
     private const REVIEW_PENDING_EN = 'Read the short review first, then click Continue with new numbers.';
@@ -332,6 +338,7 @@ class GateControllerService
                         'last_practiced_at' => now(),
                         'updated_at' => now(),
                     ]);
+                $this->scoreAlsoTested($step, (int) $session->learner_id, $isCorrect);
             }
 
             if ($isCorrect) {
@@ -806,6 +813,37 @@ class GateControllerService
         return $hintUsed
             ? 'Benar. Karena kamu memakai petunjuk, jawaban ini tidak mengubah skor penguasaan.'
             : 'Benar. Langkah terbimbing ini tidak dinilai, jadi skor penguasaan tetap.';
+    }
+
+    /**
+     * Skor dan gerbang langkah tetap mengikuti konsep utamanya; konsep tambahan hanya memperbarui nilainya sendiri.
+     */
+    private function scoreAlsoTested(object $step, int $learnerId, bool $isCorrect): void
+    {
+        $rows = DB::table('student_masteries as sm')
+            ->join('concepts as c', 'c.id', '=', 'sm.concept_id')
+            ->where('sm.learner_id', $learnerId)
+            ->whereIn('c.code', self::ALSO_SCORES[$step->required_form] ?? [])
+            ->where('c.id', '!=', $step->tracked_concept_id)
+            ->get(['sm.concept_id', 'sm.p_l', 'c.default_p_t', 'c.default_p_s', 'c.default_p_g']);
+
+        foreach ($rows as $row) {
+            DB::table('student_masteries')
+                ->where('learner_id', $learnerId)
+                ->where('concept_id', $row->concept_id)
+                ->update([
+                    'p_l' => $this->bkt->updateMastery(
+                        (float) $row->p_l,
+                        $isCorrect,
+                        (float) $row->default_p_t,
+                        (float) $row->default_p_s,
+                        (float) $row->default_p_g
+                    ),
+                    'total_attempts' => DB::raw('total_attempts + 1'),
+                    'last_practiced_at' => now(),
+                    'updated_at' => now(),
+                ]);
+        }
     }
 
     private function capReached(int $failedAttempts): bool

@@ -917,8 +917,8 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         <input
                             id="auth-student-pin"
                             type="password"
-                            inputmode="numeric"
-                            maxlength="6"
+                            {{-- PIN lama boleh lebih panjang dan berisi huruf, jadi batas 6 angka hanya dipasang saat mendaftar --}}
+                            @if ($authMode === 'register') inputmode="numeric" maxlength="6" @endif
                             wire:model="studentPin"
                             autocomplete="{{ $authMode === 'register' ? 'new-password' : 'current-password' }}"
                             @if ($authMode === 'register') required @endif

@@ -298,6 +298,10 @@ class TuntasAuthService
         }
 
         $oldHash = DB::table('learners')->where('id', (int) $auth['learner_id'])->value('pin_hash');
+        if ($oldHash && Hash::check($pin, $oldHash)) {
+            return ['ok' => false, 'error' => $en ? 'Choose a PIN that differs from the temporary one.' : 'Pilih PIN yang berbeda dari PIN sementara.'];
+        }
+
         // Hanya berlaku kalau PIN belum berganti sejak sesi ini masuk, jadi layar lama tidak bisa menimpa PIN baru pelajar.
         $newHash = Hash::make($pin);
         $saved = hash_equals(self::pinMark($oldHash), (string) ($auth['pin_mark'] ?? ''))
@@ -342,6 +346,8 @@ class TuntasAuthService
             'pin_must_change' => true,
             'updated_at' => now(),
         ]);
+        // Pelajar yang lupa PIN sering sudah terkunci karena salah tebak; PIN sementara harus langsung bisa dipakai.
+        $this->clearLoginThrottle('student', $learner->code);
 
         return ['ok' => true, 'code' => $learner->code, 'pin' => $tempPin];
     }

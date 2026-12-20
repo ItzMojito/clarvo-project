@@ -183,6 +183,38 @@ class StudentPinTest extends TestCase
             ->assertRedirect(route('tuntas.landing', ['auth' => 'login', 'role' => 'student']));
     }
 
+    public function test_the_temporary_pin_works_after_a_lockout_but_cannot_be_kept(): void
+    {
+        $joinCode = $this->classJoinCode();
+        $this->registerStudent($joinCode, 'P07', '4821');
+        $auth = app(TuntasAuthService::class);
+        for ($i = 0; $i < 10; $i++) {
+            $auth->loginStudent($joinCode, 'P07', '0000');
+        }
+        $this->assertStringContainsString('Terlalu banyak', $auth->loginStudent($joinCode, 'P07', '4821')['error']);
+
+        $tempPin = $this->resetPinAsOwner($joinCode, 'P07');
+
+        $this->assertTrue($auth->loginStudent($joinCode, 'P07', $tempPin)['ok']);
+        $this->assertFalse($auth->setStudentPin($tempPin, $tempPin)['ok']);
+        $this->assertTrue($auth->setStudentPin('7391', '7391')['ok']);
+        Livewire::test('pages::tuntas.workspace')->assertNoRedirect()->assertDontSee('Buat PIN dulu');
+    }
+
+    public function test_the_sign_in_field_accepts_old_pins_longer_than_six_characters(): void
+    {
+        $pinField = function (string $mode): string {
+            $html = Livewire::test('pages::tuntas.landing')->call('openAuth', $mode, 'student')->html();
+            preg_match('/<input[^>]*id="auth-student-pin"[^>]*>/s', $html, $match);
+
+            return $match[0];
+        };
+
+        $this->assertStringNotContainsString('maxlength', $pinField('login'));
+        $this->assertStringNotContainsString('inputmode', $pinField('login'));
+        $this->assertStringContainsString('maxlength="6"', $pinField('register'));
+    }
+
     private function resetPinAsOwner(string $joinCode, string $code): string
     {
         $auth = app(TuntasAuthService::class);

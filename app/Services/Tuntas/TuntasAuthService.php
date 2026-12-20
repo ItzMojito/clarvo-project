@@ -162,13 +162,14 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? "Student code {$code} is already registered. Please sign in or pick another code." : "Kode Pelajar {$code} sudah terdaftar. Silakan masuk atau gunakan kode lain."];
         }
 
+        $pinHash = Hash::make($pinTrim);
         try {
             $learnerId = DB::table('learners')->insertGetId([
                 'code' => $code,
                 'class_name' => $class,
                 'classroom_id' => $classroom->id,
                 'is_private' => false,
-                'pin_hash' => Hash::make($pinTrim),
+                'pin_hash' => $pinHash,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -184,6 +185,7 @@ class TuntasAuthService
             'class_name' => $class,
             'name' => null,
             'is_private' => false,
+            'pin_mark' => self::pinMark($pinHash),
         ];
         $this->establishAuthSession($auth);
 
@@ -234,10 +236,37 @@ class TuntasAuthService
             'is_private' => false,
             // Akun lama tanpa PIN atau PIN sementara dari guru: ruang belajar terkunci sampai pelajar membuat PIN sendiri.
             'needs_pin' => ! $learner->pin_hash || (bool) $learner->pin_must_change,
+            'pin_mark' => self::pinMark($learner->pin_hash),
         ];
         $this->establishAuthSession($auth);
 
         return ['ok' => true, 'auth' => $auth];
+    }
+
+    /** Penanda PIN yang berlaku saat masuk. Disimpan di sesi supaya hash PIN-nya sendiri tidak ikut tersimpan di sana. */
+    private static function pinMark(?string $pinHash): string
+    {
+        return sha1((string) $pinHash);
+    }
+
+    /**
+     * Mengeluarkan pelajar yang PIN-nya berganti sejak sesi ini masuk: direset guru, atau dibuat dari perangkat lain.
+     */
+    public function signOutIfPinChanged(): bool
+    {
+        $auth = $this->current();
+        if (($auth['role'] ?? null) !== 'student') {
+            return false;
+        }
+
+        $learner = DB::table('learners')->where('id', (int) ($auth['learner_id'] ?? 0))->first(['pin_hash']);
+        if ($learner && hash_equals(self::pinMark($learner->pin_hash), (string) ($auth['pin_mark'] ?? ''))) {
+            return false;
+        }
+
+        $this->logout();
+
+        return true;
     }
 
     public static function isValidPin(string $pin): bool
@@ -268,12 +297,19 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? 'The two PINs do not match.' : 'Kedua PIN tidak sama.'];
         }
 
-        DB::table('learners')->where('id', (int) $auth['learner_id'])->update([
-            'pin_hash' => Hash::make($pin),
-            'pin_must_change' => false,
-            'updated_at' => now(),
-        ]);
-        session([self::SESSION_KEY => array_merge($auth, ['needs_pin' => false])]);
+        $oldHash = DB::table('learners')->where('id', (int) $auth['learner_id'])->value('pin_hash');
+        // Hanya berlaku kalau PIN belum berganti sejak sesi ini masuk, jadi layar lama tidak bisa menimpa PIN baru pelajar.
+        $newHash = Hash::make($pin);
+        $saved = hash_equals(self::pinMark($oldHash), (string) ($auth['pin_mark'] ?? ''))
+            && DB::table('learners')->where('id', (int) $auth['learner_id'])->where('pin_hash', $oldHash)->update([
+                'pin_hash' => $newHash,
+                'pin_must_change' => false,
+                'updated_at' => now(),
+            ]) === 1;
+        if (! $saved) {
+            return ['ok' => false, 'error' => $en ? 'This PIN has already been changed. Please sign in again.' : 'PIN ini sudah diganti. Silakan masuk lagi.'];
+        }
+        session([self::SESSION_KEY => array_merge($auth, ['needs_pin' => false, 'pin_mark' => self::pinMark($newHash)])]);
 
         return ['ok' => true];
     }

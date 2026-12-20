@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Services\Tuntas\GateControllerService;
 use App\Services\Tuntas\TuntasAuthService;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -20,7 +22,7 @@ class StudentPinTest extends TestCase
         $this->seed();
     }
 
-    private function registerStudent(string $joinCode, string $code, string $pin): \Livewire\Features\SupportTesting\Testable
+    private function registerStudent(string $joinCode, string $code, string $pin): Testable
     {
         return Livewire::test('pages::tuntas.landing')
             ->set('authMode', 'register')
@@ -118,7 +120,7 @@ class StudentPinTest extends TestCase
         $auth->logout();
 
         $this->registerStudent($joinCode, 'P04', '4826');
-        app(\App\Services\Tuntas\GateControllerService::class)->startSession('P04', 'x^2 - 5x + 6 = 0');
+        app(GateControllerService::class)->startSession('P04', 'x^2 - 5x + 6 = 0');
         $learnerId = (int) DB::table('learners')->where('code', 'P04')->value('id');
         $auth->logout();
 
@@ -138,5 +140,58 @@ class StudentPinTest extends TestCase
         $this->assertFalse($auth->loginStudent($joinCode, 'P04', '4826')['ok']);
         $this->assertTrue($auth->loginStudent($joinCode, 'P04', $tempPin)['ok']);
         Livewire::test('pages::tuntas.workspace')->assertSee('Buat PIN dulu');
+    }
+
+    public function test_a_set_pin_screen_left_open_cannot_replace_the_pin_the_student_chose(): void
+    {
+        $joinCode = $this->classJoinCode();
+        $this->legacyLearnerWithoutPin($joinCode, 'P05');
+        $auth = app(TuntasAuthService::class);
+
+        $auth->loginStudent($joinCode, 'P05');
+        $leftOpen = session('tuntas_auth');
+        $auth->loginStudent($joinCode, 'P05');
+        $this->assertTrue($auth->setStudentPin('4821', '4821')['ok']);
+
+        session(['tuntas_auth' => $leftOpen]);
+        $this->assertFalse($auth->setStudentPin('1357', '1357')['ok']);
+
+        $auth->logout();
+        $this->assertTrue($auth->loginStudent($joinCode, 'P05', '4821')['ok']);
+    }
+
+    public function test_a_pin_reset_signs_out_browsers_that_were_already_signed_in(): void
+    {
+        $joinCode = $this->classJoinCode();
+        $this->registerStudent($joinCode, 'P06', '4821');
+        $oldBrowser = session('tuntas_auth');
+        $openTab = Livewire::test('pages::tuntas.workspace');
+
+        $this->resetPinAsOwner($joinCode, 'P06');
+
+        session(['tuntas_auth' => $oldBrowser]);
+        $learners = DB::table('learners')->count();
+        $openTab->set('problemInput', '2x + 6 = 14');
+        session(['tuntas_auth' => $oldBrowser]);
+        $openTab->call('startNewProblem')
+            ->assertRedirect(route('tuntas.landing', ['auth' => 'login', 'role' => 'student']));
+        $this->assertSame(0, DB::table('learning_sessions')->where('learner_id', $oldBrowser['learner_id'])->count());
+        $this->assertSame($learners, DB::table('learners')->count());
+
+        session(['tuntas_auth' => $oldBrowser]);
+        $this->get(route('tuntas.workspace'))
+            ->assertRedirect(route('tuntas.landing', ['auth' => 'login', 'role' => 'student']));
+    }
+
+    private function resetPinAsOwner(string $joinCode, string $code): string
+    {
+        $auth = app(TuntasAuthService::class);
+        $teacherId = DB::table('classrooms')->where('join_code', $joinCode)->value('teacher_user_id');
+        $auth->logout();
+        $auth->loginTeacher((string) DB::table('users')->where('id', $teacherId)->value('email'), 'gurupass123');
+        $res = $auth->resetStudentPin((int) DB::table('learners')->where('code', $code)->value('id'));
+        $auth->logout();
+
+        return (string) $res['pin'];
     }
 }

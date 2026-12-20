@@ -43,8 +43,23 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
     public ?string $formError = null;
     public ?array $lastResult = null;
 
+    /** Diisi ulang di setiap request; aksi berhenti kalau sesi pelajar baru saja dikeluarkan. */
+    private bool $signedOut = false;
+
+    public function boot(TuntasAuthService $authService): void
+    {
+        if ($authService->signOutIfPinChanged()) {
+            $this->signedOut = true;
+            $this->redirectRoute('tuntas.landing', ['auth' => 'login', 'role' => 'student']);
+        }
+    }
+
     public function mount(TuntasAuthService $authService): void
     {
+        if ($this->signedOut) {
+            return;
+        }
+
         $this->lang = TuntasAuthService::locale();
         $this->syncAuthActor($authService);
     }
@@ -66,7 +81,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
     private function ownedSession(TuntasAuthService $authService): ?object
     {
-        if (!$this->sessionId) {
+        if ($this->signedOut || !$this->sessionId) {
             return null;
         }
 
@@ -152,6 +167,10 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
     public function savePin(TuntasAuthService $authService): void
     {
+        if ($this->signedOut) {
+            return;
+        }
+
         $res = $authService->setStudentPin($this->newPin, $this->newPinConfirm, $this->lang);
         if (!$res['ok']) {
             $this->pinError = $res['error'];
@@ -188,6 +207,10 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
     public function startNewProblem(GateControllerService $gate, TuntasAuthService $authService): void
     {
+        if ($this->signedOut) {
+            return;
+        }
+
         $this->formError = null;
         $en = $this->lang === 'en';
         $auth = $this->syncAuthActor($authService);

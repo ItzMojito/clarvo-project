@@ -139,7 +139,6 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                     ? 'The trial limit for this network is used up for today. Sign in or sign up to keep going.'
                     : 'Batas interaksi mode coba dari jaringan ini sudah habis untuk hari ini. Masuk atau daftar untuk lanjut.';
             }
-            RateLimiter::hit($guestIpDayKey, 86400);
 
             $guestHourKey = 'clarvo:tutor:guest_hour:'.sha1($actorId);
             if (RateLimiter::tooManyAttempts($guestHourKey, 80)) {
@@ -147,7 +146,6 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                     ? 'Trial interaction limit reached. Please sign in or wait before trying again.'
                     : 'Batas interaksi mode coba tercapai. Silakan masuk ke akun atau tunggu beberapa saat.';
             }
-            RateLimiter::hit($guestHourKey, 3600);
         }
 
         $ipKey = 'clarvo:tutor:ip:'.sha1($ip);
@@ -159,6 +157,11 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                 : "Terlalu banyak permintaan dari jaringan ini. Tunggu {$seconds} detik.";
         }
 
+        // Baru dihitung setelah semua batas lolos, supaya permintaan yang ditolak tidak menghabiskan jatah jaringan.
+        if ($this->isGuest) {
+            RateLimiter::hit($guestIpDayKey, 86400);
+            RateLimiter::hit($guestHourKey, 3600);
+        }
         RateLimiter::hit($actorMinuteKey, 60);
         RateLimiter::hit($ipKey, 60);
 

@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Services\Tuntas\GeminiSocraticService;
 use App\Services\Tuntas\TuntasAuthService;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -106,5 +109,65 @@ class GuestBudgetTest extends TestCase
 
         $this->assertDatabaseHas('learning_sessions', ['learner_id' => $learnerId]);
         $this->assertDatabaseMissing('learners', ['code' => 'IND-RAKA']);
+    }
+
+    public function test_refused_guest_requests_do_not_use_up_the_networks_daily_limit(): void
+    {
+        $this->freshGuest();
+        $component = Livewire::test('pages::tuntas.workspace')->set('problemInput', 'halo');
+
+        for ($i = 0; $i < 90; $i++) {
+            $component->call('startNewProblem');
+            if ($i % 20 === 19) {
+                $this->travel(61)->seconds();
+            }
+        }
+
+        $component->assertSee('Batas interaksi mode coba tercapai');
+        $this->assertSame(80, RateLimiter::attempts('clarvo:tutor:guest_ip_day:'.sha1('127.0.0.1')));
+    }
+
+    public function test_sign_ups_are_capped_per_network_per_hour(): void
+    {
+        config()->set('tuntas.sign_ups_per_ip_per_hour', 3);
+        $auth = app(TuntasAuthService::class);
+        $joinCode = $this->classJoinCode();
+
+        $this->assertTrue($auth->registerTeacher('Guru', 'guru-baru@contoh.id', '10B', 'rahasia123')['ok']);
+        $this->assertTrue($auth->registerStudent($joinCode, 'T01', '4821')['ok']);
+        $this->assertFalse($auth->registerIndividual('A', 'bukan-email', 'rahasia123')['ok']);
+        $this->assertTrue($auth->registerIndividual('A', 'a@contoh.id', 'rahasia123')['ok']);
+
+        foreach ([
+            $auth->registerTeacher('Guru', 'guru-lagi@contoh.id', '10C', 'rahasia123'),
+            $auth->registerStudent($joinCode, 'T02', '4821'),
+            $auth->registerIndividual('B', 'b@contoh.id', 'rahasia123'),
+        ] as $blocked) {
+            $this->assertFalse($blocked['ok']);
+            $this->assertStringContainsString('Terlalu banyak pendaftaran', $blocked['error']);
+        }
+
+        $this->travel(61)->minutes();
+        $this->assertTrue($auth->registerIndividual('B', 'b@contoh.id', 'rahasia123')['ok']);
+    }
+
+    public function test_one_network_cannot_use_up_the_whole_gemini_budget(): void
+    {
+        config()->set('services.gemini.api_key', 'kunci-uji');
+        config()->set('services.gemini.daily_limit_per_ip', 2);
+        Http::fake(['*' => Http::response([
+            'candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => 'Coba cek lagi ya.']]]]],
+        ])]);
+        $gemini = app(GeminiSocraticService::class);
+
+        for ($i = 0; $i < 3; $i++) {
+            $gemini->rewordFeedback('Periksa kembali masukanmu.');
+        }
+        Http::assertSentCount(2);
+
+        // Jaringan lain tetap punya jatah.
+        request()->server->set('REMOTE_ADDR', '203.0.113.9');
+        $this->assertSame('Coba cek lagi ya.', $gemini->rewordFeedback('Periksa kembali masukanmu.'));
+        Http::assertSentCount(3);
     }
 }

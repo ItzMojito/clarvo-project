@@ -22,17 +22,21 @@ class GeminiSocraticService
 
     private function withinDailyBudget(): bool
     {
-        $limit = (int) config('services.gemini.daily_limit', 3000);
-        if ($limit <= 0) {
-            return true;
-        }
+        $day = now()->toDateString();
+        // Nilai 0 atau kurang mematikan batas yang bersangkutan.
+        $limits = array_filter([
+            'clarvo:gemini:daily:'.$day => (int) config('services.gemini.daily_limit', 3000),
+            'clarvo:gemini:ip_day:'.$day.':'.sha1((string) (request()?->ip() ?? 'cli')) => (int) config('services.gemini.daily_limit_per_ip', 1000),
+        ], fn (int $limit) => $limit > 0);
 
-        $key = 'clarvo:gemini:daily:'.now()->toDateString();
-        if (RateLimiter::tooManyAttempts($key, $limit)) {
-            return false;
+        foreach ($limits as $key => $limit) {
+            if (RateLimiter::tooManyAttempts($key, $limit)) {
+                return false;
+            }
         }
-
-        RateLimiter::hit($key, 86400);
+        foreach (array_keys($limits) as $key) {
+            RateLimiter::hit($key, 86400);
+        }
 
         return true;
     }

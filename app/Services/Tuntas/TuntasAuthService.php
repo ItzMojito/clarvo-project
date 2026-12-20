@@ -162,6 +162,10 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? "Student code {$code} is already registered. Please sign in or pick another code." : "Kode Pelajar {$code} sudah terdaftar. Silakan masuk atau gunakan kode lain."];
         }
 
+        if ($blocked = $this->checkSignUpLimit($en)) {
+            return $blocked;
+        }
+
         $pinHash = Hash::make($pinTrim);
         try {
             $learnerId = DB::table('learners')->insertGetId([
@@ -188,6 +192,7 @@ class TuntasAuthService
             'pin_mark' => self::pinMark($pinHash),
         ];
         $this->establishAuthSession($auth);
+        $this->recordSignUp();
 
         return ['ok' => true, 'auth' => $auth];
     }
@@ -388,6 +393,10 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? 'That email is already registered. Please sign in.' : 'Email tersebut sudah terdaftar. Silakan masuk ke akunmu.'];
         }
 
+        if ($blocked = $this->checkSignUpLimit($en)) {
+            return $blocked;
+        }
+
         try {
             $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $class, $password) {
                 [$simLearnerId, $simCode] = $this->insertPrivateLearner('SIM', $class);
@@ -428,6 +437,7 @@ class TuntasAuthService
         }
 
         $this->establishAuthSession($auth);
+        $this->recordSignUp();
 
         return ['ok' => true, 'auth' => $auth];
     }
@@ -489,6 +499,10 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? 'Email is already registered. Please sign in via the Sign in tab.' : 'Email sudah terdaftar. Silakan masuk melalui tab Masuk.'];
         }
 
+        if ($blocked = $this->checkSignUpLimit($en)) {
+            return $blocked;
+        }
+
         try {
             $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $password) {
                 [$learnerId, $privCode] = $this->insertPrivateLearner('IND', 'Mandiri');
@@ -519,6 +533,7 @@ class TuntasAuthService
         }
 
         $this->establishAuthSession($auth);
+        $this->recordSignUp();
 
         return ['ok' => true, 'auth' => $auth];
     }
@@ -696,6 +711,31 @@ class TuntasAuthService
         RateLimiter::clear($keys['acct_ip']['key']);
         RateLimiter::clear($keys['acct']['key']);
         RateLimiter::clear($keys['acct_hour']['key']);
+    }
+
+    private function signUpLimitKey(): string
+    {
+        return 'clarvo:signup:ip_hour:'.sha1((string) (request()?->ip() ?? 'cli'));
+    }
+
+    private function checkSignUpLimit(bool $en): ?array
+    {
+        if (! RateLimiter::tooManyAttempts($this->signUpLimitKey(), (int) config('tuntas.sign_ups_per_ip_per_hour', 60))) {
+            return null;
+        }
+        $minutes = (int) ceil(max(1, RateLimiter::availableIn($this->signUpLimitKey())) / 60);
+
+        return [
+            'ok' => false,
+            'error' => $en
+                ? "Too many sign-ups from this network. Try again in {$minutes} minutes."
+                : "Terlalu banyak pendaftaran dari jaringan ini. Coba lagi dalam {$minutes} menit.",
+        ];
+    }
+
+    private function recordSignUp(): void
+    {
+        RateLimiter::hit($this->signUpLimitKey(), 3600);
     }
 
     private function normalizeCode(string $code): string

@@ -62,8 +62,8 @@ A learner enters a problem, or picks an example, and works through it step by st
 - **Hints, never answers.** The learner can ask for a hint at any step. The tutor never shows the final answer.
 - **Review before retrying.** A wrong answer at step 1, or three wrong answers at a gate, leads to a short review and then new numbers. After three wrong answers the teacher dashboard flags the learner.
 - **Re-check in a later session.** When a prerequisite was mastered more than 24 hours ago (`TUNTAS_RECHECK_AFTER_HOURS`), the next session opens with one gate question on new numbers instead of skipping ahead.
-- **Three ways in.** Students join with a class code and a learner code (optionally a PIN). Teachers sign in with email and password. Individual learners sign in or continue as a guest; their sessions are private.
-- **Teacher dashboard.** One row per learner in the teacher's class (excluding private learners): current step, weakest concept, hints per step, and a "needs help" flag, with filters and search. It refreshes every 15 seconds.
+- **Three ways in.** Students sign up with the join code their teacher shares, a learner code and a PIN of 4 to 6 digits. Teachers sign in with email and password, and can reset a student's PIN from the dashboard. Individual learners sign in or continue as a guest; their sessions are private.
+- **Teacher dashboard.** One row per learner in the teacher's class (excluding private learners), including those who haven't started yet: current step, weakest concept, hints per step, and a "needs help" flag, with filters and search. It refreshes every 15 seconds.
 
 ## How it works
 
@@ -104,7 +104,7 @@ FastAPI, port 8001   optional
 - PHP 8.4.1 or newer, with `pdo_sqlite`, `curl`, `openssl` and `mbstring`. The Symfony 8 packages in `composer.lock` refuse older versions, so the PHP 8.2 bundled with XAMPP is not enough.
 - Composer
 - Node.js (LTS)
-- Python 3.10 or newer, for the SymPy service
+- Python 3.11 or newer, for the SymPy service
 
 ## Setup
 

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Services\Tuntas\GateControllerService;
 use App\Services\Tuntas\TuntasAuthService;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -225,5 +226,105 @@ class StudentPinTest extends TestCase
         $auth->logout();
 
         return (string) $res['pin'];
+    }
+
+    public function test_guesses_with_the_wrong_class_do_not_lock_the_student_out(): void
+    {
+        $joinCode = $this->classJoinCode();
+        $this->registerStudent($joinCode, 'P08', '4821');
+        $auth = app(TuntasAuthService::class);
+        $auth->logout();
+
+        $this->guessWrong(fn () => $auth->loginStudent('Class 12Z', 'P08', '0000'));
+
+        $this->fromAnotherNetwork();
+        $this->assertTrue($auth->loginStudent($joinCode, 'P08', '4821')['ok']);
+    }
+
+    public function test_a_browser_that_signed_in_before_is_not_locked_out_by_someone_else(): void
+    {
+        $joinCode = $this->classJoinCode();
+        $this->registerStudent($joinCode, 'P09', '4821');
+        $ownBrowser = $this->rememberedBrowser();
+        $auth = app(TuntasAuthService::class);
+        $auth->logout();
+
+        // Teman sekelas di Wi-Fi yang sama, tahu kelas dan kode pelajarnya.
+        $this->guessWrong(fn () => $auth->loginStudent($joinCode, 'P09', '0000'));
+        $this->assertStringContainsString('Terlalu banyak', $auth->loginStudent($joinCode, 'P09', '4821')['error']);
+
+        $this->useBrowser($ownBrowser);
+        $this->assertTrue($auth->loginStudent($joinCode, 'P09', '4821')['ok']);
+    }
+
+    public function test_a_remembered_browser_still_has_its_own_guess_limit(): void
+    {
+        $joinCode = $this->classJoinCode();
+        $this->registerStudent($joinCode, 'P10', '4821');
+        $this->useBrowser($this->rememberedBrowser());
+        $auth = app(TuntasAuthService::class);
+        $auth->logout();
+
+        $this->guessWrong(fn () => $auth->loginStudent($joinCode, 'P10', '0000'));
+
+        $this->assertStringContainsString('Terlalu banyak', $auth->loginStudent($joinCode, 'P10', '4821')['error']);
+    }
+
+    public function test_a_pin_reset_makes_the_browser_a_stranger_again(): void
+    {
+        $joinCode = $this->classJoinCode();
+        $this->registerStudent($joinCode, 'P11', '4821');
+        $oldBrowser = $this->rememberedBrowser();
+        $tempPin = $this->resetPinAsOwner($joinCode, 'P11');
+        $auth = app(TuntasAuthService::class);
+
+        $this->guessWrong(fn () => $auth->loginStudent($joinCode, 'P11', '0000'));
+
+        $this->useBrowser($oldBrowser);
+        $this->assertStringContainsString('Terlalu banyak', $auth->loginStudent($joinCode, 'P11', $tempPin)['error']);
+    }
+
+    public function test_a_teachers_own_browser_is_not_locked_out_either(): void
+    {
+        $auth = app(TuntasAuthService::class);
+        $auth->registerTeacher('Bu Tia', 'tia@sekolah.sch.id', '10D', 'gurupass123');
+        $ownBrowser = $this->rememberedBrowser();
+        $auth->logout();
+
+        $this->guessWrong(fn () => $auth->loginTeacher('tia@sekolah.sch.id', 'salah'));
+        $this->assertFalse($auth->loginTeacher('tia@sekolah.sch.id', 'gurupass123')['ok']);
+
+        $this->useBrowser($ownBrowser);
+        $this->assertTrue($auth->loginTeacher('tia@sekolah.sch.id', 'gurupass123')['ok']);
+    }
+
+    /** 20 tebakan dalam sekitar empat menit: cukup untuk mengunci akun selama sejam. */
+    private function guessWrong(\Closure $attempt): void
+    {
+        for ($minute = 0; $minute < 5; $minute++) {
+            for ($i = 0; $i < 4; $i++) {
+                $attempt();
+            }
+            $this->travel(61)->seconds();
+        }
+    }
+
+    private function fromAnotherNetwork(): void
+    {
+        request()->server->set('REMOTE_ADDR', '203.0.113.9');
+    }
+
+    private function rememberedBrowser(): string
+    {
+        $cookie = Cookie::queued(TuntasAuthService::KNOWN_BROWSER_COOKIE);
+        $this->assertNotNull($cookie);
+        Cookie::unqueue(TuntasAuthService::KNOWN_BROWSER_COOKIE);
+
+        return (string) $cookie->getValue();
+    }
+
+    private function useBrowser(string $cookie): void
+    {
+        request()->cookies->set(TuntasAuthService::KNOWN_BROWSER_COOKIE, $cookie);
     }
 }

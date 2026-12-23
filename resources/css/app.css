@@ -1168,6 +1168,7 @@ html:not([data-clarvo-lang="en"]) [data-locale="en"] {
     isolation: isolate;
     padding: var(--lang-switch-pad);
     border-radius: var(--lang-switch-radius);
+    cursor: pointer;
 }
 
 .lang-switch--pill {

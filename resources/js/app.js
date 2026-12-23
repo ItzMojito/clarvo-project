@@ -362,6 +362,21 @@ function applyAuthRoleOptimistically(targetRole) {
 
 let pendingLocaleTarget = null;
 
+// Seluruh pil bahasa adalah satu saklar: klik di bahasa yang sedang aktif atau di tepinya diteruskan ke bahasa satunya.
+document.addEventListener(
+    'click',
+    (event) => {
+        const langSwitch = event.target.closest?.('[data-lang-switch]');
+        if (!langSwitch) return;
+        const clicked = event.target.closest('[data-lang-btn]');
+        if (clicked && !clicked.classList.contains('is-active')) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        langSwitch.querySelector('[data-lang-btn]:not(.is-active)')?.click();
+    },
+    true,
+);
+
 function syncLangSwitchesVisual(targetLang) {
     document.querySelectorAll('[data-lang-switch]').forEach((sw) => {
         sw.dataset.activeLang = targetLang;

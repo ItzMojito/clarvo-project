@@ -34,7 +34,7 @@ class MultiTopicSupportAndOnboardingTest extends TestCase
             ->assertSee('Buat akun Clarvo')
             ->assertDontSee('TUNTAS');
 
-        app(TuntasAuthService::class)->registerStudent('Class 10A', 'S21');
+        app(TuntasAuthService::class)->registerStudent($this->classJoinCode(), 'S21', '2468');
 
         $this->get(route('tuntas.workspace'))
             ->assertStatus(200)
@@ -58,8 +58,9 @@ class MultiTopicSupportAndOnboardingTest extends TestCase
         Livewire::test('pages::tuntas.landing')
             ->set('authMode', 'register')
             ->set('authRole', 'student')
-            ->set('studentClass', 'Class 10A')
+            ->set('studentClass', $this->classJoinCode())
             ->set('studentCode', 'S22')
+            ->set('studentPin', '2468')
             ->call('submitStudentAuth')
             ->assertRedirect(route('tuntas.workspace'));
 

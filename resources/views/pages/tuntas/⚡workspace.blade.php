@@ -31,14 +31,35 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
     public int $guestSessionsUsed = 0;
     #[Locked]
     public int $guestSessionLimit = TuntasAuthService::GUEST_SESSION_LIMIT;
+    /** Pelajar tanpa PIN atau dengan PIN sementara harus membuat PIN sebelum ruang belajar terbuka. */
+    #[Locked]
+    public bool $needsPin = false;
+    public string $newPin = '';
+    public string $newPinConfirm = '';
+    public ?string $pinError = null;
     public string $problemInput = 'x^2 - 5x + 6 = 0';
     public string $microAnswer = '';
     public array $messages = []; // In-memory only (tidak disimpan ke DB sesuai esai)
     public ?string $formError = null;
     public ?array $lastResult = null;
 
+    /** Diisi ulang di setiap request; aksi berhenti kalau sesi pelajar baru saja dikeluarkan. */
+    private bool $signedOut = false;
+
+    public function boot(TuntasAuthService $authService): void
+    {
+        if ($authService->signOutIfPinChanged()) {
+            $this->signedOut = true;
+            $this->redirectRoute('tuntas.landing', ['auth' => 'login', 'role' => 'student']);
+        }
+    }
+
     public function mount(TuntasAuthService $authService): void
     {
+        if ($this->signedOut) {
+            return;
+        }
+
         $this->lang = TuntasAuthService::locale();
         $this->syncAuthActor($authService);
     }
@@ -53,17 +74,21 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $this->isPrivate = (bool) ($auth['is_private'] ?? true);
         $this->isGuest = $authService->isGuest($auth);
         $this->guestSessionsUsed = $this->isGuest ? $authService->guestSessionsUsed() : 0;
+        $this->needsPin = $authService->isPinSetupRequired($auth);
 
         return $auth;
     }
 
     private function ownedSession(TuntasAuthService $authService): ?object
     {
-        if (!$this->sessionId) {
+        if ($this->signedOut || !$this->sessionId) {
             return null;
         }
 
         $auth = $this->syncAuthActor($authService);
+        if ($this->needsPin) {
+            return null;
+        }
         $learnerId = !empty($auth['learner_id'])
             ? (int) $auth['learner_id']
             : (int) DB::table('learners')->where('code', $auth['code'] ?? '')->value('id');
@@ -90,7 +115,10 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
     private function tutorRateLimitError(array $auth, bool $en): ?string
     {
-        $actorId = (string) ($auth['learner_id'] ?? $auth['code'] ?? session()->getId());
+        // Tamu dihitung per sesi browser: baris learner-nya baru dibuat di soal pertama, jadi ID-nya berubah di tengah jalan.
+        $actorId = $this->isGuest
+            ? 'guest:'.session()->getId()
+            : (string) ($auth['learner_id'] ?? $auth['code'] ?? session()->getId());
         $ip = (string) (request()?->ip() ?? 'cli');
 
         $actorMinuteKey = 'clarvo:tutor:actor:'.sha1($actorId);
@@ -104,13 +132,20 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         }
 
         if ($this->isGuest) {
+            // Dihitung per IP per hari: tamu baru tanpa cookie tidak mendapat jatah baru.
+            $guestIpDayKey = 'clarvo:tutor:guest_ip_day:'.sha1($ip);
+            if (RateLimiter::tooManyAttempts($guestIpDayKey, (int) config('tuntas.guest_tutor_requests_per_ip_per_day', 400))) {
+                return $en
+                    ? 'The trial limit for this network is used up for today. Sign in or sign up to keep going.'
+                    : 'Batas interaksi mode coba dari jaringan ini sudah habis untuk hari ini. Masuk atau daftar untuk lanjut.';
+            }
+
             $guestHourKey = 'clarvo:tutor:guest_hour:'.sha1($actorId);
             if (RateLimiter::tooManyAttempts($guestHourKey, 80)) {
                 return $en
                     ? 'Trial interaction limit reached. Please sign in or wait before trying again.'
                     : 'Batas interaksi mode coba tercapai. Silakan masuk ke akun atau tunggu beberapa saat.';
             }
-            RateLimiter::hit($guestHourKey, 3600);
         }
 
         $ipKey = 'clarvo:tutor:ip:'.sha1($ip);
@@ -122,10 +157,32 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                 : "Terlalu banyak permintaan dari jaringan ini. Tunggu {$seconds} detik.";
         }
 
+        // Baru dihitung setelah semua batas lolos, supaya permintaan yang ditolak tidak menghabiskan jatah jaringan.
+        if ($this->isGuest) {
+            RateLimiter::hit($guestIpDayKey, 86400);
+            RateLimiter::hit($guestHourKey, 3600);
+        }
         RateLimiter::hit($actorMinuteKey, 60);
         RateLimiter::hit($ipKey, 60);
 
         return null;
+    }
+
+    public function savePin(TuntasAuthService $authService): void
+    {
+        if ($this->signedOut) {
+            return;
+        }
+
+        $res = $authService->setStudentPin($this->newPin, $this->newPinConfirm, $this->lang);
+        if (!$res['ok']) {
+            $this->pinError = $res['error'];
+
+            return;
+        }
+
+        $this->reset('newPin', 'newPinConfirm', 'pinError');
+        $this->syncAuthActor($authService);
     }
 
     public function setLang(string $lang): void
@@ -153,9 +210,16 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
     public function startNewProblem(GateControllerService $gate, TuntasAuthService $authService): void
     {
+        if ($this->signedOut) {
+            return;
+        }
+
         $this->formError = null;
         $en = $this->lang === 'en';
         $auth = $this->syncAuthActor($authService);
+        if ($this->needsPin) {
+            return;
+        }
 
         if ($limitMsg = $this->tutorRateLimitError($auth, $en)) {
             $this->formError = $limitMsg;
@@ -163,6 +227,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             return;
         }
 
+        $guestIpSessionKey = 'clarvo:guest:sessions:ip_day:'.sha1((string) (request()?->ip() ?? 'cli'));
         if ($this->isGuest) {
             $this->guestSessionsUsed = $authService->guestSessionsUsed();
             if ($this->guestSessionsUsed >= $this->guestSessionLimit) {
@@ -172,6 +237,16 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
                 return;
             }
+
+            if (RateLimiter::tooManyAttempts($guestIpSessionKey, (int) config('tuntas.guest_sessions_per_ip_per_day', 60))) {
+                $this->formError = $en
+                    ? 'The trial problem limit for this network is used up for today. Sign in or sign up to keep going.'
+                    : 'Batas soal mode coba dari jaringan ini sudah habis untuk hari ini. Masuk atau daftar untuk lanjut.';
+
+                return;
+            }
+
+            $auth = $authService->ensureGuestLearner();
         }
 
         $res = $gate->startSession(
@@ -179,7 +254,8 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
             $this->problemInput,
             (string) ($auth['class_name'] ?? $this->className),
             (bool) ($auth['is_private'] ?? $this->isPrivate),
-            $this->lang
+            $this->lang,
+            !empty($auth['learner_id']) ? (int) $auth['learner_id'] : null
         );
 
         if (!$res['ok']) {
@@ -189,6 +265,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
         if ($this->isGuest) {
             $this->guestSessionsUsed = $authService->incrementGuestSessionCount();
+            RateLimiter::hit($guestIpSessionKey, 86400);
         }
 
         $this->sessionId = $res['session_id'];
@@ -578,7 +655,40 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
     {{-- Main Body --}}
     <main id="main-content" tabindex="-1" class="flex-1 w-full" data-lang-swap>
-        @if (!$session)
+        @if ($needsPin)
+            {{-- Ruang belajar tertutup sampai pelajar membuat PIN sendiri --}}
+            <div class="max-w-md w-full mx-auto px-4 py-8 sm:py-12">
+                <section class="bg-white rounded-2xl border border-[#D9E4E0] shadow-sm p-6 sm:p-8 animate-flow-in" aria-labelledby="set-pin-heading">
+                    <h2 id="set-pin-heading" class="text-lg sm:text-xl font-bold text-[#0B352D]">
+                        {{ $en ? 'Set your PIN first' : 'Buat PIN dulu' }}
+                    </h2>
+                    <p class="text-sm text-[#526B65] mt-1.5 max-w-[55ch]">
+                        {{ $en
+                            ? "Code {$learnerCode} has no PIN of its own yet. Pick 4 to 6 digits so nobody else can sign in with your code."
+                            : "Kode {$learnerCode} belum punya PIN sendiri. Pilih 4 sampai 6 angka supaya orang lain tidak bisa masuk dengan kodemu." }}
+                    </p>
+                    <form wire:submit="savePin" class="space-y-4 mt-5">
+                        <div>
+                            <label for="set-pin" class="block text-sm font-semibold text-[#0B352D] mb-1.5">{{ $en ? 'New PIN' : 'PIN baru' }}</label>
+                            <input id="set-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" required wire:model="newPin"
+                                class="w-full rounded-xl border border-[#C7D6D1] bg-[#FAFDFC] px-3.5 py-3 text-base text-[#0B352D] focus:bg-white focus:border-[#0B352D]">
+                        </div>
+                        <div>
+                            <label for="set-pin-confirm" class="block text-sm font-semibold text-[#0B352D] mb-1.5">{{ $en ? 'Type it again' : 'Ketik sekali lagi' }}</label>
+                            <input id="set-pin-confirm" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" required wire:model="newPinConfirm"
+                                @if ($pinError) aria-describedby="set-pin-error" aria-invalid="true" @endif
+                                class="w-full rounded-xl border border-[#C7D6D1] bg-[#FAFDFC] px-3.5 py-3 text-base text-[#0B352D] focus:bg-white focus:border-[#0B352D]">
+                        </div>
+                        @if ($pinError)
+                            <p id="set-pin-error" role="alert" class="text-sm font-semibold text-[#9B2C2C]">{{ $pinError }}</p>
+                        @endif
+                        <button type="submit" class="w-full py-3 rounded-xl bg-[#0B352D] hover:bg-[#134A3F] text-white text-sm font-bold transition cursor-pointer min-h-[46px]">
+                            {{ $en ? 'Save PIN and open the workspace' : 'Simpan PIN dan buka ruang belajar' }}
+                        </button>
+                    </form>
+                </section>
+            </div>
+        @elseif (!$session)
             <div class="max-w-xl w-full mx-auto px-4 py-8 sm:py-12">
                 <section class="bg-white rounded-2xl border border-[#D9E4E0] shadow-sm overflow-hidden animate-flow-in animate-flow-delay-1">
 

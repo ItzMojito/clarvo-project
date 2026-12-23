@@ -16,6 +16,11 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
     public string $teacherName = 'Pengajar';
     #[Locked]
     public string $teacherClass = 'Class X-2';
+    /** PIN sementara hasil reset, hanya ditampilkan sekali ke guru yang mereset. */
+    #[Locked]
+    public ?array $resetNotice = null;
+    #[Locked]
+    public ?string $resetError = null;
 
     public function mount(TuntasAuthService $authService): mixed
     {
@@ -39,6 +44,13 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
             lang: $this->lang,
             title: $this->lang === 'en' ? 'Clarvo · Teacher Dashboard' : 'Clarvo · Dasbor Guru'
         );
+    }
+
+    public function resetPin(int $learnerId, TuntasAuthService $authService): void
+    {
+        $res = $authService->resetStudentPin($learnerId, $this->lang);
+        $this->resetNotice = $res['ok'] ? ['code' => $res['code'], 'pin' => $res['pin']] : null;
+        $this->resetError = $res['ok'] ? null : $res['error'];
     }
 
     public function setFilter(string $filter): void
@@ -109,27 +121,34 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
             return [
                 'rows'  => collect(),
                 'stats' => ['total' => 0, 'needs_help' => 0, 'completed' => 0, 'active' => 0],
+                'classrooms' => collect(),
             ];
         }
 
         $this->teacherName = $auth['name'] ?? ($en ? 'Instructor' : 'Pengajar');
         $this->teacherClass = $auth['class_name'] ?? 'Class X-2';
-        $classVariants = TuntasAuthService::classFilterVariants($this->teacherClass);
 
-        $sessions = $classVariants === []
+        // Dasbor hanya memuat kelas milik guru ini; nama kelas yang sama milik guru lain tidak ikut terbaca.
+        $classrooms = DB::table('classrooms')
+            ->where('teacher_user_id', (int) ($auth['user_id'] ?? 0))
+            ->orderBy('id')
+            ->get(['id', 'name', 'join_code', 'is_demo']);
+        $classroomIds = $classrooms->pluck('id')->all();
+
+        $sessions = $classroomIds === []
             ? collect()
-            : DB::table('learning_sessions as ls')
-                ->join('learners as l', 'l.id', '=', 'ls.learner_id')
+            // leftJoin: pelajar yang baru bergabung tetap tampil, supaya guru tahu mereka masuk dan bisa mereset PIN-nya.
+            : DB::table('learners as l')
+                ->leftJoin('learning_sessions as ls', 'ls.learner_id', '=', 'l.id')
                 ->where('l.is_private', false)
-                ->whereIn(DB::raw('LOWER(TRIM(l.class_name))'), $classVariants)
+                ->whereIn('l.classroom_id', $classroomIds)
                 ->select(
-                    'ls.id', 'ls.learner_id', 'l.code as learner_code', 'l.class_name',
+                    'ls.id', 'l.id as learner_id', 'l.code as learner_code', 'l.class_name',
                     'ls.original_problem_latex', 'ls.status', 'ls.current_step_label',
                     'ls.completed_steps_count', 'ls.hints_used', 'ls.needs_help_note', 'ls.updated_at'
                 )
                 ->orderByDesc('ls.updated_at')
                 ->get()
-                ->filter(fn ($s): bool => TuntasAuthService::classesMatch($s->class_name, $this->teacherClass))
                 // Satu baris per pelajar: sesi terbarunya (baris sudah urut dari yang terbaru).
                 ->unique('learner_id')
                 ->values();
@@ -158,20 +177,20 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
             $hintsPerStep = number_format($hintsPerStepRaw, 2, $dec, $thou);
 
             return (object) [
-                'id'             => $s->id,
+                'learner_id'     => (int) $s->learner_id,
                 'code'           => $s->learner_code,
                 'class_name'     => $s->class_name,
-                'status'         => $s->status,
-                'problem'        => $s->original_problem_latex,
-                'current_step'   => $this->stepLabel($s->current_step_label),
+                'status'         => $s->status ?? 'new',
+                'problem'        => $s->original_problem_latex ?? '-',
+                'current_step'   => $s->id ? $this->stepLabel($s->current_step_label) : ($this->lang === 'en' ? 'Not started' : 'Belum mulai'),
                 'weakest_name'   => $weakestName,
                 'weakest_score'  => $weakestScore,
                 'weakest_label'  => "{$weakestName} (" . number_format($weakestScore, 2, $dec, $thou) . ')',
                 'hints_used'     => (int) $s->hints_used,
                 'hints_ratio'    => $hintsPerStepRaw,
-                'hints_label'    => "{$s->hints_used} ({$hintsPerStep})",
+                'hints_label'    => (int) $s->hints_used." ({$hintsPerStep})",
                 'needs_help'     => $this->helpNote($s->needs_help_note),
-                'last_activity'  => \Carbon\Carbon::parse($s->updated_at)->format('d/m/Y, H:i'),
+                'last_activity'  => $s->updated_at ? \Carbon\Carbon::parse($s->updated_at)->format('d/m/Y, H:i') : '-',
             ];
         });
 
@@ -197,6 +216,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
         return [
             'rows'  => $filtered,
             'stats' => $stats,
+            'classrooms' => $classrooms,
         ];
     }
 };
@@ -230,6 +250,22 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                     {{ $en ? 'Target score 0.85' : 'Target skor 0,85' }}
                 </span>
             </div>
+
+            {{-- Kode gabung: satu-satunya cara pelajar masuk ke kelas ini --}}
+            @foreach ($classrooms as $classroom)
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-sm text-[#D2E3DB]" data-join-code="{{ $classroom->join_code }}">
+                    <span class="font-semibold text-white">{{ $classroom->name }}</span>
+                    <span>{{ $en ? 'Join code' : 'Kode gabung' }}</span>
+                    <span class="font-mono text-base font-bold tracking-widest text-[#EBB134] select-all">{{ $classroom->join_code }}</span>
+                    <span class="text-[#9DC4B9]">
+                        @if ($classroom->is_demo)
+                            {{ $en ? 'Demo class, closed to new students.' : 'Kelas demo, tertutup untuk pelajar baru.' }}
+                        @else
+                            {{ $en ? 'Students enter this code when they sign up.' : 'Pelajar memasukkan kode ini saat mendaftar.' }}
+                        @endif
+                    </span>
+                </div>
+            @endforeach
 
             {{-- Summary KPI Cards Inside Kawung Header --}}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -316,6 +352,22 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                 </div>
             </div>
 
+            @if ($resetNotice)
+                <div role="status" class="rounded-xl border border-[#EBB134] bg-[#FBEFCF] px-4 py-3 text-sm text-[#0B352D]">
+                    <p class="font-bold">
+                        {{ $en ? "Temporary PIN for {$resetNotice['code']}:" : "PIN sementara untuk {$resetNotice['code']}:" }}
+                        <span class="font-mono text-base tracking-widest select-all">{{ $resetNotice['pin'] }}</span>
+                    </p>
+                    <p class="mt-0.5">
+                        {{ $en
+                            ? 'Give it to the student. It works once: they must choose their own PIN right after signing in. It will not be shown again.'
+                            : 'Berikan ke pelajar. PIN ini hanya untuk sekali masuk: pelajar wajib membuat PIN sendiri setelahnya. PIN ini tidak ditampilkan lagi.' }}
+                    </p>
+                </div>
+            @elseif ($resetError)
+                <p role="alert" class="rounded-xl border border-[#E7B4B4] bg-[#FBEAEA] px-4 py-3 text-sm font-semibold text-[#9B2C2C]">{{ $resetError }}</p>
+            @endif
+
             {{-- Accessible Responsive Data Table --}}
             @if ($rows->isEmpty())
                 <div class="rounded-xl border border-dashed border-[#C7D6D1] bg-[#FAFDFC] p-10 text-center space-y-2">
@@ -343,6 +395,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                                 <th scope="col">{{ $en ? 'Hints (per step)' : 'Petunjuk (per langkah)' }}</th>
                                 <th scope="col">{{ $en ? 'Needs help' : 'Perlu bantuan' }}</th>
                                 <th scope="col">{{ $en ? 'Last activity' : 'Aktivitas terakhir' }}</th>
+                                <th scope="col">PIN</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -352,7 +405,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                                     $passedGate = $r->weakest_score >= 0.85;
                                     $highHintRatio = $r->hints_ratio > 1.0;
                                 @endphp
-                                <tr wire:key="teacher-row-{{ $r->id }}">
+                                <tr wire:key="teacher-row-{{ $r->learner_id }}">
                                     <th scope="row">
                                         <div class="flex items-center gap-2">
                                             <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#EAF2EF] text-kawung-forest border border-[#C8D7D2] text-kawung-forest font-bold text-sm shrink-0">
@@ -416,6 +469,17 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                                     </td>
                                     <td data-label="{{ $en ? 'Last activity' : 'Aktivitas terakhir' }}" class="text-sm font-medium text-kawung-muted tabular-nums whitespace-nowrap">
                                         {{ $r->last_activity }}
+                                    </td>
+                                    <td data-label="PIN">
+                                        <button
+                                            type="button"
+                                            wire:click="resetPin({{ $r->learner_id }})"
+                                            wire:confirm="{{ $en ? "Reset the PIN for {$r->code}? Their current PIN stops working." : "Reset PIN {$r->code}? PIN lamanya tidak berlaku lagi." }}"
+                                            aria-label="{{ $en ? "Reset PIN for {$r->code}" : "Reset PIN {$r->code}" }}"
+                                            class="inline-flex items-center min-h-11 px-3 rounded-lg border border-[#C7D6D1] text-sm font-semibold text-[#0B352D] hover:bg-[#EAF2EF] cursor-pointer whitespace-nowrap"
+                                        >
+                                            {{ $en ? 'Reset PIN' : 'Reset PIN' }}
+                                        </button>
                                     </td>
                                 </tr>
                             @endforeach

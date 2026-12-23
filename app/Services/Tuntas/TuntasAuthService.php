@@ -2,6 +2,7 @@
 
 namespace App\Services\Tuntas;
 
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -18,6 +19,35 @@ class TuntasAuthService
     public const GUEST_SESSION_LIMIT = 3;
 
     public const GUEST_SESSION_COUNT_SESSION_KEY = 'clarvo_guest_session_count';
+
+    public const DEMO_TEACHER_EMAIL = 'guru@tuntas.local';
+
+    // Tanpa 0/O dan 1/I supaya kode gabung tidak salah baca saat didikte di kelas.
+    private const JOIN_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+    public static function generateJoinCode(): string
+    {
+        do {
+            $code = '';
+            for ($i = 0; $i < 6; $i++) {
+                $code .= self::JOIN_CODE_ALPHABET[random_int(0, strlen(self::JOIN_CODE_ALPHABET) - 1)];
+            }
+        } while (DB::table('classrooms')->where('join_code', $code)->exists());
+
+        return $code;
+    }
+
+    public static function normalizeJoinCode(string $raw): string
+    {
+        return strtoupper((string) preg_replace('/[\s-]+/', '', $raw));
+    }
+
+    private function findClassroomByJoinCode(string $raw): ?object
+    {
+        $code = self::normalizeJoinCode($raw);
+
+        return $code === '' ? null : DB::table('classrooms')->where('join_code', $code)->first();
+    }
 
     public static function locale(): string
     {
@@ -76,11 +106,22 @@ class TuntasAuthService
 
     public function logout(): void
     {
-        session()->forget([self::SESSION_KEY, self::WELCOME_SESSION_KEY]);
+        // Sesi lama dibuang seluruhnya (ID dan token CSRF baru); hanya bahasa dan jatah mode coba yang dibawa.
+        $keep = array_filter([
+            self::LOCALE_SESSION_KEY => session(self::LOCALE_SESSION_KEY),
+            self::GUEST_SESSION_COUNT_SESSION_KEY => session(self::GUEST_SESSION_COUNT_SESSION_KEY),
+        ], fn ($value) => $value !== null);
+
+        session()->invalidate();
+        session()->regenerateToken();
+        session($keep);
     }
 
     private function establishAuthSession(array $auth): void
     {
+        // ID sesi baru setiap kali masuk, supaya ID yang sempat diketahui orang lain sebelum login tidak ikut terautentikasi.
+        session()->regenerate();
+
         if (! $this->isGuest($auth)) {
             session()->forget(self::GUEST_SESSION_COUNT_SESSION_KEY);
         }
@@ -95,30 +136,51 @@ class TuntasAuthService
     {
         $en = $lang === 'en';
         $code = $this->normalizeCode($learnerCode);
-        $class = $this->normalizeClassName($classCode);
 
         if ($code === '' || strlen($code) > 20 || ! preg_match('/^[A-Z0-9_-]+$/', $code)) {
             return ['ok' => false, 'error' => $en ? 'Student code must use letters/numbers (e.g. S06), max 20 characters.' : 'Kode Pelajar wajib berupa huruf/angka (misal S06), maksimal 20 karakter.'];
         }
 
-        if ($class === '') {
-            return ['ok' => false, 'error' => $en ? 'Class code is required (e.g. 10A or X-2).' : 'Kode Kelas wajib diisi (misal 10A atau X-2).'];
+        $pinTrim = trim((string) $pin);
+        if (! self::isValidPin($pinTrim)) {
+            return ['ok' => false, 'error' => $en ? 'PIN must be 4 to 6 digits.' : 'PIN wajib 4 sampai 6 angka.'];
         }
+
+        // Pelajar hanya bisa masuk kelas lewat kode gabung dari gurunya, jadi nama kelas tidak lagi cukup.
+        $classroom = $this->findClassroomByJoinCode($classCode);
+        if (! $classroom) {
+            return ['ok' => false, 'error' => $en ? 'Class join code not found. Ask your teacher for the 6-character code.' : 'Kode gabung kelas tidak ditemukan. Minta kode 6 karakter dari gurumu.'];
+        }
+
+        if ($classroom->is_demo) {
+            return ['ok' => false, 'error' => $en ? 'The demo class does not take new students.' : 'Kelas demo tidak menerima pelajar baru.'];
+        }
+        $class = $classroom->name;
 
         $exists = DB::table('learners')->where('code', $code)->first();
         if ($exists) {
             return ['ok' => false, 'error' => $en ? "Student code {$code} is already registered. Please sign in or pick another code." : "Kode Pelajar {$code} sudah terdaftar. Silakan masuk atau gunakan kode lain."];
         }
 
-        $pinTrim = trim((string) $pin);
-        $learnerId = DB::table('learners')->insertGetId([
-            'code' => $code,
-            'class_name' => $class,
-            'is_private' => false,
-            'pin_hash' => $pinTrim !== '' ? Hash::make($pinTrim) : null,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        if ($blocked = $this->checkSignUpLimit($en)) {
+            return $blocked;
+        }
+
+        $pinHash = Hash::make($pinTrim);
+        try {
+            $learnerId = DB::table('learners')->insertGetId([
+                'code' => $code,
+                'class_name' => $class,
+                'classroom_id' => $classroom->id,
+                'is_private' => false,
+                'pin_hash' => $pinHash,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Pelajar lain mendaftarkan kode yang sama di detik yang sama, setelah cek di atas.
+            return ['ok' => false, 'error' => $en ? "Student code {$code} is already registered. Please sign in or pick another code." : "Kode Pelajar {$code} sudah terdaftar. Silakan masuk atau gunakan kode lain."];
+        }
 
         $auth = [
             'role' => 'student',
@@ -127,8 +189,10 @@ class TuntasAuthService
             'class_name' => $class,
             'name' => null,
             'is_private' => false,
+            'pin_mark' => self::pinMark($pinHash),
         ];
         $this->establishAuthSession($auth);
+        $this->recordSignUp();
 
         return ['ok' => true, 'auth' => $auth];
     }
@@ -143,7 +207,8 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? 'Enter your Class Code and anonymous Student Code.' : 'Masukkan Kode Kelas dan Kode Pelajar anonimmu.'];
         }
 
-        $throttleId = self::normalizeClassCore($classInput).'|'.$code;
+        // Dihitung per kode pelajar: kode gabung dan nama kelas tidak boleh jadi dua jatah tebakan terpisah.
+        $throttleId = $code;
         if ($blocked = $this->checkLoginThrottle('student', $throttleId, $en)) {
             return $blocked;
         }
@@ -153,7 +218,7 @@ class TuntasAuthService
             ->where('is_private', false)
             ->first();
 
-        if (! $learner || ! self::classesMatch($learner->class_name, $classInput)) {
+        if (! $learner || ! $this->learnerMatchesClassInput($learner, $classInput)) {
             $this->recordFailedLogin('student', $throttleId);
 
             return ['ok' => false, 'error' => $en ? 'Class Code and Student Code combination was not found.' : 'Kombinasi Kode Kelas dan Kode Pelajar tidak ditemukan.'];
@@ -174,10 +239,139 @@ class TuntasAuthService
             'class_name' => $learner->class_name,
             'name' => null,
             'is_private' => false,
+            // Akun lama tanpa PIN atau PIN sementara dari guru: ruang belajar terkunci sampai pelajar membuat PIN sendiri.
+            'needs_pin' => ! $learner->pin_hash || (bool) $learner->pin_must_change,
+            'pin_mark' => self::pinMark($learner->pin_hash),
         ];
         $this->establishAuthSession($auth);
 
         return ['ok' => true, 'auth' => $auth];
+    }
+
+    /** Penanda PIN yang berlaku saat masuk. Disimpan di sesi supaya hash PIN-nya sendiri tidak ikut tersimpan di sana. */
+    private static function pinMark(?string $pinHash): string
+    {
+        return sha1((string) $pinHash);
+    }
+
+    /**
+     * Mengeluarkan pelajar yang PIN-nya berganti sejak sesi ini masuk: direset guru, atau dibuat dari perangkat lain.
+     */
+    public function signOutIfPinChanged(): bool
+    {
+        $auth = $this->current();
+        if (($auth['role'] ?? null) !== 'student') {
+            return false;
+        }
+
+        $learner = DB::table('learners')->where('id', (int) ($auth['learner_id'] ?? 0))->first(['pin_hash']);
+        if ($learner && hash_equals(self::pinMark($learner->pin_hash), (string) ($auth['pin_mark'] ?? ''))) {
+            return false;
+        }
+
+        $this->logout();
+
+        return true;
+    }
+
+    public static function isValidPin(string $pin): bool
+    {
+        return (bool) preg_match('/^\d{4,6}$/', $pin);
+    }
+
+    public function isPinSetupRequired(?array $auth = null): bool
+    {
+        $target = $auth ?? $this->current();
+
+        return is_array($target) && ($target['role'] ?? null) === 'student' && ! empty($target['needs_pin']);
+    }
+
+    public function setStudentPin(string $pin, string $confirm, string $lang = 'id'): array
+    {
+        $en = $lang === 'en';
+        $auth = $this->current();
+        if (! $this->isPinSetupRequired($auth)) {
+            return ['ok' => false, 'error' => $en ? 'No PIN change is pending.' : 'Tidak ada PIN yang perlu dibuat.'];
+        }
+
+        $pin = trim($pin);
+        if (! self::isValidPin($pin)) {
+            return ['ok' => false, 'error' => $en ? 'PIN must be 4 to 6 digits.' : 'PIN wajib 4 sampai 6 angka.'];
+        }
+        if (! hash_equals($pin, trim($confirm))) {
+            return ['ok' => false, 'error' => $en ? 'The two PINs do not match.' : 'Kedua PIN tidak sama.'];
+        }
+
+        $oldHash = DB::table('learners')->where('id', (int) $auth['learner_id'])->value('pin_hash');
+        if ($oldHash && Hash::check($pin, $oldHash)) {
+            return ['ok' => false, 'error' => $en ? 'Choose a PIN that differs from the temporary one.' : 'Pilih PIN yang berbeda dari PIN sementara.'];
+        }
+
+        // Hanya berlaku kalau PIN belum berganti sejak sesi ini masuk, jadi layar lama tidak bisa menimpa PIN baru pelajar.
+        $newHash = Hash::make($pin);
+        $saved = hash_equals(self::pinMark($oldHash), (string) ($auth['pin_mark'] ?? ''))
+            && DB::table('learners')->where('id', (int) $auth['learner_id'])->where('pin_hash', $oldHash)->update([
+                'pin_hash' => $newHash,
+                'pin_must_change' => false,
+                'updated_at' => now(),
+            ]) === 1;
+        if (! $saved) {
+            return ['ok' => false, 'error' => $en ? 'This PIN has already been changed. Please sign in again.' : 'PIN ini sudah diganti. Silakan masuk lagi.'];
+        }
+        session([self::SESSION_KEY => array_merge($auth, ['needs_pin' => false, 'pin_mark' => self::pinMark($newHash)])]);
+
+        return ['ok' => true];
+    }
+
+    /**
+     * Guru mereset PIN pelajar di kelasnya sendiri dan mendapat PIN sementara 6 angka untuk diberikan ke pelajar.
+     */
+    public function resetStudentPin(int $learnerId, string $lang = 'id'): array
+    {
+        $en = $lang === 'en';
+        $auth = $this->current();
+        $notAllowed = ['ok' => false, 'error' => $en ? 'You can only reset PINs for students in your own class.' : 'Kamu hanya bisa mereset PIN pelajar di kelasmu sendiri.'];
+        if (! is_array($auth) || ($auth['role'] ?? null) !== 'teacher' || empty($auth['user_id'])) {
+            return $notAllowed;
+        }
+
+        $learner = DB::table('learners as l')
+            ->join('classrooms as c', 'c.id', '=', 'l.classroom_id')
+            ->where('l.id', $learnerId)
+            ->where('l.is_private', false)
+            ->where('c.teacher_user_id', (int) $auth['user_id'])
+            ->first(['l.id', 'l.code', 'c.is_demo']);
+        if (! $learner) {
+            return $notAllowed;
+        }
+
+        // Akun guru demo bersifat publik: PIN yang direset pengunjung akan merusak demo untuk semua orang.
+        if ($learner->is_demo) {
+            return ['ok' => false, 'error' => $en ? 'PINs in the demo class cannot be reset.' : 'PIN pelajar di kelas demo tidak bisa direset.'];
+        }
+
+        $tempPin = sprintf('%06d', random_int(0, 999999));
+        DB::table('learners')->where('id', $learner->id)->update([
+            'pin_hash' => Hash::make($tempPin),
+            'pin_must_change' => true,
+            'updated_at' => now(),
+        ]);
+        // Pelajar yang lupa PIN sering sudah terkunci karena salah tebak; PIN sementara harus langsung bisa dipakai.
+        $this->clearLoginThrottle('student', $learner->code);
+
+        return ['ok' => true, 'code' => $learner->code, 'pin' => $tempPin];
+    }
+
+    private function learnerMatchesClassInput(object $learner, string $classInput): bool
+    {
+        if ($learner->classroom_id) {
+            $joinCode = DB::table('classrooms')->where('id', $learner->classroom_id)->value('join_code');
+            if ($joinCode && hash_equals($joinCode, self::normalizeJoinCode($classInput))) {
+                return true;
+            }
+        }
+
+        return self::classesMatch($learner->class_name, $classInput);
     }
 
     public function registerTeacher(string $name, string $email, string $classCode, string $password, string $lang = 'id'): array
@@ -199,39 +393,51 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? 'That email is already registered. Please sign in.' : 'Email tersebut sudah terdaftar. Silakan masuk ke akunmu.'];
         }
 
-        $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $class, $password) {
-            $simCode = 'SIM-'.strtoupper(Str::random(6));
-            $simLearnerId = DB::table('learners')->insertGetId([
-                'code' => $simCode,
-                'class_name' => $class,
-                'is_private' => true,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        if ($blocked = $this->checkSignUpLimit($en)) {
+            return $blocked;
+        }
 
-            $userId = DB::table('users')->insertGetId([
-                'name' => $cleanName,
-                'email' => $cleanEmail,
-                'password' => Hash::make($password),
-                'role' => 'teacher',
-                'class_name' => $class,
-                'learner_id' => $simLearnerId,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        try {
+            $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $class, $password) {
+                [$simLearnerId, $simCode] = $this->insertPrivateLearner('SIM', $class);
 
-            return [
-                'role' => 'teacher',
-                'user_id' => $userId,
-                'learner_id' => $simLearnerId,
-                'code' => $simCode,
-                'class_name' => $class,
-                'name' => $cleanName,
-                'is_private' => true,
-            ];
-        });
+                $userId = DB::table('users')->insertGetId([
+                    'name' => $cleanName,
+                    'email' => $cleanEmail,
+                    'password' => Hash::make($password),
+                    'role' => 'teacher',
+                    'class_name' => $class,
+                    'learner_id' => $simLearnerId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                DB::table('classrooms')->insert([
+                    'teacher_user_id' => $userId,
+                    'name' => $class,
+                    'join_code' => self::generateJoinCode(),
+                    'is_demo' => false,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                return [
+                    'role' => 'teacher',
+                    'user_id' => $userId,
+                    'learner_id' => $simLearnerId,
+                    'code' => $simCode,
+                    'class_name' => $class,
+                    'name' => $cleanName,
+                    'is_private' => true,
+                ];
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Dua pendaftaran dengan email yang sama di waktu bersamaan: yang kedua mendapat pesan biasa, bukan error 500.
+            return ['ok' => false, 'error' => $en ? 'That email is already registered. Please sign in.' : 'Email tersebut sudah terdaftar. Silakan masuk ke akunmu.'];
+        }
 
         $this->establishAuthSession($auth);
+        $this->recordSignUp();
 
         return ['ok' => true, 'auth' => $auth];
     }
@@ -293,39 +499,41 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? 'Email is already registered. Please sign in via the Sign in tab.' : 'Email sudah terdaftar. Silakan masuk melalui tab Masuk.'];
         }
 
-        $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $password) {
-            $privCode = 'IND-'.strtoupper(Str::random(6));
-            $learnerId = DB::table('learners')->insertGetId([
-                'code' => $privCode,
-                'class_name' => 'Mandiri',
-                'is_private' => true,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        if ($blocked = $this->checkSignUpLimit($en)) {
+            return $blocked;
+        }
 
-            $userId = DB::table('users')->insertGetId([
-                'name' => $cleanName,
-                'email' => $cleanEmail,
-                'password' => Hash::make($password),
-                'role' => 'individual',
-                'class_name' => null,
-                'learner_id' => $learnerId,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        try {
+            $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $password) {
+                [$learnerId, $privCode] = $this->insertPrivateLearner('IND', 'Mandiri');
 
-            return [
-                'role' => 'individual',
-                'user_id' => $userId,
-                'learner_id' => $learnerId,
-                'code' => $privCode,
-                'class_name' => 'Mandiri',
-                'name' => $cleanName,
-                'is_private' => true,
-            ];
-        });
+                $userId = DB::table('users')->insertGetId([
+                    'name' => $cleanName,
+                    'email' => $cleanEmail,
+                    'password' => Hash::make($password),
+                    'role' => 'individual',
+                    'class_name' => null,
+                    'learner_id' => $learnerId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                return [
+                    'role' => 'individual',
+                    'user_id' => $userId,
+                    'learner_id' => $learnerId,
+                    'code' => $privCode,
+                    'class_name' => 'Mandiri',
+                    'name' => $cleanName,
+                    'is_private' => true,
+                ];
+            });
+        } catch (UniqueConstraintViolationException) {
+            return ['ok' => false, 'error' => $en ? 'Email is already registered. Please sign in via the Sign in tab.' : 'Email sudah terdaftar. Silakan masuk melalui tab Masuk.'];
+        }
 
         $this->establishAuthSession($auth);
+        $this->recordSignUp();
 
         return ['ok' => true, 'auth' => $auth];
     }
@@ -371,21 +579,13 @@ class TuntasAuthService
 
     public function enterGuestIndividual(string $name = 'Tamu'): array
     {
-        $privCode = 'IND-'.strtoupper(Str::random(6));
-        $learnerId = DB::table('learners')->insertGetId([
-            'code' => $privCode,
-            'class_name' => 'Mandiri',
-            'is_private' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
+        // Baris learner baru dibuat saat tamu memulai soal pertama (ensureGuestLearner), bukan di setiap kunjungan.
         $auth = [
             'role' => 'individual',
             'user_id' => null,
             'is_guest' => true,
-            'learner_id' => $learnerId,
-            'code' => $privCode,
+            'learner_id' => null,
+            'code' => null,
             'class_name' => 'Mandiri',
             'name' => $name,
             'is_private' => true,
@@ -395,16 +595,51 @@ class TuntasAuthService
         return $auth;
     }
 
+    /**
+     * Membuat learner privat berkode acak. Kode yang ternyata sudah dipakai dicoba ulang dengan kode baru, bukan jadi error 500.
+     *
+     * @return array{0: int, 1: string} [id, kode]
+     */
+    private function insertPrivateLearner(string $prefix, string $className): array
+    {
+        for ($attempt = 1; ; $attempt++) {
+            $code = $prefix.'-'.strtoupper(Str::random(6));
+            try {
+                // Transaksi bersarang = savepoint, jadi insert yang gagal tidak membatalkan transaksi pemanggil.
+                $id = DB::transaction(fn () => DB::table('learners')->insertGetId([
+                    'code' => $code,
+                    'class_name' => $className,
+                    'is_private' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]));
+
+                return [(int) $id, $code];
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt >= 5) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    public function ensureGuestLearner(): array
+    {
+        $auth = $this->current() ?? [];
+        if (! $this->isGuest($auth) || ! empty($auth['learner_id'])) {
+            return $auth;
+        }
+
+        [$learnerId, $code] = $this->insertPrivateLearner('IND', 'Mandiri');
+        $auth = array_merge($auth, ['learner_id' => $learnerId, 'code' => $code]);
+        session([self::SESSION_KEY => $auth]);
+
+        return $auth;
+    }
+
     private function ensurePrivateLearnerForUser(int $userId, string $prefix, string $className): int
     {
-        $code = $prefix.'-'.strtoupper(Str::random(6));
-        $learnerId = DB::table('learners')->insertGetId([
-            'code' => $code,
-            'class_name' => $className,
-            'is_private' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        [$learnerId] = $this->insertPrivateLearner($prefix, $className);
         DB::table('users')->where('id', $userId)->update(['learner_id' => $learnerId, 'updated_at' => now()]);
 
         return $learnerId;
@@ -423,9 +658,21 @@ class TuntasAuthService
                 'key' => "clarvo:login:{$scope}:acct:".sha1($identifier),
                 'max' => 10,
             ],
+            // Batas per jam: PIN 4 angka butuh ~3 minggu untuk ditebak habis, bukan kurang dari sehari.
+            'acct_hour' => [
+                'key' => "clarvo:login:{$scope}:acct_hour:".sha1($identifier),
+                'max' => 20,
+                'decay' => 3600,
+            ],
+            // Satu kelas biasanya keluar lewat satu IP sekolah: 30 salah ketik semenit tidak boleh mengunci semua.
             'ip' => [
                 'key' => 'clarvo:login:ip:'.sha1($ip),
-                'max' => 30,
+                'max' => 120,
+            ],
+            'ip_hour' => [
+                'key' => 'clarvo:login:ip_hour:'.sha1($ip),
+                'max' => 600,
+                'decay' => 3600,
             ],
         ];
     }
@@ -435,12 +682,15 @@ class TuntasAuthService
         foreach ($this->throttleKeys($scope, $identifier) as $entry) {
             if (RateLimiter::tooManyAttempts($entry['key'], $entry['max'])) {
                 $seconds = max(1, RateLimiter::availableIn($entry['key']));
+                $wait = $seconds > 90
+                    ? (int) ceil($seconds / 60).($en ? ' minutes' : ' menit')
+                    : $seconds.($en ? ' seconds' : ' detik');
 
                 return [
                     'ok' => false,
                     'error' => $en
-                        ? "Too many sign-in attempts. Try again in {$seconds} seconds."
-                        : "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik.",
+                        ? "Too many sign-in attempts. Try again in {$wait}."
+                        : "Terlalu banyak percobaan masuk. Coba lagi dalam {$wait}.",
                 ];
             }
         }
@@ -451,7 +701,7 @@ class TuntasAuthService
     private function recordFailedLogin(string $scope, string $identifier): void
     {
         foreach ($this->throttleKeys($scope, $identifier) as $entry) {
-            RateLimiter::hit($entry['key'], 60);
+            RateLimiter::hit($entry['key'], $entry['decay'] ?? 60);
         }
     }
 
@@ -460,6 +710,32 @@ class TuntasAuthService
         $keys = $this->throttleKeys($scope, $identifier);
         RateLimiter::clear($keys['acct_ip']['key']);
         RateLimiter::clear($keys['acct']['key']);
+        RateLimiter::clear($keys['acct_hour']['key']);
+    }
+
+    private function signUpLimitKey(): string
+    {
+        return 'clarvo:signup:ip_hour:'.sha1((string) (request()?->ip() ?? 'cli'));
+    }
+
+    private function checkSignUpLimit(bool $en): ?array
+    {
+        if (! RateLimiter::tooManyAttempts($this->signUpLimitKey(), (int) config('tuntas.sign_ups_per_ip_per_hour', 60))) {
+            return null;
+        }
+        $minutes = (int) ceil(max(1, RateLimiter::availableIn($this->signUpLimitKey())) / 60);
+
+        return [
+            'ok' => false,
+            'error' => $en
+                ? "Too many sign-ups from this network. Try again in {$minutes} minutes."
+                : "Terlalu banyak pendaftaran dari jaringan ini. Coba lagi dalam {$minutes} menit.",
+        ];
+    }
+
+    private function recordSignUp(): void
+    {
+        RateLimiter::hit($this->signUpLimitKey(), 3600);
     }
 
     private function normalizeCode(string $code): string

@@ -2,8 +2,10 @@
 
 namespace App\Console\Commands;
 
+use Database\Seeders\ClassDemoSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class ClarvoDemoReset extends Command
 {
@@ -31,7 +33,9 @@ class ClarvoDemoReset extends Command
         $learnerId = DB::table('learners')->insertGetId([
             'code' => self::RETURNING_LEARNER,
             'class_name' => 'Class X-2',
+            'classroom_id' => DB::table('classrooms')->where('join_code', ClassDemoSeeder::DEMO_JOIN_CODE)->value('id'),
             'is_private' => false,
+            'pin_hash' => Hash::make(ClassDemoSeeder::DEMO_STUDENT_PIN),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -50,7 +54,7 @@ class ClarvoDemoReset extends Command
             ]);
         }
 
-        $this->info('Data demo siap. Masuk sebagai siswa Class X-2 kode '.self::RETURNING_LEARNER.' untuk menunjukkan cek ulang.');
+        $this->info('Data demo siap. Masuk sebagai siswa Class X-2 kode '.self::RETURNING_LEARNER.' dengan PIN '.ClassDemoSeeder::DEMO_STUDENT_PIN.' untuk menunjukkan cek ulang.');
 
         return self::SUCCESS;
     }

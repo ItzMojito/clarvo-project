@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Tuntas\TuntasAuthService;
+use Database\Seeders\ClassDemoSeeder;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -13,7 +14,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
     public ?string $authError = null;
 
     // Form fields: Siswa
-    public string $studentClass = 'Class 10A';
+    public string $studentClass = '';
     public string $studentCode = '';
     public string $studentPin = '';
 
@@ -96,7 +97,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
     {
         $this->studentClass = 'Class X-2';
         $this->studentCode = 'S02';
-        $this->studentPin = '';
+        $this->studentPin = ClassDemoSeeder::DEMO_STUDENT_PIN;
         $this->authError = null;
     }
 
@@ -873,7 +874,11 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 
                     <div>
                         <label for="auth-student-class" class="block text-sm font-semibold text-kawung-forest mb-2">
-                            {{ $en ? 'Class code' : 'Kode kelas' }}
+                            @if ($authMode === 'register')
+                                {{ $en ? 'Class join code' : 'Kode gabung kelas' }}
+                            @else
+                                {{ $en ? 'Class join code or class name' : 'Kode gabung atau nama kelas' }}
+                            @endif
                         </label>
                         <input
                             id="auth-student-class"
@@ -883,7 +888,8 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                             spellcheck="false"
                             required
                             class="w-full rounded-xl border border-kawung-border bg-[#FAFDFC] px-4 py-3 text-base font-semibold text-kawung-forest focus:bg-white focus:border-[#0B352D]"
-                            placeholder="{{ $en ? 'e.g. Class 10A or X-2' : 'misal: Class 10A atau X-2' }}"
+                            autocapitalize="characters"
+                            placeholder="{{ $authMode === 'register' ? ($en ? '6 characters from your teacher' : '6 karakter dari gurumu') : ($en ? 'e.g. K7Q29F or Class 10A' : 'misal: K7Q29F atau Class 10A') }}"
                         >
                     </div>
 
@@ -906,15 +912,18 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 
                     <div>
                         <label for="auth-student-pin" class="block text-sm font-semibold text-kawung-forest mb-2">
-                            {{ $en ? 'Security PIN (optional)' : 'PIN keamanan (opsional)' }}
+                            {{ $authMode === 'register' ? ($en ? 'PIN (4 to 6 digits)' : 'PIN (4 sampai 6 angka)') : 'PIN' }}
                         </label>
                         <input
                             id="auth-student-pin"
                             type="password"
+                            {{-- PIN lama boleh lebih panjang dan berisi huruf, jadi batas 6 angka hanya dipasang saat mendaftar --}}
+                            @if ($authMode === 'register') inputmode="numeric" maxlength="6" @endif
                             wire:model="studentPin"
                             autocomplete="{{ $authMode === 'register' ? 'new-password' : 'current-password' }}"
+                            @if ($authMode === 'register') required @endif
                             class="w-full rounded-xl border border-kawung-border bg-[#FAFDFC] px-4 py-3 text-base text-kawung-forest focus:bg-white focus:border-[#0B352D]"
-                            placeholder="{{ $en ? 'Leave empty if no PIN' : 'Kosongkan jika tanpa PIN' }}"
+                            placeholder="{{ $authMode === 'register' ? ($en ? 'You will need it every time you sign in' : 'Dipakai setiap kali masuk') : ($en ? 'Leave empty if you never set one' : 'Kosongkan kalau belum pernah membuat PIN') }}"
                         >
                     </div>
 

@@ -32,8 +32,8 @@ Panduan ini untuk presentasi di laptop Windows. Clarvo berjalan tanpa internet; 
 
 ## Alur demo (sekitar tujuh menit)
 
-1. **Beranda.** Tunjukkan logo, slogan, dan tiga cara masuk: siswa dengan kode kelas, guru, dan individual.
-2. **Cek ulang di sesi berikutnya.** Masuk sebagai siswa dengan kode kelas `Class X-2` dan kode pelajar `S06`. Sesi dibuka dengan Gerbang 1 (angka baru) karena penguasaan prasyarat `S06` terakhir dibuktikan dua hari lalu. Jawab dengan benar; langkah berikutnya, bentuk faktor, terbuka.
+1. **Beranda.** Tunjukkan logo, slogan, dan tiga cara masuk: siswa dengan kode gabung kelas, guru, dan individual.
+2. **Cek ulang di sesi berikutnya.** Masuk sebagai siswa dengan kode kelas `Class X-2` dan kode pelajar `S06`, lalu PIN `1234`. Sesi dibuka dengan Gerbang 1 (angka baru) karena penguasaan prasyarat `S06` terakhir dibuktikan dua hari lalu. Jawab dengan benar; langkah berikutnya, bentuk faktor, terbuka.
 3. **Petunjuk dan ulasan.** Tekan **Petunjuk** untuk menunjukkan petunjuk bertahap tanpa kunci jawaban. Kirim jawaban yang salah untuk menunjukkan ulasan singkat sebelum angka baru.
 4. **Keyboard matematika.** Ketuk kotak jawaban, lalu masukkan jawaban lewat keyboard bawaan Clarvo.
 5. **Dasbor guru.** Keluar, lalu masuk sebagai guru demo (alamat dan kata sandinya ada di `database/seeders/ClassDemoSeeder.php`). Tunjukkan baris `S02` dan `S04` yang ditandai perlu bantuan, konsep terlemah, dan filter.

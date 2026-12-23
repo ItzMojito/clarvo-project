@@ -1,3 +1,4 @@
+import hmac
 import os
 import re
 from pathlib import Path
@@ -343,7 +344,8 @@ def health():
 @app.post("/verify")
 def verify(req: VerifyRequest, x_api_key: str = Header(default="")):
     secret = os.getenv("SYMPY_API_SECRET", "")
-    if not secret or x_api_key != secret:
+    # compare_digest: waktu perbandingan tidak membocorkan berapa karakter kunci yang sudah benar.
+    if not secret or not hmac.compare_digest(x_api_key.encode(), secret.encode()):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
     raw_in = clean_math_text(req.student_input)

@@ -42,7 +42,7 @@ class KawungUiTest extends TestCase
     public function test_workspace_renders_kawung_theme_and_stepper_flow(): void
     {
         // Login sebagai Siswa S06
-        app(TuntasAuthService::class)->registerStudent('Class 10A', 'S06');
+        app(TuntasAuthService::class)->registerStudent($this->classJoinCode(), 'S06', '2468');
 
         $this->get(route('tuntas.workspace'))
             ->assertStatus(200)
@@ -117,6 +117,7 @@ class KawungUiTest extends TestCase
         $gate->startSession('T09', 'x^2 - 5x + 6 = 0', 'Class X-2', false);
         $this->travel(1)->minutes();
         $gate->startSession('T09', 'x^2 - 6x + 9 = 0', 'Class X-2', false);
+        $this->placeInDemoClass('T09');
 
         app(TuntasAuthService::class)->loginTeacher('guru@tuntas.local', 'tuntas123');
 

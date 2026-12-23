@@ -335,6 +335,55 @@ class TuntasAuthService
         return ['ok' => true];
     }
 
+    /** Pelajar lama yang gurunya baru mendaftar belakangan: belum punya kelas, jadi boleh memasukkan kode gabung sendiri. */
+    public function needsClassroom(): bool
+    {
+        $auth = $this->current();
+
+        return ($auth['role'] ?? null) === 'student'
+            && ! $this->isPinSetupRequired($auth)
+            && DB::table('learners')->where('id', (int) ($auth['learner_id'] ?? 0))->where('is_private', false)->whereNull('classroom_id')->exists();
+    }
+
+    public function joinClassroom(string $joinCode, string $lang = 'id'): array
+    {
+        $en = $lang === 'en';
+        if (! $this->needsClassroom()) {
+            return ['ok' => false, 'error' => $en ? 'Your account is already in a class.' : 'Akunmu sudah masuk kelas.'];
+        }
+
+        $auth = $this->current();
+        $learnerId = (int) $auth['learner_id'];
+        $triesKey = 'clarvo:join_class:'.$learnerId;
+        if (RateLimiter::tooManyAttempts($triesKey, 10)) {
+            $minutes = (int) ceil(max(1, RateLimiter::availableIn($triesKey)) / 60);
+
+            return ['ok' => false, 'error' => $en ? "Too many tries. Try again in {$minutes} minutes." : "Terlalu banyak percobaan. Coba lagi dalam {$minutes} menit."];
+        }
+
+        $classroom = $this->findClassroomByJoinCode($joinCode);
+        if (! $classroom || $classroom->is_demo) {
+            RateLimiter::hit($triesKey, 3600);
+
+            return ['ok' => false, 'error' => $en ? 'Class join code not found. Ask your teacher for the 6-character code.' : 'Kode gabung kelas tidak ditemukan. Minta kode 6 karakter dari gurumu.'];
+        }
+
+        // whereNull: pelajar yang sudah punya kelas tidak bisa dipindah, termasuk kalau tombolnya ditekan dua kali.
+        $joined = DB::table('learners')->where('id', $learnerId)->whereNull('classroom_id')->update([
+            'classroom_id' => $classroom->id,
+            'class_name' => $classroom->name,
+            'updated_at' => now(),
+        ]);
+        if ($joined !== 1) {
+            return ['ok' => false, 'error' => $en ? 'Your account is already in a class.' : 'Akunmu sudah masuk kelas.'];
+        }
+
+        RateLimiter::clear($triesKey);
+        session([self::SESSION_KEY => array_merge($auth, ['class_name' => $classroom->name])]);
+
+        return ['ok' => true, 'class_name' => $classroom->name];
+    }
+
     /**
      * Guru mereset PIN pelajar di kelasnya sendiri dan mendapat PIN sementara 6 angka untuk diberikan ke pelajar.
      */

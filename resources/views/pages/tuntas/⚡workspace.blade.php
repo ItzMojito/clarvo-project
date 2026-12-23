@@ -37,6 +37,11 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
     public string $newPin = '';
     public string $newPinConfirm = '';
     public ?string $pinError = null;
+    public string $joinCode = '';
+    #[Locked]
+    public ?string $joinError = null;
+    #[Locked]
+    public ?string $joinedClass = null;
     public string $problemInput = 'x^2 - 5x + 6 = 0';
     public string $microAnswer = '';
     public array $messages = []; // In-memory only (tidak disimpan ke DB sesuai esai)
@@ -183,6 +188,21 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
         $this->reset('newPin', 'newPinConfirm', 'pinError');
         $this->syncAuthActor($authService);
+    }
+
+    public function joinClass(TuntasAuthService $authService): void
+    {
+        if ($this->signedOut) {
+            return;
+        }
+
+        $res = $authService->joinClassroom($this->joinCode, $this->lang);
+        $this->joinError = $res['ok'] ? null : $res['error'];
+        $this->joinedClass = $res['class_name'] ?? null;
+        if ($res['ok']) {
+            $this->reset('joinCode');
+            $this->syncAuthActor($authService);
+        }
     }
 
     public function setLang(string $lang): void
@@ -430,6 +450,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         if (!$session) {
             return [
                 'session' => null,
+                'needsClassroom' => !$this->signedOut && $authService->needsClassroom(),
                 'steps' => collect(),
                 'masteries' => collect(),
                 'activeStep' => null,
@@ -689,7 +710,39 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                 </section>
             </div>
         @elseif (!$session)
-            <div class="max-w-xl w-full mx-auto px-4 py-8 sm:py-12">
+            <div class="max-w-xl w-full mx-auto px-4 py-8 sm:py-12 space-y-5">
+                @if ($needsClassroom)
+                    {{-- Akun dari sebelum ada kode gabung yang gurunya baru mendaftar belakangan --}}
+                    <section class="bg-white rounded-2xl border border-[#D9E4E0] shadow-sm p-6 sm:p-8" aria-labelledby="join-class-heading">
+                        <h2 id="join-class-heading" class="text-lg font-bold text-kawung-forest">
+                            {{ $en ? 'Join your class' : 'Gabung ke kelasmu' }}
+                        </h2>
+                        <p class="text-sm text-kawung-muted mt-2 max-w-[60ch]">
+                            {{ $en
+                                ? 'Your account is not in a class yet, so your teacher cannot see your progress. Ask your teacher for the 6-character code. You can also practise without it.'
+                                : 'Akunmu belum masuk kelas, jadi gurumu belum bisa melihat kemajuanmu. Minta kode 6 karakter dari gurumu. Kamu tetap bisa berlatih tanpa kode ini.' }}
+                        </p>
+                        <form wire:submit="joinClass" class="mt-4">
+                            <label for="join-class-code" class="block text-xs font-bold text-kawung-forest mb-2">{{ $en ? 'Class join code' : 'Kode gabung kelas' }}</label>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input id="join-class-code" type="text" wire:model="joinCode" required maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                                    @if ($joinError) aria-describedby="join-class-error" aria-invalid="true" @endif
+                                    class="flex-1 min-w-0 rounded-xl border border-kawung-border bg-[#FAFDFC] px-4 py-3 text-base font-semibold text-kawung-forest focus:bg-white focus:border-[#0B352D]">
+                                <button type="submit" class="px-6 py-3 rounded-xl bg-[#0B352D] hover:bg-[#134A3F] text-white text-sm font-bold transition cursor-pointer min-h-12 whitespace-nowrap">
+                                    {{ $en ? 'Join class' : 'Gabung kelas' }}
+                                </button>
+                            </div>
+                            @if ($joinError)
+                                <p id="join-class-error" role="alert" class="mt-2 text-sm font-semibold text-[#9B2C2C]">{{ $joinError }}</p>
+                            @endif
+                        </form>
+                    </section>
+                @elseif ($joinedClass)
+                    <p role="status" class="rounded-xl bg-kawung-sage border border-[#DCE6E2] px-4 py-3 text-sm font-semibold text-kawung-forest">
+                        {{ $en ? "You have joined {$joinedClass}." : "Kamu sudah bergabung ke {$joinedClass}." }}
+                    </p>
+                @endif
+
                 <section class="bg-white rounded-2xl border border-[#D9E4E0] shadow-sm overflow-hidden animate-flow-in animate-flow-delay-1">
 
                     <div class="p-6 sm:p-8">

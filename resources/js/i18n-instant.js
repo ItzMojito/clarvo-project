@@ -402,7 +402,7 @@ export function applyInstantLocaleSwap(targetLang) {
             if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'NOSCRIPT') {
                 return NodeFilter.FILTER_REJECT;
             }
-            if (parent.closest('[data-locale], [data-lang-switch]')) {
+            if (parent.closest('[data-locale], [data-lang-select]')) {
                 return NodeFilter.FILTER_REJECT;
             }
             return node.nodeValue && node.nodeValue.trim().length > 0

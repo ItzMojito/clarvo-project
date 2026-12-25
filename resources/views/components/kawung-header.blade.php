@@ -33,7 +33,7 @@
 
             <nav aria-label="{{ $en ? 'Primary' : 'Utama' }}" class="flex items-center gap-2 sm:gap-2">
                 {{-- Desktop Inline Links --}}
-                <div class="hidden md:flex items-center gap-1">
+                <div class="hidden lg:flex items-center gap-1">
                     <a
                         href="{{ route('tuntas.workspace') }}"
                         @if($current === 'workspace') aria-current="page" @endif
@@ -69,33 +69,7 @@
                     </button>
                 </div>
 
-                {{-- Language Switcher (ID | EN) --}}
-                <div
-                    class="lang-switch hidden sm:inline-grid shrink-0 border border-white/20 bg-[#072620]/70 text-xs font-bold"
-                    data-lang-switch
-                    data-active-lang="{{ $lang }}"
-                    role="group"
-                    aria-label="{{ $en ? 'Language' : 'Bahasa' }}"
-                >
-                    <button
-                        type="button"
-                        wire:click="setLang('id')"
-                        data-lang-btn="id"
-                        aria-pressed="{{ $lang === 'id' ? 'true' : 'false' }}"
-                        class="lang-switch-btn px-2 py-2 rounded-lg cursor-pointer {{ $lang === 'id' ? 'is-active' : '' }}"
-                    >
-                        ID
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="setLang('en')"
-                        data-lang-btn="en"
-                        aria-pressed="{{ $lang === 'en' ? 'true' : 'false' }}"
-                        class="lang-switch-btn px-2 py-2 rounded-lg cursor-pointer {{ $lang === 'en' ? 'is-active' : '' }}"
-                    >
-                        EN
-                    </button>
-                </div>
+                <x-language-menu :lang="$lang" class="hidden sm:block shrink-0" />
 
                 {{-- Lencana Privasi & Pil Identitas Peran --}}
                 <div class="hidden sm:flex items-center gap-2 shrink-0">
@@ -114,7 +88,7 @@
                 </span>
 
                 {{-- Tombol Keluar Desktop --}}
-                <form method="POST" action="{{ route('tuntas.logout') }}" class="hidden md:inline-flex shrink-0">
+                <form method="POST" action="{{ route('tuntas.logout') }}" class="hidden lg:inline-flex shrink-0">
                     @csrf
                     <button
                         type="submit"
@@ -133,7 +107,7 @@
                     aria-controls="kawung-mobile-menu"
                     aria-label="{{ $en ? 'Open navigation menu' : 'Buka menu navigasi' }}"
                     style="anchor-name: --kawung-menu-btn"
-                    class="md:hidden w-11 h-11 rounded-xl bg-white/10 border border-white/20 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
+                    class="lg:hidden w-11 h-11 rounded-xl bg-white/10 border border-white/20 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
                 >
                     <svg class="w-5 h-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
                         <path d="M4 7h16M4 12h16M4 17h16"/>
@@ -141,7 +115,7 @@
                 </button>
 
                 {{-- Native Popover Menu List --}}
-                <ul id="kawung-mobile-menu" class="kawung-mobile-menu md:hidden space-y-1 text-sm" popover="auto">
+                <ul id="kawung-mobile-menu" class="kawung-mobile-menu lg:hidden space-y-1 text-sm" popover="auto">
                     <li class="px-4 py-2 border-b border-white/10 flex items-center justify-between text-xs text-kawung-on-dark-muted">
                         <span>{{ $badge }}</span>
                         @if ($privacyTag)
@@ -188,16 +162,7 @@
                     </li>
                     <li class="px-4 py-2 flex items-center justify-between text-xs text-kawung-on-dark-muted border-t border-white/10">
                         <span>{{ $en ? 'Language' : 'Bahasa' }}</span>
-                        <div
-                            class="lang-switch lang-switch--compact inline-grid border border-white/20 bg-[#072620]/70 font-bold"
-                            data-lang-switch
-                            data-active-lang="{{ $lang }}"
-                            role="group"
-                            aria-label="{{ $en ? 'Language' : 'Bahasa' }}"
-                        >
-                            <button type="button" wire:click="setLang('id')" data-lang-btn="id" aria-pressed="{{ $lang === 'id' ? 'true' : 'false' }}" class="lang-switch-btn px-2 py-1 rounded cursor-pointer {{ $lang === 'id' ? 'is-active' : '' }}">ID</button>
-                            <button type="button" wire:click="setLang('en')" data-lang-btn="en" aria-pressed="{{ $lang === 'en' ? 'true' : 'false' }}" class="lang-switch-btn px-2 py-1 rounded cursor-pointer {{ $lang === 'en' ? 'is-active' : '' }}">EN</button>
-                        </div>
+                        <x-language-menu :lang="$lang" />
                     </li>
                     <li class="pt-1 border-t border-white/10">
                         <form method="POST" action="{{ route('tuntas.logout') }}">

@@ -35,8 +35,6 @@ class EnglishModeTest extends TestCase
         $this->get(route('tuntas.workspace'))
             ->assertOk()
             ->assertSee('<html lang="en" data-clarvo-lang="en">', false)
-            ->assertSee('data-lang-switch', false)
-            ->assertSee('data-active-lang="en"', false)
             ->assertSee('data-lang-swap', false)
             ->assertSee('Enter a math problem')
             ->assertSee('Guest')

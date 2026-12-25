@@ -187,8 +187,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
     public function setLang(string $lang): void
     {
-        $this->lang = in_array($lang, ['id', 'en'], true) ? $lang : 'id';
-        session([TuntasAuthService::LOCALE_SESSION_KEY => $this->lang]);
+        $this->lang = TuntasAuthService::rememberLocale($lang);
         $this->dispatch(
             'clarvo-locale',
             lang: $this->lang,

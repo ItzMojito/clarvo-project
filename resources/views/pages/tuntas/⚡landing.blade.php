@@ -62,8 +62,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 
     public function setLang(string $lang): void
     {
-        $this->lang = in_array($lang, ['id', 'en'], true) ? $lang : 'id';
-        session([TuntasAuthService::LOCALE_SESSION_KEY => $this->lang]);
+        $this->lang = TuntasAuthService::rememberLocale($lang);
         $this->dispatch(
             'clarvo-locale',
             lang: $this->lang,
@@ -206,33 +205,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         </a>
                     </div>
 
-                    {{-- ID | EN Language Toggle --}}
-                    <div
-                        class="lang-switch lang-switch--pill hidden sm:inline-grid bg-white/10 border border-white/15 text-xs font-bold"
-                        data-lang-switch
-                        data-active-lang="{{ $lang }}"
-                        role="group"
-                        aria-label="{{ $en ? 'Language' : 'Bahasa' }}"
-                    >
-                        <button
-                            type="button"
-                            wire:click="setLang('id')"
-                            data-lang-btn="id"
-                            aria-pressed="{{ $lang === 'id' ? 'true' : 'false' }}"
-                            class="lang-switch-btn px-2 py-1 rounded-full cursor-pointer {{ $lang === 'id' ? 'is-active' : '' }}"
-                        >
-                            ID
-                        </button>
-                        <button
-                            type="button"
-                            wire:click="setLang('en')"
-                            data-lang-btn="en"
-                            aria-pressed="{{ $lang === 'en' ? 'true' : 'false' }}"
-                            class="lang-switch-btn px-2 py-1 rounded-full cursor-pointer {{ $lang === 'en' ? 'is-active' : '' }}"
-                        >
-                            EN
-                        </button>
-                    </div>
+                    <x-language-menu :lang="$lang" class="hidden sm:block" />
 
                     <button
                         type="button"
@@ -283,16 +256,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         </li>
                         <li class="px-4 py-2 flex items-center justify-between text-xs text-kawung-on-dark-muted border-t border-white/10">
                             <span>{{ $en ? 'Language' : 'Bahasa' }}</span>
-                            <div
-                                class="lang-switch lang-switch--compact inline-grid border border-white/20 bg-[#072620]/70 font-bold"
-                                data-lang-switch
-                                data-active-lang="{{ $lang }}"
-                                role="group"
-                                aria-label="{{ $en ? 'Language' : 'Bahasa' }}"
-                            >
-                                <button type="button" wire:click="setLang('id')" data-lang-btn="id" aria-pressed="{{ $lang === 'id' ? 'true' : 'false' }}" class="lang-switch-btn px-2 py-1 rounded cursor-pointer {{ $lang === 'id' ? 'is-active' : '' }}">ID</button>
-                                <button type="button" wire:click="setLang('en')" data-lang-btn="en" aria-pressed="{{ $lang === 'en' ? 'true' : 'false' }}" class="lang-switch-btn px-2 py-1 rounded cursor-pointer {{ $lang === 'en' ? 'is-active' : '' }}">EN</button>
-                            </div>
+                            <x-language-menu :lang="$lang" />
                         </li>
                         <li>
                             <button type="button" wire:click="startQuickIndividual" class="w-full text-left px-4 py-3 rounded-xl text-kawung-gold-hover hover:bg-white/10 font-semibold cursor-pointer">

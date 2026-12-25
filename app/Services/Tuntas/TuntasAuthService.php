@@ -16,6 +16,9 @@ class TuntasAuthService
 
     public const LOCALE_SESSION_KEY = 'clarvo_locale';
 
+    // Satu-satunya daftar bahasa. Tambahkan bahasa di sini hanya setelah seluruh teksnya dan filter jawabannya siap.
+    public const LOCALES = ['id' => 'Indonesia', 'en' => 'English'];
+
     public const GUEST_SESSION_LIMIT = 3;
 
     public const GUEST_SESSION_COUNT_SESSION_KEY = 'clarvo_guest_session_count';
@@ -51,7 +54,20 @@ class TuntasAuthService
 
     public static function locale(): string
     {
-        return session(self::LOCALE_SESSION_KEY, 'id') === 'en' ? 'en' : 'id';
+        return self::supportedLocale(session(self::LOCALE_SESSION_KEY));
+    }
+
+    public static function rememberLocale(string $lang): string
+    {
+        $lang = self::supportedLocale($lang);
+        session([self::LOCALE_SESSION_KEY => $lang]);
+
+        return $lang;
+    }
+
+    private static function supportedLocale(mixed $lang): string
+    {
+        return is_string($lang) && array_key_exists($lang, self::LOCALES) ? $lang : 'id';
     }
 
     public function current(): ?array

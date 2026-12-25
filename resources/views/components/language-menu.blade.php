@@ -5,7 +5,7 @@
     wire:change="setLang($event.target.value)"
     data-lang-select
     autocomplete="off"
-    aria-label="{{ $lang === 'en' ? 'Language' : 'Bahasa' }}"
+    aria-label="{{ __('Bahasa') }}"
     {{ $attributes->class('lang-select') }}
 >
     @foreach (\App\Services\Tuntas\TuntasAuthService::LOCALES as $code => $name)

@@ -1,6 +1,6 @@
 @php
     $clarvoLang = \App\Services\Tuntas\TuntasAuthService::locale();
-    $displayTitle = $title ?? ($clarvoLang === 'en' ? 'Clarvo · Understand first, then move on' : 'Clarvo · Paham dulu, baru lanjut');
+    $displayTitle = $title ?? __('Clarvo · Paham dulu, baru lanjut');
     if ($clarvoLang === 'en') {
         $displayTitle = match ($displayTitle) {
             'Clarvo · Paham dulu, baru lanjut.' => 'Clarvo · Understand first, then move on.',

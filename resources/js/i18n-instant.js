@@ -306,7 +306,7 @@ const EXACT_PAIRS = [
     ['Ubah kata kunci pencarian atau pilih filter "Semua".', 'Change your search query or select the "All" filter.'],
     ['Pelajar', 'Learner'],
     ['Soal aktif', 'Active problem'],
-    ['Langkah saat ini', 'Current step'],
+    ['Soal dan langkah', 'Problem and step'],
     ['Konsep terlemah', 'Weakest concept'],
     ['Petunjuk (per langkah)', 'Hints (per step)'],
     ['Aktivitas terakhir', 'Last activity'],

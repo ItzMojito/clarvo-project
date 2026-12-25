@@ -785,9 +785,9 @@ dialog.kawung-dialog[data-closing]::backdrop {
 
 /* Responsive Teacher Data Table (modern-web-guidance: responsive-table) */
 .kawung-table-wrapper {
-    overflow: auto;
+    /* clip, bukan auto: seluruh kelas tampil di halaman, dan judul kolom tetap menempel saat halaman digulir. */
+    overflow: clip;
     max-inline-size: 100%;
-    max-block-size: min(620px, 75dvh);
     container-type: inline-size;
     border-radius: 0.75rem;
     border: 1px solid var(--kawung-border);
@@ -843,7 +843,34 @@ dialog.kawung-dialog[data-closing]::backdrop {
     background-color: #F6FAF8;
 }
 
-@container (width < 680px) {
+.kawung-table-card-only {
+    display: none;
+}
+
+/* Menu titik tiga di tiap baris; tanpa anchor positioning, menu tampil di tengah layar. */
+.row-menu[popover] {
+    padding: 0.375rem;
+    border: 1px solid var(--kawung-border);
+    border-radius: 0.75rem;
+    background: #FFFFFF;
+    box-shadow: 0 16px 36px rgba(11, 53, 45, 0.2);
+}
+
+@supports (position-area: block-end) {
+    .row-menu[popover] {
+        inset: auto;
+        margin: 0.25rem 0;
+        position-area: block-end span-inline-start;
+        position-try-fallbacks: flip-block;
+    }
+}
+
+/* Di bawah lebar ini tujuh kolom tidak muat, dan kolom menu titik tiga terpotong. */
+@container (width < 1040px) {
+    .kawung-table-card-only {
+        display: inline;
+    }
+
     .kawung-table,
     .kawung-table thead,
     .kawung-table tbody,
@@ -861,6 +888,7 @@ dialog.kawung-dialog[data-closing]::backdrop {
         padding: 0.75rem;
         display: grid;
         gap: 0.875rem;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
     }
 
     .kawung-table tbody tr {

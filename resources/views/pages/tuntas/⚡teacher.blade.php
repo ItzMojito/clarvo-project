@@ -164,27 +164,41 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                 : 0.0;
             $hintsPerStep = number_format($hintsPerStepRaw, 2, $dec, $thou);
 
+            $step = $s->id ? $this->stepLabel($s->current_step_label) : __('Belum mulai');
+            $note = $this->helpNote($s->needs_help_note);
+            $state = match (true) {
+                ! empty($note) || $s->status === 'remedial' => 'help',
+                $s->status === 'completed' => 'completed',
+                $s->id === null => 'new',
+                default => 'active',
+            };
+            $lastActivity = $s->updated_at ? \Carbon\Carbon::parse($s->updated_at) : null;
+
             return (object) [
                 'learner_id'     => (int) $s->learner_id,
                 'code'           => $s->learner_code,
                 'class_name'     => $s->class_name,
                 'status'         => $s->status ?? 'new',
                 'problem'        => $s->original_problem_latex ?? '-',
-                'current_step'   => $s->id ? $this->stepLabel($s->current_step_label) : __('Belum mulai'),
+                'current_step'   => $step,
+                'state'          => $state,
                 'weakest_name'   => $weakestName,
                 'weakest_score'  => $weakestScore,
                 'weakest_label'  => "{$weakestName} (" . number_format($weakestScore, 2, $dec, $thou) . ')',
                 'hints_used'     => (int) $s->hints_used,
                 'hints_ratio'    => $hintsPerStepRaw,
                 'hints_label'    => (int) $s->hints_used." ({$hintsPerStep})",
-                'needs_help'     => $this->helpNote($s->needs_help_note),
-                'last_activity'  => $s->updated_at ? \Carbon\Carbon::parse($s->updated_at)->format('d/m/Y, H:i') : '-',
+                'needs_help'     => $note,
+                // Catatan yang menyebut langkah yang sama dengan langkah aktif hanya mengulang isi baris.
+                'help_detail'    => $note && ! str_contains($note, $step) ? $note : null,
+                'last_activity'  => $lastActivity?->locale($this->lang)->diffForHumans() ?? '-',
+                'last_activity_at' => $lastActivity?->format('d/m/Y, H:i'),
             ];
-        });
+        })->sortBy(fn ($r) => $r->state === 'help' ? 0 : 1)->values();
 
         $stats = [
             'total'      => $allRows->count(),
-            'needs_help' => $allRows->filter(fn ($r) => !empty($r->needs_help) || $r->status === 'remedial')->count(),
+            'needs_help' => $allRows->filter(fn ($r) => $r->state === 'help')->count(),
             'completed'  => $allRows->where('status', 'completed')->count(),
             'active'     => $allRows->filter(fn ($r) => $r->status === 'active' && empty($r->needs_help))->count(),
         ];
@@ -194,7 +208,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                 return false;
             }
             return match ($this->filter) {
-                'help'      => !empty($r->needs_help) || $r->status === 'remedial',
+                'help'      => $r->state === 'help',
                 'completed' => $r->status === 'completed',
                 'active'    => $r->status === 'active' && empty($r->needs_help),
                 default     => true,
@@ -366,13 +380,12 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                         <thead>
                             <tr>
                                 <th scope="col">{{ __('Pelajar') }}</th>
-                                <th scope="col">{{ __('Soal aktif') }}</th>
-                                <th scope="col">{{ __('Langkah saat ini') }}</th>
+                                <th scope="col">{{ __('Soal dan langkah') }}</th>
+                                <th scope="col">{{ __('Status') }}</th>
                                 <th scope="col">{{ __('Konsep terlemah') }}</th>
                                 <th scope="col">{{ __('Petunjuk (per langkah)') }}</th>
-                                <th scope="col">{{ __('Perlu bantuan') }}</th>
                                 <th scope="col">{{ __('Aktivitas terakhir') }}</th>
-                                <th scope="col">PIN</th>
+                                <th scope="col"><span class="visually-hidden">{{ __('Tindakan') }}</span></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -381,31 +394,42 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                                     $pct = min(round($r->weakest_score * 100), 100);
                                     $passedGate = $r->weakest_score >= 0.85;
                                     $highHintRatio = $r->hints_ratio > 1.0;
+                                    [$stateLabel, $stateClass, $stateIcon] = match ($r->state) {
+                                        'help' => [__('Perlu bantuan'), 'bg-rose-50 text-rose-800 border-rose-200', 'warning'],
+                                        'completed' => [__('Tuntas'), 'bg-emerald-50 text-emerald-800 border-emerald-200', 'check'],
+                                        'new' => [__('Belum mulai'), 'bg-white text-kawung-muted border-[#C7D6D1]', null],
+                                        default => [__('Sedang belajar'), 'bg-[#EAF2EF] text-kawung-forest border-[#C8D7D2]', null],
+                                    };
                                 @endphp
                                 <tr wire:key="teacher-row-{{ $r->learner_id }}">
                                     <th scope="row">
                                         <div class="flex items-center gap-2">
-                                            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#EAF2EF] text-kawung-forest border border-[#C8D7D2] text-kawung-forest font-bold text-sm shrink-0">
+                                            <span class="inline-flex items-center justify-center min-w-8 h-8 px-1.5 rounded-lg bg-[#EAF2EF] text-kawung-forest border border-[#C8D7D2] font-bold text-sm shrink-0">
                                                 {{ $r->code }}
                                             </span>
-                                            <span class="text-sm font-medium opacity-75 md:hidden">{{ $r->class_name }}</span>
+                                            <span class="kawung-table-card-only text-sm font-medium opacity-75">{{ $r->class_name }}</span>
                                         </div>
                                     </th>
-                                    <td data-label="{{ __('Soal aktif') }}" class="math-expr font-semibold text-kawung-forest whitespace-nowrap">
-                                        <span>{!! $this->formatMath($r->problem) !!}</span>
+                                    <td data-label="{{ __('Soal dan langkah') }}">
+                                        <div class="space-y-0.5">
+                                            <div class="math-expr font-semibold text-kawung-forest whitespace-nowrap">{!! $this->formatMath($r->problem) !!}</div>
+                                            @if ($r->state !== 'new' && $r->state !== 'completed')
+                                                <div class="text-sm text-kawung-muted">{{ $r->current_step }}</div>
+                                            @endif
+                                        </div>
                                     </td>
-                                    <td data-label="{{ __('Langkah saat ini') }}" class="text-kawung-forest font-medium">
-                                        @if ($r->status === 'completed')
-                                            <span class="inline-flex items-center gap-2 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm font-bold">
-                                                <span aria-hidden="true">✓</span> {{ $r->current_step }}
+                                    <td data-label="{{ __('Status') }}">
+                                        <div class="space-y-1">
+                                            <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-sm font-bold whitespace-nowrap {{ $stateClass }}">
+                                                @if ($stateIcon)
+                                                    <x-icon :name="$stateIcon" :size="14" />
+                                                @endif
+                                                {{ $stateLabel }}
                                             </span>
-                                        @elseif ($r->status === 'remedial')
-                                            <span class="inline-flex items-center gap-2 px-2 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-sm font-bold">
-                                                <span aria-hidden="true">↻</span> {{ $r->current_step }}
-                                            </span>
-                                        @else
-                                            <span class="text-sm font-medium">{{ $r->current_step }}</span>
-                                        @endif
+                                            @if ($r->help_detail)
+                                                <div class="text-sm text-rose-800 max-w-[16rem]">{{ $r->help_detail }}</div>
+                                            @endif
+                                        </div>
                                     </td>
                                     <td data-label="{{ __('Konsep terlemah') }}">
                                         <div class="flex-1 min-w-0 max-w-[240px] sm:min-w-[170px] space-y-1">
@@ -433,30 +457,30 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                                             <span class="text-sm font-semibold text-kawung-muted">{{ $r->hints_label }}</span>
                                         @endif
                                     </td>
-                                    <td data-label="{{ __('Perlu bantuan') }}">
-                                        @if ($r->needs_help)
-                                            <span class="inline-flex items-center gap-2 px-2 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-sm font-bold">
-                                                <x-icon name="warning" :size="14" /> {{ $r->needs_help }}
-                                            </span>
-                                        @else
-                                            <span class="inline-flex items-center gap-1 text-sm font-medium text-kawung-muted">
-                                                {{ __('Aman') }}
-                                            </span>
-                                        @endif
+                                    <td data-label="{{ __('Aktivitas terakhir') }}" class="text-sm font-medium text-kawung-muted whitespace-nowrap">
+                                        <span @if ($r->last_activity_at) title="{{ $r->last_activity_at }}" @endif>{{ $r->last_activity }}</span>
                                     </td>
-                                    <td data-label="{{ __('Aktivitas terakhir') }}" class="text-sm font-medium text-kawung-muted tabular-nums whitespace-nowrap">
-                                        {{ $r->last_activity }}
-                                    </td>
-                                    <td data-label="PIN">
+                                    <td data-label="{{ __('Tindakan') }}">
+                                        <button
+                                            type="button"
+                                            popovertarget="row-menu-{{ $r->learner_id }}"
+                                            aria-label="{{ __('Tindakan untuk :code', ['code' => $r->code]) }}"
+                                            style="anchor-name: --row-menu-{{ $r->learner_id }}"
+                                            class="inline-flex items-center justify-center w-11 h-11 rounded-lg text-kawung-forest hover:bg-[#EAF2EF] cursor-pointer"
+                                        >
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
+                                        </button>
+                                        <div id="row-menu-{{ $r->learner_id }}" popover="auto" class="row-menu" style="position-anchor: --row-menu-{{ $r->learner_id }}">
                                         <button
                                             type="button"
                                             wire:click="resetPin({{ $r->learner_id }})"
                                             wire:confirm="{{ __('Reset PIN :code? PIN lamanya tidak berlaku lagi.', ['code' => $r->code]) }}"
                                             aria-label="{{ __('Reset PIN :code', ['code' => $r->code]) }}"
-                                            class="inline-flex items-center min-h-11 px-3 rounded-lg border border-[#C7D6D1] text-sm font-semibold text-[#0B352D] hover:bg-[#EAF2EF] cursor-pointer whitespace-nowrap"
+                                            class="flex w-full items-center min-h-11 px-3 rounded-lg text-sm font-semibold text-kawung-forest hover:bg-[#EAF2EF] cursor-pointer whitespace-nowrap"
                                         >
                                             Reset PIN
                                         </button>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

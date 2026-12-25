@@ -114,10 +114,12 @@ class EnglishModeTest extends TestCase
             ->assertSee('Class progress monitor')
             ->assertSee('S01')
             ->assertSee('S02')
-            ->assertSee('Signed integer rules (at 02 · Self-check 1: New numbers)')
-            ->assertSee('Factoring trinomials (at 04 · Self-check 2: Factor new one)')
-            ->assertSee('Completed')
-            ->assertSee('Safe');
+            ->assertSee('Problem and step')
+            ->assertSee('02 · Self-check 1: New numbers')
+            ->assertSee('Signed integer rules')
+            ->assertSee('Needs help')
+            ->assertSee('In progress')
+            ->assertSee('Completed');
     }
 
     public function test_landing_auth_errors_localize_in_english(): void

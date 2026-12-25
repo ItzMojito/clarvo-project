@@ -201,7 +201,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         </a>
                     </div>
 
-                    <x-language-menu :lang="$lang" class="hidden sm:block" />
+                    <x-language-menu :lang="$lang" class="hidden sm:inline-flex" />
 
                     <button
                         type="button"
@@ -214,7 +214,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                     <button
                         type="button"
                         wire:click="openAuth('register', 'student')"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-white/25 hover:bg-white/20 text-white text-xs font-bold transition min-h-11 cursor-pointer"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-white/25 hover:bg-white/20 text-white text-xs font-bold whitespace-nowrap transition min-h-11 cursor-pointer"
                     >
                         <span>{{ __('Daftar') }}</span>
                     </button>

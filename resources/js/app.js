@@ -369,6 +369,16 @@ function syncLangMenus(targetLang) {
     });
 }
 
+// Dicatat di <html>, bukan di <select>: Livewire menghapus atribut tambahan pada <select> setiap kali halaman dirender ulang.
+document.addEventListener(
+    'pointerdown',
+    (event) => {
+        if (event.target.closest?.('[data-lang-select]')) document.documentElement.dataset.langPointer = '';
+    },
+    true,
+);
+document.addEventListener('keydown', () => delete document.documentElement.dataset.langPointer, true);
+
 document.addEventListener('change', (event) => {
     const menu = event.target.closest?.('[data-lang-select]');
     if (!menu) return;

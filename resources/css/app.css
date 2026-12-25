@@ -1194,6 +1194,108 @@ html:not([data-clarvo-lang="en"]) [data-locale="en"] {
     color: #132A25;
 }
 
+/* Cincin fokus hanya untuk keyboard: setelah dibuka dengan mouse atau sentuhan, menu yang sudah tertutup tidak lagi disorot. */
+html[data-lang-pointer] .lang-select:focus-visible {
+    outline: none;
+    box-shadow: none !important;
+}
+
+/* Daftar bergaya Clarvo di browser yang mendukungnya; yang lain tetap memakai daftar bawaan sistem. */
+@supports (appearance: base-select) {
+    .lang-select,
+    .lang-select::picker(select) {
+        appearance: base-select;
+    }
+
+    /* Tanpa display di sini: aturan ini mengalahkan kelas hidden, sehingga menu muncul di ponsel. */
+    .lang-select {
+        align-items: center;
+        background-image: none;
+        padding-inline-end: 0.625rem;
+        gap: 0.5rem;
+    }
+
+    .lang-select::picker-icon {
+        content: "";
+        inline-size: 0.875rem;
+        block-size: 0.875rem;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat;
+        transition: rotate 0.18s ease-out;
+    }
+
+    .lang-select:open {
+        border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .lang-select:open::picker-icon {
+        rotate: 180deg;
+    }
+
+    .lang-select::picker(select) {
+        margin-block-start: 0.375rem;
+        min-inline-size: max(anchor-size(width), 11rem);
+        padding: 0.375rem;
+        border: 1px solid var(--kawung-border);
+        border-radius: 0.875rem;
+        background: #FFFFFF;
+        box-shadow: 0 16px 36px rgba(4, 24, 19, 0.28);
+        opacity: 0;
+        translate: 0 -4px;
+        transition: opacity 0.16s ease-out, translate 0.16s ease-out, display 0.16s allow-discrete, overlay 0.16s allow-discrete;
+    }
+
+    .lang-select:open::picker(select) {
+        opacity: 1;
+        translate: 0 0;
+    }
+
+    @starting-style {
+        .lang-select:open::picker(select) {
+            opacity: 0;
+            translate: 0 -4px;
+        }
+    }
+
+    .lang-select option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-block-size: 2.75rem;
+        padding-inline: 0.75rem;
+        border-radius: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+
+    .lang-select option:hover,
+    .lang-select option:focus-visible {
+        background-color: #EAF2EF;
+        outline: none;
+        box-shadow: none !important;
+    }
+
+    .lang-select option:checked {
+        font-weight: 700;
+        color: var(--kawung-forest);
+    }
+
+    .lang-select option::checkmark {
+        order: 1;
+        content: "";
+        inline-size: 1rem;
+        block-size: 1rem;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230B352D' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.5 3.2 3.2L13 4.8'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .lang-select::picker-icon,
+        .lang-select::picker(select) {
+            transition: none;
+        }
+    }
+}
+
 @media (forced-colors: active) {
     .lang-select {
         appearance: auto;

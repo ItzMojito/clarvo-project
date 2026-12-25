@@ -68,7 +68,7 @@
                     </button>
                 </div>
 
-                <x-language-menu :lang="$lang" class="hidden sm:block shrink-0" />
+                <x-language-menu :lang="$lang" class="hidden sm:inline-flex shrink-0" />
 
                 {{-- Lencana Privasi & Pil Identitas Peran --}}
                 <div class="hidden sm:flex items-center gap-2 shrink-0">

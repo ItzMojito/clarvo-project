@@ -35,7 +35,7 @@ class LanguageFilesTest extends TestCase
 
     private function marks(string $text): array
     {
-        preg_match_all('/:[a-z]+\b|<[^>]+>/', $text, $found);
+        preg_match_all('/:[a-z][a-z_0-9]*|<[^>]+>/', $text, $found);
         sort($found[0]);
 
         return $found[0];

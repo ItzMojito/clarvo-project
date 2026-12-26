@@ -9,9 +9,7 @@ class SymbolicVerifierService
     public function verify(string $studentInput, string $expectedExpr, string $requiredForm, string $lang = 'id'): array
     {
         $url = rtrim(config('services.sympy.url'), '/').'/verify';
-        $fallbackNote = $lang === 'en'
-            ? 'Symbolic verification service is not responding.'
-            : 'Layanan verifikasi simbolik tidak merespons.';
+        $fallbackNote = __('Layanan verifikasi simbolik tidak merespons.', [], $lang);
 
         try {
             $response = Http::withHeaders([

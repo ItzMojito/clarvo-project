@@ -52,6 +52,14 @@ class TuntasAuthService
         return $code === '' ? null : DB::table('classrooms')->where('join_code', $code)->first();
     }
 
+    /** Indonesia dan Vietnam memakai koma desimal; bahasa lain memakai titik. */
+    public static function number(float $value, string $lang, int $decimals = 2): string
+    {
+        return in_array($lang, ['id', 'vi'], true)
+            ? number_format($value, $decimals, ',', '.')
+            : number_format($value, $decimals, '.', ',');
+    }
+
     public static function locale(): string
     {
         return self::supportedLocale(session(self::LOCALE_SESSION_KEY));

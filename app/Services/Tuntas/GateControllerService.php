@@ -16,10 +16,6 @@ class GateControllerService
      */
     private const ALSO_SCORES = ['integers_pair' => ['integer_product_sum']];
 
-    private const REVIEW_PENDING = 'Baca ulasan singkat dulu, lalu tekan Lanjut dengan angka baru.';
-
-    private const REVIEW_PENDING_EN = 'Read the short review first, then click Continue with new numbers.';
-
     public function __construct(
         private BktEngineService $bkt,
         private SymbolicVerifierService $verifier,
@@ -31,21 +27,18 @@ class GateControllerService
 
     private function reviewPending(string $lang): string
     {
-        return $lang === 'en' ? self::REVIEW_PENDING_EN : self::REVIEW_PENDING;
+        return __('Baca ulasan singkat dulu, lalu tekan Lanjut dengan angka baru.', [], $lang);
     }
 
     public function startSession(string $learnerCode, string $problemInput, string $className = 'Class 10A', bool $isPrivate = false, string $lang = 'id', ?int $learnerId = null): array
     {
-        $en = $lang === 'en';
         $code = strtoupper(trim($learnerCode)) ?: 'S06';
         $parsed = $this->items->parseProblem($problemInput, $lang);
 
         if (! $parsed) {
             return [
                 'ok' => false,
-                'error' => $en
-                    ? 'Problem format not recognized yet. Try: Quadratic (x^2 - 5x + 6 = 0), Linear (2x + 6 = 14), Modulo (17 mod 5), Division (19 / 4), or Core Formulas (25% of 80, pythagoras 3, 4, rectangle area 8 x 5, sqrt(144)).'
-                    : 'Format soal belum dikenali. Coba masukkan: Kuadrat (x^2 - 5x + 6 = 0), Linear (2x + 6 = 14), Modulus (17 mod 5), Hasil Bagi (19 / 4), atau Rumus Dasar (25% dari 80, pythagoras 3, 4, luas persegi panjang 8 x 5, sqrt(144)).',
+                'error' => __('Format soal belum dikenali. Coba masukkan: Kuadrat (x^2 - 5x + 6 = 0), Linear (2x + 6 = 14), Modulus (17 mod 5), Hasil Bagi (19 / 4), atau Rumus Dasar (25% dari 80, pythagoras 3, 4, luas persegi panjang 8 x 5, sqrt(144)).', [], $lang),
             ];
         }
 
@@ -152,31 +145,17 @@ class GateControllerService
         $theoryRaw = $this->theory->buildTheoryIntro($active['step']->required_form, $params, $tier, $lang);
         $theoryMessage = $this->gemini->adaptTheoryMessage($theoryRaw, $tier, $active['item']['forbidden'] ?? [], $lang);
         $startsWithRecheck = (int) $active['step']->step_order === 2;
-        if ($en) {
-            $introAction = $startsWithRecheck
-                ? "Your mastery of {$this->trackedConceptPhrase($active['step'], $lang)} was proven in an earlier session, so recheck with new numbers before continuing {$parsed['latex']}."
-                : match ($parsed['family'] ?? 'quadratic') {
-                    'modulo' => "Before computing {$parsed['latex']}, let us verify the core step first.",
-                    'division' => "Before solving {$parsed['latex']}, let us check the division basics.",
-                    'linear' => "Before solving {$parsed['latex']}, let us isolate the constant first.",
-                    'formula' => "Before solving {$parsed['latex']}, let us break down the calculation steps.",
-                    default => (int) $active['step']->step_order === 1
-                        ? "Before factoring {$parsed['latex']}, let us check the prerequisite first."
-                        : "Prerequisites for {$parsed['latex']} already meet the 0.85 target score, so this session begins at factoring.",
-                };
-        } else {
-            $introAction = $startsWithRecheck
-                ? "Penguasaan {$this->trackedConceptPhrase($active['step'], $lang)} terakhir kamu buktikan di sesi sebelumnya, jadi cek ulang dulu dengan angka baru sebelum melanjutkan {$parsed['latex']}."
-                : match ($parsed['family'] ?? 'quadratic') {
-                    'modulo' => "Sebelum menghitung {$parsed['latex']}, mari pahami langkah dasarnya dulu.",
-                    'division' => "Sebelum menyelesaikan pembagian {$parsed['latex']}, mari cek konsep dasarnya.",
-                    'linear' => "Sebelum menyelesaikan persamaan {$parsed['latex']}, mari cek langkah awalnya.",
-                    'formula' => "Sebelum menyelesaikan soal {$parsed['latex']}, mari pecah langkah perhitungannya.",
-                    default => (int) $active['step']->step_order === 1
-                        ? "Sebelum memfaktorkan {$parsed['latex']}, mari cek prasyarat yang kamu butuhkan."
-                        : "Prasyarat untuk {$parsed['latex']} sudah mencapai target skor 0,85, jadi sesi dimulai dari bentuk faktor.",
-                };
-        }
+        $introAction = $startsWithRecheck
+            ? __('Penguasaan :concept terakhir kamu buktikan di sesi sebelumnya, jadi cek ulang dulu dengan angka baru sebelum melanjutkan :latex.', ['concept' => $this->trackedConceptPhrase($active['step'], $lang), 'latex' => $parsed['latex']], $lang)
+            : match ($parsed['family'] ?? 'quadratic') {
+                'modulo' => __('Sebelum menghitung :latex, mari pahami langkah dasarnya dulu.', ['latex' => $parsed['latex']], $lang),
+                'division' => __('Sebelum menyelesaikan pembagian :latex, mari cek konsep dasarnya.', ['latex' => $parsed['latex']], $lang),
+                'linear' => __('Sebelum menyelesaikan persamaan :latex, mari cek langkah awalnya.', ['latex' => $parsed['latex']], $lang),
+                'formula' => __('Sebelum menyelesaikan soal :latex, mari pecah langkah perhitungannya.', ['latex' => $parsed['latex']], $lang),
+                default => (int) $active['step']->step_order === 1
+                    ? __('Sebelum memfaktorkan :latex, mari cek prasyarat yang kamu butuhkan.', ['latex' => $parsed['latex']], $lang)
+                    : __('Prasyarat untuk :latex sudah mencapai target skor 0,85, jadi sesi dimulai dari bentuk faktor.', ['latex' => $parsed['latex']], $lang),
+            };
         $challengeMessage = "{$introAction}\n\n{$active['item']['prompt']}";
         $opening = "{$theoryMessage}\n\n{$challengeMessage}";
 
@@ -265,12 +244,11 @@ class GateControllerService
 
     public function submitAttempt(int $sessionId, string $studentInput, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $session = DB::table('learning_sessions')->where('id', $sessionId)->firstOrFail();
         $active = $this->getActiveStepData($sessionId);
 
         if (! $active || ! $active['item']) {
-            return ['status' => 'completed', 'tutor_message' => $en ? 'All steps are already completed.' : 'Seluruh langkah sudah tuntas.'];
+            return ['status' => 'completed', 'tutor_message' => __('Seluruh langkah sudah tuntas.', [], $lang)];
         }
         if ($session->status !== 'active') {
             return ['status' => $session->status, 'tutor_message' => $this->reviewPending($lang)];
@@ -284,7 +262,7 @@ class GateControllerService
         $verification = $this->verifier->verify($studentInput, $item['expected_expr'], $item['required_form'], $lang);
         $vStatus = $verification['status'] ?? 'ignored_non_answer';
         $isCorrect = (bool) ($verification['is_correct'] ?? false);
-        $diagNote = $verification['diagnostic_note'] ?? ($en ? 'Double-check your input.' : 'Periksa kembali masukanmu.');
+        $diagNote = $verification['diagnostic_note'] ?? (__('Periksa kembali masukanmu.', [], $lang));
 
         // 2. Cek apakah butir boleh diberi skor BKT (sesuai esai: bukan non-answer, bukan guided, dan tanpa hint)
         $hintUsed = $session->hint_level_current_item > 0;
@@ -315,7 +293,7 @@ class GateControllerService
 
         DB::transaction(function () use (
             $sessionId, $session, $step, $item, $params, $vStatus, $isCorrect, $studentInput, $diagNote,
-            $isValidMath, $shouldScore, $hintUsed, $pBefore, $tierBefore, $lang, $en,
+            $isValidMath, $shouldScore, $hintUsed, $pBefore, $tierBefore, $lang,
             &$pAfter, &$gateOpened, &$enteredRemedial, &$systemFeedback, &$tier, &$useAdaptiveTheory, &$extraForbidden,
             &$ownProblemBefore, &$ownProblemAfter
         ) {
@@ -358,9 +336,7 @@ class GateControllerService
                         'updated_at' => now(),
                     ]);
                     $tier = $this->theory->resolveTier($pAfter, 0, 0, false);
-                    $systemFeedback = $en
-                        ? "Correct, but because you used a hint, this attempt did not update your mastery score. Try a fresh problem on your own: {$fresh['prompt']}"
-                        : "Benar, tetapi karena kamu memakai petunjuk, jawaban ini belum mengubah skor penguasaan. Coba kerjakan soal baru secara mandiri: {$fresh['prompt']}";
+                    $systemFeedback = __('Benar, tetapi karena kamu memakai petunjuk, jawaban ini belum mengubah skor penguasaan. Coba kerjakan soal baru secara mandiri: :prompt', ['prompt' => $fresh['prompt']], $lang);
                 } else {
                     $needsThreshold = $step->step_type === 'gate_check';
                     $canOpen = $needsThreshold ? $this->bkt->isGateOpen($pAfter) : true;
@@ -385,9 +361,11 @@ class GateControllerService
                             $useAdaptiveTheory = true;
 
                             $systemFeedback = $this->masteryLine($step, $shouldScore, $hintUsed, $pBefore, $pAfter, $lang)
-                                .($en
-                                    ? " The next step is now open.\n\n{$nextTheory}\n\nNext step: {$nextActive['item']['prompt']}"
-                                    : " Langkah berikutnya sudah terbuka.\n\n{$nextTheory}\n\nLangkah berikutnya: {$nextActive['item']['prompt']}");
+                                .' '.__('Langkah berikutnya sudah terbuka.
+
+:next_theory
+
+Langkah berikutnya: :prompt', ['next_theory' => $nextTheory, 'prompt' => $nextActive['item']['prompt']], $lang);
 
                             // Langkah sebelum transfer = langkah terakhir soal milik siswa.
                             if ($nextActive['step']->step_type === 'transfer') {
@@ -396,7 +374,7 @@ class GateControllerService
                         } else {
                             $tier = $this->theory->resolveTier($pAfter, 0, 0, false);
                             $systemFeedback = $this->masteryLine($step, $shouldScore, $hintUsed, $pBefore, $pAfter, $lang)
-                                .($en ? ' Well done, all steps in this problem are complete!' : ' Selamat, seluruh langkah soal ini telah tuntas!');
+                                .' '.__('Selamat, seluruh langkah soal ini telah tuntas!', [], $lang);
 
                             // Jawaban soal milik siswa ada di langkah tepat sebelum transfer (kecuali akar kuadrat: nilai akarnya di langkah 1).
                             if ($step->step_type === 'transfer') {
@@ -416,15 +394,13 @@ class GateControllerService
 
                         $tier = $this->theory->resolveTier($pAfter, 0, 0, false);
                         $extraForbidden = $fresh['forbidden'] ?? [];
-                        $systemFeedback = $en
-                            ? 'Correct. Mastery score rose to '.number_format($pAfter, 2, '.', ',').' (target score 0.85).'
-                            : 'Benar. Nilai penguasaan naik menjadi '.number_format($pAfter, 2, ',', '.').' (target skor 0,85).';
+                        $systemFeedback = __('Benar. Nilai penguasaan naik menjadi :score (target skor :target).', ['score' => TuntasAuthService::number($pAfter, $lang), 'target' => TuntasAuthService::number(BktEngineService::GATE_THRESHOLD, $lang)], $lang);
                         if ($tier !== $tierBefore || $tier === 'advanced') {
                             $reinforcement = $this->theory->buildTheoryIntro($step->required_form, $params, $tier, $lang);
                             $systemFeedback .= "\n\n{$reinforcement}";
                             $useAdaptiveTheory = true;
                         }
-                        $systemFeedback .= ($en ? " Prove it once more with new numbers: {$fresh['prompt']}" : " Buktikan sekali lagi dengan angka baru: {$fresh['prompt']}");
+                        $systemFeedback .= ' '.__('Buktikan sekali lagi dengan angka baru: :prompt', ['prompt' => $fresh['prompt']], $lang);
                     }
                 }
             } elseif ($isValidMath) {
@@ -438,7 +414,7 @@ class GateControllerService
                 if ((int) $step->step_order === 1 || $capReached) {
                     $enteredRemedial = true;
                     $this->enterRemediate($sessionId, $step, $fails, $capReached);
-                    $systemFeedback .= "\n\n{$scaffold}\n\n".($en ? 'Let us review briefly before trying new numbers.' : 'Mari lihat ulasan singkat sebelum mencoba angka baru.');
+                    $systemFeedback .= "\n\n{$scaffold}\n\n".(__('Mari lihat ulasan singkat sebelum mencoba angka baru.', [], $lang));
                 } else {
                     DB::table('learning_sessions')->where('id', $sessionId)->update([
                         'failed_attempts_current_gate' => $fails,
@@ -447,9 +423,7 @@ class GateControllerService
                     $systemFeedback .= "\n\n{$scaffold}";
                 }
             } elseif ($vStatus === 'verifier_error' && $this->classifyMessage($studentInput) === 'other') {
-                $systemFeedback = $en
-                    ? 'The answer verifier is temporarily unreachable, so this attempt was not scored. Please try again shortly.'
-                    : 'Pemeriksa jawaban sedang tidak bisa dihubungi, jadi jawaban ini belum dinilai. Coba kirim lagi sebentar lagi.';
+                $systemFeedback = __('Pemeriksa jawaban sedang tidak bisa dihubungi, jadi jawaban ini belum dinilai. Coba kirim lagi sebentar lagi.', [], $lang);
             } elseif (! preg_match('/\p{L}{2,}/u', $studentInput) && $this->classifyMessage($studentInput) === 'other') {
                 // Malformed math such as "+3": keep the verifier's own note about the expected format.
                 $systemFeedback = $diagNote;
@@ -461,13 +435,9 @@ class GateControllerService
                     $systemFeedback = $hint['text'];
                     $useAdaptiveTheory = true;
                 } elseif ($classification === 'answer_demand') {
-                    $systemFeedback = $en
-                        ? 'Clarvo does not reveal the final answer. Try working through this step yourself, or click Hint if you need a clue.'
-                        : 'Clarvo tidak memberikan jawaban akhir. Coba kerjakan langkah ini sendiri, atau tekan Hint kalau butuh petunjuk.';
+                    $systemFeedback = __('Clarvo tidak memberikan jawaban akhir. Coba kerjakan langkah ini sendiri, atau tekan Hint kalau butuh petunjuk.', [], $lang);
                 } else {
-                    $systemFeedback = $en
-                        ? "Enter your answer in this box using {$item['placeholder']}. Click Hint if you get stuck."
-                        : "Tulis jawabanmu di kotak ini dengan {$item['placeholder']}. Kalau bingung, tekan Hint.";
+                    $systemFeedback = __('Tulis jawabanmu di kotak ini dengan :placeholder. Kalau bingung, tekan Hint.', ['placeholder' => $item['placeholder']], $lang);
                 }
             }
 
@@ -520,16 +490,15 @@ class GateControllerService
 
     public function continueAfterReview(int $sessionId, string $lang = 'id'): string
     {
-        $en = $lang === 'en';
         $session = DB::table('learning_sessions')->where('id', $sessionId)->firstOrFail();
         $active = $this->getActiveStepData($sessionId);
         $params = json_decode($session->problem_params_json, true);
 
         if (! $active) {
-            return $en ? 'Session completed.' : 'Sesi telah selesai.';
+            return __('Sesi telah selesai.', [], $lang);
         }
         if ($session->status !== 'remedial') {
-            return $en ? 'No active review in progress. Continue with the current item.' : 'Tidak ada ulasan yang sedang berjalan. Lanjutkan soal yang ada.';
+            return __('Tidak ada ulasan yang sedang berjalan. Lanjutkan soal yang ada.', [], $lang);
         }
 
         $step = $active['step'];
@@ -558,9 +527,9 @@ class GateControllerService
                 $lang
             );
 
-            return $en
-                ? "{$theoryIntro}\n\nNow try with new numbers: {$newActive['item']['prompt']}"
-                : "{$theoryIntro}\n\nSekarang coba dengan angka baru: {$newActive['item']['prompt']}";
+            return __(':theory_intro
+
+Sekarang coba dengan angka baru: :prompt', ['prompt' => $newActive['item']['prompt'], 'theory_intro' => $theoryIntro], $lang);
         }
 
         // Jika di Gate lain, bangkitkan angka baru dan reset hitungan gagal
@@ -591,9 +560,11 @@ class GateControllerService
             $lang
         );
 
-        return $en
-            ? "Review finished.\n\n{$theoryIntro}\n\nTry these new numbers: {$fresh['prompt']}"
-            : "Ulasan selesai.\n\n{$theoryIntro}\n\nCoba angka baru ini: {$fresh['prompt']}";
+        return __('Ulasan selesai.
+
+:theory_intro
+
+Coba angka baru ini: :prompt', ['prompt' => $fresh['prompt'], 'theory_intro' => $theoryIntro], $lang);
     }
 
     public function getRemedialReview(int $sessionId, string $lang = 'id'): array
@@ -640,12 +611,11 @@ class GateControllerService
 
     public function requestHint(int $sessionId, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $session = DB::table('learning_sessions')->where('id', $sessionId)->firstOrFail();
         $active = $this->getActiveStepData($sessionId);
 
         if (! $active) {
-            return ['ok' => false, 'message' => $en ? 'Session is already finished.' : 'Sesi sudah selesai.'];
+            return ['ok' => false, 'message' => __('Sesi sudah selesai.', [], $lang)];
         }
         if ($session->status !== 'active') {
             return ['ok' => false, 'message' => $this->reviewPending($lang)];
@@ -756,9 +726,7 @@ class GateControllerService
         }
 
         $reply = $this->gemini->rewordFeedback(
-            $lang === 'en'
-                ? 'Good question. To continue, please enter your answer in the Micro-Check box below.'
-                : 'Pertanyaan bagus. Untuk melanjutkan, silakan masukkan jawabanmu pada kotak Micro-Check yang tersedia.',
+            __('Pertanyaan bagus. Untuk melanjutkan, silakan masukkan jawabanmu pada kotak Micro-Check yang tersedia.', [], $lang),
             [],
             $lang
         );
@@ -773,18 +741,14 @@ class GateControllerService
     {
         $problem = (string) ($params['latex'] ?? '');
 
-        return $lang === 'en'
-            ? "You solved your problem, {$problem}: the answer is {$answer}. Last, solve one more of the same kind with new numbers, on your own."
-            : "Kamu sudah menyelesaikan soalmu, {$problem}: jawabannya {$answer}. Terakhir, kerjakan sendiri satu soal sejenis dengan angka baru.";
+        return __('Kamu sudah menyelesaikan soalmu, :problem: jawabannya :answer. Terakhir, kerjakan sendiri satu soal sejenis dengan angka baru.', ['answer' => $answer, 'problem' => $problem], $lang);
     }
 
     private function ownProblemClosingLine(array $params, string $answer, string $lang = 'id'): string
     {
         $problem = (string) ($params['latex'] ?? '');
 
-        return $lang === 'en'
-            ? "You answered your problem, {$problem} ({$answer}), and solved one more of the same kind on your own."
-            : "Kamu sudah menjawab soalmu, {$problem} ({$answer}), dan mengerjakan sendiri satu soal sejenis.";
+        return __('Kamu sudah menjawab soalmu, :problem (:answer), dan mengerjakan sendiri satu soal sejenis.', ['answer' => $answer, 'problem' => $problem], $lang);
     }
 
     /**
@@ -793,26 +757,15 @@ class GateControllerService
      */
     private function masteryLine(object $step, bool $scored, bool $hintUsed, float $pBefore, float $pAfter, string $lang = 'id'): string
     {
-        $en = $lang === 'en';
         if ($scored) {
             $concept = Str::lcfirst(AdaptiveTheoryService::conceptLabel($step->concept_code, $step->concept_name, $lang));
 
-            if ($en) {
-                return "Correct. Mastery of {$concept}: ".number_format($pBefore, 2, '.', ',').' → '.number_format($pAfter, 2, '.', ',').'.';
-            }
-
-            return "Benar. Penguasaan {$concept}: ".number_format($pBefore, 2, ',', '.').' → '.number_format($pAfter, 2, ',', '.').'.';
-        }
-
-        if ($en) {
-            return $hintUsed
-                ? 'Correct. Because you used a hint, this answer did not change your mastery score.'
-                : 'Correct. This guided step is unscored, so your mastery score remains unchanged.';
+            return __('Benar. Penguasaan :concept: :before → :after.', ['concept' => $concept, 'before' => TuntasAuthService::number($pBefore, $lang), 'after' => TuntasAuthService::number($pAfter, $lang)], $lang);
         }
 
         return $hintUsed
-            ? 'Benar. Karena kamu memakai petunjuk, jawaban ini tidak mengubah skor penguasaan.'
-            : 'Benar. Langkah terbimbing ini tidak dinilai, jadi skor penguasaan tetap.';
+            ? __('Benar. Karena kamu memakai petunjuk, jawaban ini tidak mengubah skor penguasaan.', [], $lang)
+            : __('Benar. Langkah terbimbing ini tidak dinilai, jadi skor penguasaan tetap.', [], $lang);
     }
 
     /**

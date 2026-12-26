@@ -9,15 +9,6 @@ class IsomorphicItemGeneratorService
 
     public const FACTOR_FORMAT = 'format: (x - a)(x - b)';
 
-    // Tanpa contoh angka: angka contoh bisa kebetulan sama dengan jawaban (misalnya 8 pada 2x + 6 = 14).
-    public const SINGLE_VALUE_FORMAT = 'format: satu angka, boleh negatif';
-
-    public const QUOTIENT_REM_FORMAT = 'format: hasil_bagi, sisa';
-
-    public const SINGLE_VALUE_FORMAT_EN = 'format: one number, negative allowed';
-
-    public const QUOTIENT_REM_FORMAT_EN = 'format: quotient, remainder';
-
     // Batas angka soal linear dan aritmetika, sama dengan modulus/pembagian. Angka lebih besar membuat int PHP meluap jadi float.
     private const MAX_INPUT_NUMBER = 10000;
 
@@ -185,7 +176,7 @@ class IsomorphicItemGeneratorService
                     'n' => $n,
                     'prod' => $prod,
                     'expected' => $this->formatFraction($prod, 100),
-                    'latex' => $lang === 'en' ? "{$p}% of {$n}" : "{$p}% dari {$n}",
+                    'latex' => __(':p% dari :n', ['n' => $n, 'p' => $p], $lang),
                 ];
             }
         }
@@ -245,7 +236,7 @@ class IsomorphicItemGeneratorService
             if ($shape === 'persegi' && $d1 > 0 && $d1 <= 500) {
                 $step1 = 2 * $d1;
                 $expected = $metric === 'luas' ? (string) ($d1 * $d1) : (string) (4 * $d1);
-                $metricLabel = $lang === 'en' ? ($metric === 'luas' ? 'Area of square' : 'Perimeter of square') : (ucfirst($metric).' persegi');
+                $metricLabel = $metric === 'luas' ? __('Luas persegi', [], $lang) : __('Keliling persegi', [], $lang);
 
                 return [
                     'family' => 'formula',
@@ -264,7 +255,7 @@ class IsomorphicItemGeneratorService
             if ($shape === 'persegi panjang' && $d2 !== null && $d1 > 0 && $d2 > 0 && $d1 <= 500 && $d2 <= 500) {
                 $step1 = $d1 + $d2;
                 $expected = $metric === 'luas' ? (string) ($d1 * $d2) : (string) (2 * ($d1 + $d2));
-                $metricLabel = $lang === 'en' ? ($metric === 'luas' ? 'Rectangle area' : 'Rectangle perimeter') : (ucfirst($metric).' persegi panjang');
+                $metricLabel = $metric === 'luas' ? __('Luas persegi panjang', [], $lang) : __('Keliling persegi panjang', [], $lang);
 
                 return [
                     'family' => 'formula',
@@ -282,7 +273,7 @@ class IsomorphicItemGeneratorService
 
             if ($shape === 'segitiga' && $metric === 'luas' && $d2 !== null && $d1 > 0 && $d2 > 0 && $d1 <= 500 && $d2 <= 500) {
                 $prod = $d1 * $d2;
-                $latex = $lang === 'en' ? "Triangle area (b = {$d1}, h = {$d2})" : "Luas segitiga (a = {$d1}, t = {$d2})";
+                $latex = __('Luas segitiga (a = :d1, t = :d2)', ['d1' => $d1, 'd2' => $d2], $lang);
 
                 return [
                     'family' => 'formula',
@@ -359,19 +350,19 @@ class IsomorphicItemGeneratorService
         return null;
     }
 
+    // Tanpa contoh angka: angka contoh bisa kebetulan sama dengan jawaban (misalnya 8 pada 2x + 6 = 14).
     private function singlePlaceholder(string $lang): string
     {
-        return $lang === 'en' ? self::SINGLE_VALUE_FORMAT_EN : self::SINGLE_VALUE_FORMAT;
+        return __('format: satu angka, boleh negatif', [], $lang);
     }
 
     private function qrPlaceholder(string $lang): string
     {
-        return $lang === 'en' ? self::QUOTIENT_REM_FORMAT_EN : self::QUOTIENT_REM_FORMAT;
+        return __('format: hasil_bagi, sisa', [], $lang);
     }
 
     public function newPair(array $excludeExpected = [], string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $candidates = [
             [-2, -4], [-3, -5], [-2, -5], [-3, -4], [-4, -5],
             [4, -2], [5, -2], [-6, 2], [3, 4], [2, 5],
@@ -386,10 +377,8 @@ class IsomorphicItemGeneratorService
                 $prodStr = $prod > 0 ? "+{$prod}" : (string) $prod;
 
                 return [
-                    'label' => $en ? 'SELF-CHECK 1 · NEW NUMBERS' : 'UJI MANDIRI 1 · ANGKA BARU',
-                    'prompt' => $en
-                        ? "Find two integers whose product is {$prodStr} and whose sum is {$sum}."
-                        : "Cari dua bilangan bulat dengan hasil kali {$prodStr} dan hasil jumlah {$sum}.",
+                    'label' => __('UJI MANDIRI 1 · ANGKA BARU', [], $lang),
+                    'prompt' => __('Cari dua bilangan bulat dengan hasil kali :prod_str dan hasil jumlah :sum.', ['prod_str' => $prodStr, 'sum' => $sum], $lang),
                     'placeholder' => self::PAIR_FORMAT,
                     'expected_expr' => $expected,
                     'required_form' => 'integers_pair',
@@ -399,10 +388,8 @@ class IsomorphicItemGeneratorService
         }
 
         return [
-            'label' => $en ? 'SELF-CHECK 1 · NEW NUMBERS' : 'UJI MANDIRI 1 · ANGKA BARU',
-            'prompt' => $en
-                ? 'Find two integers whose product is +15 and whose sum is -8.'
-                : 'Cari dua bilangan bulat dengan hasil kali +15 dan hasil jumlah -8.',
+            'label' => __('UJI MANDIRI 1 · ANGKA BARU', [], $lang),
+            'prompt' => __('Cari dua bilangan bulat dengan hasil kali +15 dan hasil jumlah -8.', [], $lang),
             'placeholder' => self::PAIR_FORMAT,
             'expected_expr' => '-3, -5',
             'required_form' => 'integers_pair',
@@ -412,7 +399,6 @@ class IsomorphicItemGeneratorService
 
     public function newQuadratic(string $requiredForm = 'factored_form', array $excludeExpected = [], string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $candidates = [
             [-4, -5], [-3, -4], [-2, -5], [-3, -5], [4, -2], [2, 3], [-1, -6],
         ];
@@ -431,10 +417,10 @@ class IsomorphicItemGeneratorService
                 return [
                     'label' => $requiredForm === 'roots_set'
                         ? 'TRANSFER PROBLEM'
-                        : ($en ? 'SELF-CHECK 2 · NEW FACTORS' : 'UJI MANDIRI 2 · FAKTOR BARU'),
+                        : (__('UJI MANDIRI 2 · FAKTOR BARU', [], $lang)),
                     'prompt' => $requiredForm === 'roots_set'
-                        ? ($en ? "Solve independently: find the roots of {$expr} (separate with a comma)." : "Selesaikan secara mandiri: tentukan akar-akar dari {$expr} (pisahkan dengan koma).")
-                        : ($en ? "Factor {$expr}" : "Faktorkan {$expr}"),
+                        ? (__('Selesaikan secara mandiri: tentukan akar-akar dari :expr (pisahkan dengan koma).', ['expr' => $expr], $lang))
+                        : (__('Faktorkan :expr', ['expr' => $expr], $lang)),
                     'placeholder' => $requiredForm === 'roots_set' ? self::PAIR_FORMAT : self::FACTOR_FORMAT,
                     'expected_expr' => $expected,
                     'required_form' => $requiredForm,
@@ -444,8 +430,8 @@ class IsomorphicItemGeneratorService
         }
 
         return [
-            'label' => $en ? 'SELF-CHECK 2 · NEW FACTORS' : 'UJI MANDIRI 2 · FAKTOR BARU',
-            'prompt' => $en ? 'Factor x^2 - 9x + 20' : 'Faktorkan x^2 - 9x + 20',
+            'label' => __('UJI MANDIRI 2 · FAKTOR BARU', [], $lang),
+            'prompt' => __('Faktorkan x^2 - 9x + 20', [], $lang),
             'placeholder' => self::FACTOR_FORMAT,
             'expected_expr' => '(x - 4)(x - 5)',
             'required_form' => 'factored_form',
@@ -511,7 +497,6 @@ class IsomorphicItemGeneratorService
 
     private function forQuadraticStep(int $stepOrder, array $params, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $p = isset($params['p']) ? (int) $params['p'] : (isset($params['r1']) ? -(int) $params['r1'] : -2);
         $q = isset($params['q']) ? (int) $params['q'] : (isset($params['r2']) ? -(int) $params['r2'] : -3);
         $b = isset($params['b']) ? (int) $params['b'] : ($p + $q);
@@ -523,9 +508,7 @@ class IsomorphicItemGeneratorService
         return match ($stepOrder) {
             1 => [
                 'label' => 'PREREQUISITE CHECK',
-                'prompt' => $en
-                    ? "Find two integers whose product is {$prodStr} and whose sum is {$b}."
-                    : "Cari dua bilangan bulat dengan hasil kali {$prodStr} dan hasil jumlah {$b}.",
+                'prompt' => __('Cari dua bilangan bulat dengan hasil kali :prod_str dan hasil jumlah :b.', ['b' => $b, 'prod_str' => $prodStr], $lang),
                 'placeholder' => self::PAIR_FORMAT,
                 'expected_expr' => "{$p}, {$q}",
                 'required_form' => 'integers_pair',
@@ -534,7 +517,7 @@ class IsomorphicItemGeneratorService
             2 => $this->newPair(["{$p}, {$q}"], $lang),
             3 => [
                 'label' => 'WRITE THE FACTOR FORM (GUIDED)',
-                'prompt' => ($en ? 'Write the factored form of ' : 'Tuliskan bentuk faktor dari ').$this->formatQuadratic($b, $c, false),
+                'prompt' => (__('Tuliskan bentuk faktor dari', [], $lang).' ').$this->formatQuadratic($b, $c, false),
                 'placeholder' => self::FACTOR_FORMAT,
                 'expected_expr' => $factored,
                 'required_form' => 'factored_form',
@@ -543,9 +526,7 @@ class IsomorphicItemGeneratorService
             4 => $this->newQuadratic('factored_form', [$factored], $lang),
             5 => [
                 'label' => 'FIND THE ROOTS',
-                'prompt' => $en
-                    ? "From the factored form {$factored} = 0, find the values of x (separate with a comma)."
-                    : "Dari bentuk faktor {$factored} = 0, tentukan nilai-nilai x (pisahkan dengan koma).",
+                'prompt' => __('Dari bentuk faktor :factored = 0, tentukan nilai-nilai x (pisahkan dengan koma).', ['factored' => $factored], $lang),
                 'placeholder' => self::PAIR_FORMAT,
                 'expected_expr' => $roots,
                 'required_form' => 'roots_set',
@@ -557,7 +538,6 @@ class IsomorphicItemGeneratorService
 
     private function forModuloStep(int $stepOrder, array $params, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $a = (int) ($params['a'] ?? 17);
         $m = (int) ($params['m'] ?? 5);
         $q = (int) ($params['q'] ?? intdiv($a, $m));
@@ -568,10 +548,8 @@ class IsomorphicItemGeneratorService
 
         if ($stepOrder === 1) {
             return [
-                'label' => $en ? 'PREREQUISITE · INTEGER QUOTIENT' : 'PRASYARAT · HASIL BAGI BULAT',
-                'prompt' => $en
-                    ? "To compute {$a} mod {$m}, how many whole times does {$m} fit into {$a} without exceeding {$a}?"
-                    : "Untuk menghitung {$a} mod {$m}, berapa kali {$m} dapat masuk utuh ke dalam {$a} tanpa melebihi {$a}?",
+                'label' => __('PRASYARAT · HASIL BAGI BULAT', [], $lang),
+                'prompt' => __('Untuk menghitung :a mod :m, berapa kali :m dapat masuk utuh ke dalam :a tanpa melebihi :a?', ['a' => $a, 'm' => $m], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $q,
                 'required_form' => 'single_value',
@@ -584,10 +562,8 @@ class IsomorphicItemGeneratorService
             $q2 = intdiv($a2, $m2);
 
             return [
-                'label' => $en ? 'SELF-CHECK 1 · QUOTIENT CHECK' : 'UJI MANDIRI 1 · UJI HASIL BAGI',
-                'prompt' => $en
-                    ? "Prove with new numbers: for {$a2} mod {$m2}, what is the largest whole quotient of {$m2} into {$a2}?"
-                    : "Buktikan dengan angka baru: untuk {$a2} mod {$m2}, berapa hasil bagi bulat maksimal {$m2} ke dalam {$a2}?",
+                'label' => __('UJI MANDIRI 1 · UJI HASIL BAGI', [], $lang),
+                'prompt' => __('Buktikan dengan angka baru: untuk :a2 mod :m2, berapa hasil bagi bulat maksimal :m2 ke dalam :a2?', ['a2' => $a2, 'm2' => $m2], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $q2,
                 'required_form' => 'single_value',
@@ -599,10 +575,8 @@ class IsomorphicItemGeneratorService
             $used = $q * $m;
 
             return [
-                'label' => $en ? 'FIND THE REMAINDER' : 'HITUNG SISA MODULUS',
-                'prompt' => $en
-                    ? "Since {$q} × {$m} = {$used}, what is the remainder of {$a} mod {$m}?"
-                    : "Karena {$q} × {$m} = {$used}, berapa sisa pembagian dari {$a} mod {$m}?",
+                'label' => __('HITUNG SISA MODULUS', [], $lang),
+                'prompt' => __('Karena :q × :m = :used, berapa sisa pembagian dari :a mod :m?', ['a' => $a, 'm' => $m, 'q' => $q, 'used' => $used], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $r,
                 'required_form' => 'single_value',
@@ -614,10 +588,8 @@ class IsomorphicItemGeneratorService
         $r3 = $a3 % $m3;
 
         return [
-            'label' => $en ? 'MODULO TRANSFER PROBLEM' : 'SOAL TRANSFER MODULUS',
-            'prompt' => $en
-                ? "Solve independently: what is {$a3} mod {$m3}?"
-                : "Selesaikan secara mandiri: berapakah hasil dari {$a3} mod {$m3}?",
+            'label' => __('SOAL TRANSFER MODULUS', [], $lang),
+            'prompt' => __('Selesaikan secara mandiri: berapakah hasil dari :a3 mod :m3?', ['a3' => $a3, 'm3' => $m3], $lang),
             'placeholder' => $this->singlePlaceholder($lang),
             'expected_expr' => (string) $r3,
             'required_form' => 'single_value',
@@ -627,7 +599,6 @@ class IsomorphicItemGeneratorService
 
     private function forDivisionStep(int $stepOrder, array $params, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $a = (int) ($params['a'] ?? 48);
         $b = (int) ($params['b'] ?? 6);
         $q = (int) ($params['q'] ?? intdiv($a, $b));
@@ -638,10 +609,8 @@ class IsomorphicItemGeneratorService
 
         if ($stepOrder === 1) {
             return [
-                'label' => $en ? 'PREREQUISITE · INTEGER QUOTIENT' : 'PRASYARAT · HASIL BAGI BULAT',
-                'prompt' => $en
-                    ? "Find the integer quotient of {$a} ÷ {$b} (how many whole times {$b} fits into {$a} without exceeding it)."
-                    : "Cari hasil bagi bulat dari {$a} ÷ {$b} (berapa kali {$b} dapat masuk utuh ke {$a} tanpa melebihinya).",
+                'label' => __('PRASYARAT · HASIL BAGI BULAT', [], $lang),
+                'prompt' => __('Cari hasil bagi bulat dari :a ÷ :b (berapa kali :b dapat masuk utuh ke :a tanpa melebihinya).', ['a' => $a, 'b' => $b], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $q,
                 'required_form' => 'single_value',
@@ -654,10 +623,8 @@ class IsomorphicItemGeneratorService
             $q2 = intdiv($a2, $b2);
 
             return [
-                'label' => $en ? 'SELF-CHECK 1 · DIVISION CHECK' : 'UJI MANDIRI 1 · UJI PEMBAGIAN',
-                'prompt' => $en
-                    ? "Prove once more with new numbers: what is the integer quotient of {$a2} ÷ {$b2}?"
-                    : "Buktikan sekali lagi dengan angka baru: berapakah hasil bagi bulat dari {$a2} ÷ {$b2}?",
+                'label' => __('UJI MANDIRI 1 · UJI PEMBAGIAN', [], $lang),
+                'prompt' => __('Buktikan sekali lagi dengan angka baru: berapakah hasil bagi bulat dari :a2 ÷ :b2?', ['a2' => $a2, 'b2' => $b2], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $q2,
                 'required_form' => 'single_value',
@@ -667,10 +634,8 @@ class IsomorphicItemGeneratorService
 
         if ($stepOrder === 3) {
             return [
-                'label' => $en ? 'QUOTIENT & REMAINDER' : 'HASIL BAGI & SISA',
-                'prompt' => $en
-                    ? "Write the integer quotient and remainder of {$a} ÷ {$b} (write 0 for the remainder if exact)."
-                    : "Tuliskan hasil bagi bulat dan sisa pembagian dari {$a} ÷ {$b} (tulis 0 untuk sisa jika habis dibagi).",
+                'label' => __('HASIL BAGI & SISA', [], $lang),
+                'prompt' => __('Tuliskan hasil bagi bulat dan sisa pembagian dari :a ÷ :b (tulis 0 untuk sisa jika habis dibagi).', ['a' => $a, 'b' => $b], $lang),
                 'placeholder' => $this->qrPlaceholder($lang),
                 'expected_expr' => "{$q}, {$r}",
                 'required_form' => 'quotient_remainder',
@@ -683,10 +648,8 @@ class IsomorphicItemGeneratorService
         $r3 = $a3 % $b3;
 
         return [
-            'label' => $en ? 'DIVISION TRANSFER PROBLEM' : 'SOAL TRANSFER PEMBAGIAN',
-            'prompt' => $en
-                ? "Solve independently: find the quotient and remainder of {$a3} ÷ {$b3}."
-                : "Selesaikan secara mandiri: tentukan hasil bagi dan sisa dari {$a3} ÷ {$b3}.",
+            'label' => __('SOAL TRANSFER PEMBAGIAN', [], $lang),
+            'prompt' => __('Selesaikan secara mandiri: tentukan hasil bagi dan sisa dari :a3 ÷ :b3.', ['a3' => $a3, 'b3' => $b3], $lang),
             'placeholder' => $this->qrPlaceholder($lang),
             'expected_expr' => "{$q3}, {$r3}",
             'required_form' => 'quotient_remainder',
@@ -696,7 +659,6 @@ class IsomorphicItemGeneratorService
 
     private function forLinearStep(int $stepOrder, array $params, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $a = (int) ($params['a'] ?? 2);
         $rhs = (int) ($params['rhs'] ?? 8);
         $latex = (string) ($params['latex'] ?? '2x + 6 = 14');
@@ -717,10 +679,8 @@ class IsomorphicItemGeneratorService
 
         if ($stepOrder === 1) {
             return [
-                'label' => $en ? 'ISOLATE THE VARIABLE' : 'ISOLASI VARIABEL',
-                'prompt' => $en
-                    ? "From {$latex}, move constants to the right-hand side so {$a}x = ? What is the new right-hand value?"
-                    : "Dari persamaan {$latex}, pindahkan konstanta ke ruas kanan agar tersisa {$a}x = ? Berapa nilai ruas kanan yang baru?",
+                'label' => __('ISOLASI VARIABEL', [], $lang),
+                'prompt' => __('Dari persamaan :latex, pindahkan konstanta ke ruas kanan agar tersisa :ax = ? Berapa nilai ruas kanan yang baru?', ['a' => $a, 'latex' => $latex], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $rhs,
                 'required_form' => 'single_value',
@@ -732,10 +692,8 @@ class IsomorphicItemGeneratorService
             $picked = $gatePool[array_rand($gatePool)];
 
             return [
-                'label' => $en ? 'SELF-CHECK 1 · ISOLATE CONSTANT' : 'UJI MANDIRI 1 · PINDAH RUAS',
-                'prompt' => $en
-                    ? "For the new equation {$picked['eq']}, after moving the constant to the right side, what is the right-hand value?"
-                    : "Untuk persamaan baru {$picked['eq']}, setelah konstanta dipindah ke ruas kanan, berapa nilai ruas kanannya?",
+                'label' => __('UJI MANDIRI 1 · PINDAH RUAS', [], $lang),
+                'prompt' => __('Untuk persamaan baru :eq, setelah konstanta dipindah ke ruas kanan, berapa nilai ruas kanannya?', ['eq' => $picked['eq']], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $picked['rhs'],
                 'required_form' => 'single_value',
@@ -745,10 +703,8 @@ class IsomorphicItemGeneratorService
 
         if ($stepOrder === 3) {
             return [
-                'label' => $en ? 'SOLVE FOR x' : 'TENTUKAN NILAI x',
-                'prompt' => $en
-                    ? "From {$a}x = {$rhs}, divide both sides by {$a}. What is x?"
-                    : "Dari bentuk {$a}x = {$rhs}, bagilah kedua ruas dengan {$a}. Berapa nilai x?",
+                'label' => __('TENTUKAN NILAI x', [], $lang),
+                'prompt' => __('Dari bentuk :ax = :rhs, bagilah kedua ruas dengan :a. Berapa nilai x?', ['a' => $a, 'rhs' => $rhs], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $sol,
                 'required_form' => 'single_value',
@@ -759,10 +715,8 @@ class IsomorphicItemGeneratorService
         $picked = $transferPool[array_rand($transferPool)];
 
         return [
-            'label' => $en ? 'LINEAR TRANSFER PROBLEM' : 'SOAL TRANSFER LINEAR',
-            'prompt' => $en
-                ? "Solve independently: find the value of x in {$picked['eq']}."
-                : "Selesaikan secara mandiri: tentukan nilai x dari {$picked['eq']}.",
+            'label' => __('SOAL TRANSFER LINEAR', [], $lang),
+            'prompt' => __('Selesaikan secara mandiri: tentukan nilai x dari :eq.', ['eq' => $picked['eq']], $lang),
             'placeholder' => $this->singlePlaceholder($lang),
             'expected_expr' => $picked['x'],
             'required_form' => 'single_value',
@@ -786,7 +740,6 @@ class IsomorphicItemGeneratorService
 
     private function forPercentSteps(int $stepOrder, array $params, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $p = (int) ($params['p'] ?? 25);
         $n = (int) ($params['n'] ?? 80);
         $prod = (int) ($params['prod'] ?? ($p * $n));
@@ -794,10 +747,8 @@ class IsomorphicItemGeneratorService
 
         if ($stepOrder === 1) {
             return [
-                'label' => $en ? 'PREREQUISITE · PERCENT NUMERATOR' : 'PRASYARAT · PEMBILANG PERSEN',
-                'prompt' => $en
-                    ? "Remember {$p}% means {$p}/100. First step for {$p}% of {$n}: multiply {$p} × {$n}."
-                    : "Ingat {$p}% berarti {$p}/100. Langkah awal {$p}% dari {$n}: kalikan dulu {$p} × {$n}.",
+                'label' => __('PRASYARAT · PEMBILANG PERSEN', [], $lang),
+                'prompt' => __('Ingat :p% berarti :p/100. Langkah awal :p% dari :n: kalikan dulu :p × :n.', ['n' => $n, 'p' => $p], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $prod,
                 'required_form' => 'single_value',
@@ -809,10 +760,8 @@ class IsomorphicItemGeneratorService
             $prod2 = $p2 * $n2;
 
             return [
-                'label' => $en ? 'SELF-CHECK 1 · PERCENT PRODUCT' : 'UJI MANDIRI 1 · PERKALIAN PERSEN',
-                'prompt' => $en
-                    ? "Test with new numbers for {$p2}% of {$n2}: what is {$p2} × {$n2}?"
-                    : "Uji angka baru untuk {$p2}% dari {$n2}: berapa hasil perkalian {$p2} × {$n2}?",
+                'label' => __('UJI MANDIRI 1 · PERKALIAN PERSEN', [], $lang),
+                'prompt' => __('Uji angka baru untuk :p2% dari :n2: berapa hasil perkalian :p2 × :n2?', ['n2' => $n2, 'p2' => $p2], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $prod2,
                 'required_form' => 'single_value',
@@ -821,10 +770,8 @@ class IsomorphicItemGeneratorService
         }
         if ($stepOrder === 3) {
             return [
-                'label' => $en ? 'DIVIDE BY 100' : 'BAGI 100',
-                'prompt' => $en
-                    ? "Now divide your product ({$prod}) by 100 to get {$p}% of {$n}."
-                    : "Sekarang bagi hasil perkalianmu ({$prod}) dengan 100 untuk memperoleh {$p}% dari {$n}.",
+                'label' => __('BAGI 100', [], $lang),
+                'prompt' => __('Sekarang bagi hasil perkalianmu (:prod) dengan 100 untuk memperoleh :p% dari :n.', ['n' => $n, 'p' => $p, 'prod' => $prod], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $expected,
                 'required_form' => 'single_value',
@@ -835,10 +782,8 @@ class IsomorphicItemGeneratorService
         $exp3 = $this->formatFraction($p3 * $n3, 100);
 
         return [
-            'label' => $en ? 'PERCENT TRANSFER PROBLEM' : 'SOAL TRANSFER PERSENTASE',
-            'prompt' => $en
-                ? "Compute {$p3}% of {$n3} independently."
-                : "Hitung secara mandiri nilai {$p3}% dari {$n3}.",
+            'label' => __('SOAL TRANSFER PERSENTASE', [], $lang),
+            'prompt' => __('Hitung secara mandiri nilai :p3% dari :n3.', ['n3' => $n3, 'p3' => $p3], $lang),
             'placeholder' => $this->singlePlaceholder($lang),
             'expected_expr' => $exp3,
             'required_form' => 'single_value',
@@ -848,7 +793,6 @@ class IsomorphicItemGeneratorService
 
     private function forPythagorasSteps(int $stepOrder, array $params, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $a = (int) ($params['a'] ?? 3);
         $b = (int) ($params['b'] ?? 4);
         $sumSq = (int) ($params['sum_sq'] ?? ($a * $a + $b * $b));
@@ -856,10 +800,8 @@ class IsomorphicItemGeneratorService
 
         if ($stepOrder === 1) {
             return [
-                'label' => $en ? 'SUM OF SQUARED LEGS' : 'JUMLAH KUADRAT SISI',
-                'prompt' => $en
-                    ? "Using the Pythagorean formula c² = a² + b², first compute {$a}² + {$b}²."
-                    : "Menurut rumus Pythagoras c² = a² + b², hitung terlebih dahulu nilai {$a}² + {$b}².",
+                'label' => __('JUMLAH KUADRAT SISI', [], $lang),
+                'prompt' => __('Menurut rumus Pythagoras c² = a² + b², hitung terlebih dahulu nilai :a² + :b².', ['a' => $a, 'b' => $b], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $sumSq,
                 'required_form' => 'single_value',
@@ -871,10 +813,8 @@ class IsomorphicItemGeneratorService
             $sq2 = $a2 * $a2 + $b2 * $b2;
 
             return [
-                'label' => $en ? 'SELF-CHECK 1 · NEW LEG SQUARES' : 'UJI MANDIRI 1 · KUADRAT SISI BARU',
-                'prompt' => $en
-                    ? "For a right triangle with legs {$a2} and {$b2}, what is {$a2}² + {$b2}²?"
-                    : "Untuk segitiga siku-siku dengan sisi {$a2} dan {$b2}, berapa nilai {$a2}² + {$b2}²?",
+                'label' => __('UJI MANDIRI 1 · KUADRAT SISI BARU', [], $lang),
+                'prompt' => __('Untuk segitiga siku-siku dengan sisi :a2 dan :b2, berapa nilai :a2² + :b2²?', ['a2' => $a2, 'b2' => $b2], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $sq2,
                 'required_form' => 'single_value',
@@ -883,10 +823,8 @@ class IsomorphicItemGeneratorService
         }
         if ($stepOrder === 3) {
             return [
-                'label' => $en ? 'SQUARE ROOT FOR HYPOTENUSE' : 'AKARKAN UNTUK SISI MIRING',
-                'prompt' => $en
-                    ? "Now find the hypotenuse c by taking the square root of {$sumSq} (√{$sumSq})."
-                    : "Sekarang tentukan panjang sisi miring c dengan mengakarkan {$sumSq} (√{$sumSq}).",
+                'label' => __('AKARKAN UNTUK SISI MIRING', [], $lang),
+                'prompt' => __('Sekarang tentukan panjang sisi miring c dengan mengakarkan :sum_sq (√:sum_sq).', ['sum_sq' => $sumSq], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $expected,
                 'required_form' => 'single_value',
@@ -897,10 +835,8 @@ class IsomorphicItemGeneratorService
         $c3 = (string) (int) round(sqrt($a3 * $a3 + $b3 * $b3));
 
         return [
-            'label' => $en ? 'PYTHAGORAS TRANSFER PROBLEM' : 'SOAL TRANSFER PYTHAGORAS',
-            'prompt' => $en
-                ? "Independently find the hypotenuse of a right triangle with legs {$a3} and {$b3}."
-                : "Tentukan secara mandiri sisi miring segitiga siku-siku dengan sisi penyiku {$a3} dan {$b3}.",
+            'label' => __('SOAL TRANSFER PYTHAGORAS', [], $lang),
+            'prompt' => __('Tentukan secara mandiri sisi miring segitiga siku-siku dengan sisi penyiku :a3 dan :b3.', ['a3' => $a3, 'b3' => $b3], $lang),
             'placeholder' => $this->singlePlaceholder($lang),
             'expected_expr' => $c3,
             'required_form' => 'single_value',
@@ -910,7 +846,6 @@ class IsomorphicItemGeneratorService
 
     private function forGeometrySteps(int $stepOrder, array $params, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $shape = $params['shape'] ?? 'persegi panjang';
         $metric = $params['metric'] ?? 'luas';
         $d1 = (int) ($params['d1'] ?? 8);
@@ -919,20 +854,14 @@ class IsomorphicItemGeneratorService
         $expected = (string) ($params['expected'] ?? ($d1 * $d2));
 
         if ($stepOrder === 1) {
-            $prompt = $en
-                ? match ($shape) {
-                    'segitiga' => "For triangle area (½ × base × height) with base {$d1} and height {$d2}, first compute {$d1} × {$d2}.",
-                    'persegi' => "For a square of side {$d1}, first compute the sum of two sides ({$d1} + {$d1}).",
-                    default => "For a {$d1} × {$d2} rectangle, first compute length + width ({$d1} + {$d2}).",
-                }
-            : match ($shape) {
-                'segitiga' => "Untuk luas segitiga (½ × alas × tinggi) dengan alas {$d1} dan tinggi {$d2}, hitung dahulu perkalian {$d1} × {$d2}.",
-                'persegi' => "Untuk persegi bersisi {$d1}, hitung dulu jumlah dua sisinya ({$d1} + {$d1}).",
-                default => "Untuk persegi panjang berukuran {$d1} × {$d2}, hitung terlebih dahulu jumlah panjang + lebar ({$d1} + {$d2}).",
+            $prompt = match ($shape) {
+                'segitiga' => __('Untuk luas segitiga (½ × alas × tinggi) dengan alas :d1 dan tinggi :d2, hitung dahulu perkalian :d1 × :d2.', ['d1' => $d1, 'd2' => $d2], $lang),
+                'persegi' => __('Untuk persegi bersisi :d1, hitung dulu jumlah dua sisinya (:d1 + :d1).', ['d1' => $d1], $lang),
+                default => __('Untuk persegi panjang berukuran :d1 × :d2, hitung terlebih dahulu jumlah panjang + lebar (:d1 + :d2).', ['d1' => $d1, 'd2' => $d2], $lang),
             };
 
             return [
-                'label' => $en ? 'GEOMETRY OPENING STEP' : 'LANGKAH AWAL BANGUN DATAR',
+                'label' => __('LANGKAH AWAL BANGUN DATAR', [], $lang),
                 'prompt' => $prompt,
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $step1,
@@ -944,20 +873,14 @@ class IsomorphicItemGeneratorService
         if ($stepOrder === 2) {
             [$g1, $g2] = $this->pickPair([[9, 4], [7, 6], [10, 3], [12, 5]], [$d1, $d2]);
             $val2 = $shape === 'segitiga' ? ($g1 * $g2) : ($shape === 'persegi' ? 2 * $g1 : $g1 + $g2);
-            $prompt = $en
-                ? match ($shape) {
-                    'segitiga' => "Test new numbers: for base {$g1} and height {$g2}, what is {$g1} × {$g2}?",
-                    'persegi' => "Test new numbers: for a square of side {$g1}, what is {$g1} + {$g1}?",
-                    default => "Test new numbers: for a {$g1} × {$g2} rectangle, what is {$g1} + {$g2}?",
-                }
-            : match ($shape) {
-                'segitiga' => "Uji angka baru: untuk alas {$g1} dan tinggi {$g2}, berapa hasil {$g1} × {$g2}?",
-                'persegi' => "Uji angka baru: untuk persegi bersisi {$g1}, berapa hasil {$g1} + {$g1}?",
-                default => "Uji angka baru: untuk persegi panjang {$g1} × {$g2}, berapa hasil {$g1} + {$g2}?",
+            $prompt = match ($shape) {
+                'segitiga' => __('Uji angka baru: untuk alas :g1 dan tinggi :g2, berapa hasil :g1 × :g2?', ['g1' => $g1, 'g2' => $g2], $lang),
+                'persegi' => __('Uji angka baru: untuk persegi bersisi :g1, berapa hasil :g1 + :g1?', ['g1' => $g1], $lang),
+                default => __('Uji angka baru: untuk persegi panjang :g1 × :g2, berapa hasil :g1 + :g2?', ['g1' => $g1, 'g2' => $g2], $lang),
             };
 
             return [
-                'label' => $en ? 'SELF-CHECK 1 · FORMULA STEP CHECK' : 'UJI MANDIRI 1 · UJI LANGKAH RUMUS',
+                'label' => __('UJI MANDIRI 1 · UJI LANGKAH RUMUS', [], $lang),
                 'prompt' => $prompt,
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $val2,
@@ -967,24 +890,16 @@ class IsomorphicItemGeneratorService
         }
 
         if ($stepOrder === 3) {
-            $prompt = $en
-                ? match (true) {
-                    $shape === 'segitiga' => "Great! Now divide {$step1} by 2 to get the triangle area.",
-                    $shape === 'persegi' && $metric === 'luas' => "Now compute the square area (side × side) for side {$d1}.",
-                    $shape === 'persegi' => "Now multiply {$step1} by 2 to get the square perimeter (4 × {$d1}).",
-                    $metric === 'keliling' => "Now multiply ({$d1} + {$d2}) = {$step1} by 2 to get the rectangle perimeter.",
-                    default => "Now compute the rectangle area by multiplying {$d1} × {$d2}.",
-                }
-            : match (true) {
-                $shape === 'segitiga' => "Bagus! Sekarang bagi hasil {$step1} dengan 2 untuk mendapat luas segitiganya.",
-                $shape === 'persegi' && $metric === 'luas' => "Sekarang hitung luas persegi (sisi × sisi) untuk sisi {$d1}.",
-                $shape === 'persegi' => "Sekarang kalikan hasil {$step1} dengan 2 untuk mendapat keliling perseginya (4 × {$d1}).",
-                $metric === 'keliling' => "Sekarang kalikan hasil ({$d1} + {$d2}) = {$step1} dengan 2 untuk mendapat keliling persegi panjang.",
-                default => "Sekarang hitung luas persegi panjangnya dengan mengalikan {$d1} × {$d2}.",
+            $prompt = match (true) {
+                $shape === 'segitiga' => __('Bagus! Sekarang bagi hasil :step1 dengan 2 untuk mendapat luas segitiganya.', ['step1' => $step1], $lang),
+                $shape === 'persegi' && $metric === 'luas' => __('Sekarang hitung luas persegi (sisi × sisi) untuk sisi :d1.', ['d1' => $d1], $lang),
+                $shape === 'persegi' => __('Sekarang kalikan hasil :step1 dengan 2 untuk mendapat keliling perseginya (4 × :d1).', ['d1' => $d1, 'step1' => $step1], $lang),
+                $metric === 'keliling' => __('Sekarang kalikan hasil (:d1 + :d2) = :step1 dengan 2 untuk mendapat keliling persegi panjang.', ['d1' => $d1, 'd2' => $d2, 'step1' => $step1], $lang),
+                default => __('Sekarang hitung luas persegi panjangnya dengan mengalikan :d1 × :d2.', ['d1' => $d1, 'd2' => $d2], $lang),
             };
 
             return [
-                'label' => $en ? 'FINAL GEOMETRY VALUE' : 'HASIL RUMUS BANGUN DATAR',
+                'label' => __('HASIL RUMUS BANGUN DATAR', [], $lang),
                 'prompt' => $prompt,
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $expected,
@@ -1001,21 +916,16 @@ class IsomorphicItemGeneratorService
             $metric === 'keliling' => (string) (2 * ($t1 + $t2)),
             default => (string) ($t1 * $t2),
         };
-        $metricEn = $metric === 'luas' ? 'area' : 'perimeter';
-        $tPrompt = $en
-            ? match (true) {
-                $shape === 'segitiga' => "Transfer problem: compute the area of a triangle with base {$t1} and height {$t2}.",
-                $shape === 'persegi' => "Transfer problem: compute the {$metricEn} of a square with side {$t1}.",
-                default => "Transfer problem: compute the {$metricEn} of a {$t1} × {$t2} rectangle.",
-            }
-        : match (true) {
-            $shape === 'segitiga' => "Soal transfer: hitung luas segitiga dengan alas {$t1} dan tinggi {$t2}.",
-            $shape === 'persegi' => "Soal transfer: hitung {$metric} persegi dengan sisi {$t1}.",
-            default => "Soal transfer: hitung {$metric} persegi panjang dengan ukuran {$t1} × {$t2}.",
+        $tPrompt = match (true) {
+            $shape === 'segitiga' => __('Soal transfer: hitung luas segitiga dengan alas :t1 dan tinggi :t2.', ['t1' => $t1, 't2' => $t2], $lang),
+            $shape === 'persegi' && $metric === 'luas' => __('Soal transfer: hitung luas persegi dengan sisi :t1.', ['t1' => $t1], $lang),
+            $shape === 'persegi' => __('Soal transfer: hitung keliling persegi dengan sisi :t1.', ['t1' => $t1], $lang),
+            $metric === 'luas' => __('Soal transfer: hitung luas persegi panjang dengan ukuran :t1 × :t2.', ['t1' => $t1, 't2' => $t2], $lang),
+            default => __('Soal transfer: hitung keliling persegi panjang dengan ukuran :t1 × :t2.', ['t1' => $t1, 't2' => $t2], $lang),
         };
 
         return [
-            'label' => $en ? 'GEOMETRY TRANSFER PROBLEM' : 'SOAL TRANSFER GEOMETRI',
+            'label' => __('SOAL TRANSFER GEOMETRI', [], $lang),
             'prompt' => $tPrompt,
             'placeholder' => $this->singlePlaceholder($lang),
             'expected_expr' => $tExp,
@@ -1026,16 +936,13 @@ class IsomorphicItemGeneratorService
 
     private function forRootSteps(int $stepOrder, array $params, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $n = (int) ($params['n'] ?? 144);
         $root = (int) ($params['root'] ?? 12);
 
         if ($stepOrder === 1) {
             return [
-                'label' => $en ? 'SQUARE ROOT' : 'AKAR KUADRAT',
-                'prompt' => $en
-                    ? "Find the positive integer whose square equals {$n} (√{$n})."
-                    : "Cari bilangan bulat positif yang apabila dikuadratkan hasilnya tepat {$n} (√{$n}).",
+                'label' => __('AKAR KUADRAT', [], $lang),
+                'prompt' => __('Cari bilangan bulat positif yang apabila dikuadratkan hasilnya tepat :n (√:n).', ['n' => $n], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $root,
                 'required_form' => 'single_value',
@@ -1047,10 +954,8 @@ class IsomorphicItemGeneratorService
             $r2 = (string) (int) round(sqrt($pick));
 
             return [
-                'label' => $en ? 'SELF-CHECK 1 · NEW ROOT CHECK' : 'UJI MANDIRI 1 · UJI AKAR BARU',
-                'prompt' => $en
-                    ? "Prove with a new number: what is √{$pick}?"
-                    : "Buktikan dengan angka baru: berapakah nilai √{$pick}?",
+                'label' => __('UJI MANDIRI 1 · UJI AKAR BARU', [], $lang),
+                'prompt' => __('Buktikan dengan angka baru: berapakah nilai √:pick?', ['pick' => $pick], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $r2,
                 'required_form' => 'single_value',
@@ -1061,10 +966,8 @@ class IsomorphicItemGeneratorService
             $double = (string) (2 * $root);
 
             return [
-                'label' => $en ? 'APPLY THE ROOT' : 'PENERAPAN AKAR',
-                'prompt' => $en
-                    ? "Using √{$n} = {$root}, what is 2 × √{$n}?"
-                    : "Gunakan hasil √{$n} = {$root}: berapakah nilai dari 2 × √{$n}?",
+                'label' => __('PENERAPAN AKAR', [], $lang),
+                'prompt' => __('Gunakan hasil √:n = :root: berapakah nilai dari 2 × √:n?', ['n' => $n, 'root' => $root], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $double,
                 'required_form' => 'single_value',
@@ -1075,10 +978,8 @@ class IsomorphicItemGeneratorService
         $r3 = (string) (int) round(sqrt($pick));
 
         return [
-            'label' => $en ? 'ROOT TRANSFER PROBLEM' : 'SOAL TRANSFER AKAR',
-            'prompt' => $en
-                ? "Solve independently: what is √{$pick}?"
-                : "Selesaikan secara mandiri: berapakah nilai √{$pick}?",
+            'label' => __('SOAL TRANSFER AKAR', [], $lang),
+            'prompt' => __('Selesaikan secara mandiri: berapakah nilai √:pick?', ['pick' => $pick], $lang),
             'placeholder' => $this->singlePlaceholder($lang),
             'expected_expr' => $r3,
             'required_form' => 'single_value',
@@ -1088,7 +989,6 @@ class IsomorphicItemGeneratorService
 
     private function forPowerSteps(int $stepOrder, array $params, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $base = (int) ($params['base'] ?? 2);
         $exp = (int) ($params['exp'] ?? 5);
         $sq = (int) ($params['sq'] ?? ($base * $base));
@@ -1096,10 +996,8 @@ class IsomorphicItemGeneratorService
 
         if ($stepOrder === 1) {
             return [
-                'label' => $en ? 'PREREQUISITE · SQUARED BASE' : 'PRASYARAT · PANGKAT DUA',
-                'prompt' => $en
-                    ? "To compute {$base}^{$exp}, start with the square: what is {$base}²?"
-                    : "Untuk menghitung {$base}^{$exp}, mulai dari pangkat dua dulu: berapakah {$base}²?",
+                'label' => __('PRASYARAT · PANGKAT DUA', [], $lang),
+                'prompt' => __('Untuk menghitung :base^:exp, mulai dari pangkat dua dulu: berapakah :base²?', ['base' => $base, 'exp' => $exp], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => (string) $sq,
                 'required_form' => 'single_value',
@@ -1111,10 +1009,8 @@ class IsomorphicItemGeneratorService
             $sq2 = (string) ($b2 * $b2);
 
             return [
-                'label' => $en ? 'SELF-CHECK 1 · SQUARE CHECK' : 'UJI MANDIRI 1 · UJI KUADRAT',
-                'prompt' => $en
-                    ? "Test with a new number: what is {$b2}²?"
-                    : "Uji angka baru: berapakah nilai {$b2}²?",
+                'label' => __('UJI MANDIRI 1 · UJI KUADRAT', [], $lang),
+                'prompt' => __('Uji angka baru: berapakah nilai :b2²?', ['b2' => $b2], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $sq2,
                 'required_form' => 'single_value',
@@ -1123,10 +1019,8 @@ class IsomorphicItemGeneratorService
         }
         if ($stepOrder === 3) {
             return [
-                'label' => $en ? 'EVALUATE FULL POWER' : 'HITUNG PANGKAT LENGKAP',
-                'prompt' => $en
-                    ? "Continue multiplying {$exp} factors in total: what is {$base}^{$exp}?"
-                    : "Lanjutkan perkalian berulang hingga {$exp} faktor: berapakah hasil lengkap {$base}^{$exp}?",
+                'label' => __('HITUNG PANGKAT LENGKAP', [], $lang),
+                'prompt' => __('Lanjutkan perkalian berulang hingga :exp faktor: berapakah hasil lengkap :base^:exp?', ['base' => $base, 'exp' => $exp], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $expected,
                 'required_form' => 'single_value',
@@ -1137,10 +1031,8 @@ class IsomorphicItemGeneratorService
         $exp3 = (string) (int) pow($b3, $e3);
 
         return [
-            'label' => $en ? 'POWER TRANSFER PROBLEM' : 'SOAL TRANSFER PANGKAT',
-            'prompt' => $en
-                ? "Independently compute {$b3}^{$e3}."
-                : "Hitung secara mandiri nilai dari {$b3}^{$e3}.",
+            'label' => __('SOAL TRANSFER PANGKAT', [], $lang),
+            'prompt' => __('Hitung secara mandiri nilai dari :b3^:e3.', ['b3' => $b3, 'e3' => $e3], $lang),
             'placeholder' => $this->singlePlaceholder($lang),
             'expected_expr' => $exp3,
             'required_form' => 'single_value',
@@ -1150,7 +1042,6 @@ class IsomorphicItemGeneratorService
 
     private function forArithmeticSteps(int $stepOrder, array $params, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $latex = (string) ($params['latex'] ?? '(12 + 8) × 3');
         $step1Label = (string) ($params['step1_label'] ?? '12 + 8');
         $step1Val = (string) ($params['step1_val'] ?? '20');
@@ -1158,10 +1049,8 @@ class IsomorphicItemGeneratorService
 
         if ($stepOrder === 1) {
             return [
-                'label' => $en ? 'ORDER OF OPERATIONS' : 'PRIORITAS OPERASI',
-                'prompt' => $en
-                    ? "In {$latex}, evaluate the priority part first: what is {$step1Label}?"
-                    : "Dalam ekspresi {$latex}, kerjakan bagian prioritas terlebih dahulu: berapakah hasil {$step1Label}?",
+                'label' => __('PRIORITAS OPERASI', [], $lang),
+                'prompt' => __('Dalam ekspresi :latex, kerjakan bagian prioritas terlebih dahulu: berapakah hasil :step1label?', ['latex' => $latex, 'step1label' => $step1Label], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $step1Val,
                 'required_form' => 'single_value',
@@ -1184,10 +1073,8 @@ class IsomorphicItemGeneratorService
             }
 
             return [
-                'label' => $en ? 'SELF-CHECK 1 · PRIORITY OPERATION' : 'UJI MANDIRI 1 · OPERASI PRIORITAS',
-                'prompt' => $en
-                    ? "Prove it with new numbers: what is {$g['label']}?"
-                    : "Buktikan dengan angka baru: berapakah hasil dari {$g['label']}?",
+                'label' => __('UJI MANDIRI 1 · OPERASI PRIORITAS', [], $lang),
+                'prompt' => __('Buktikan dengan angka baru: berapakah hasil dari :label?', ['label' => $g['label']], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $g['val'],
                 'required_form' => 'single_value',
@@ -1196,10 +1083,8 @@ class IsomorphicItemGeneratorService
         }
         if ($stepOrder === 3) {
             return [
-                'label' => $en ? 'FINISH EXPRESSION' : 'SELESAIKAN EKSPRESI',
-                'prompt' => $en
-                    ? "Now combine with the remaining operations: what is the final value of {$latex}?"
-                    : "Sekarang gabungkan dengan operasi tersisa: berapakah nilai akhir dari {$latex}?",
+                'label' => __('SELESAIKAN EKSPRESI', [], $lang),
+                'prompt' => __('Sekarang gabungkan dengan operasi tersisa: berapakah nilai akhir dari :latex?', ['latex' => $latex], $lang),
                 'placeholder' => $this->singlePlaceholder($lang),
                 'expected_expr' => $expected,
                 'required_form' => 'single_value',
@@ -1219,10 +1104,8 @@ class IsomorphicItemGeneratorService
         }
 
         return [
-            'label' => $en ? 'ARITHMETIC TRANSFER PROBLEM' : 'SOAL TRANSFER ARITMETIKA',
-            'prompt' => $en
-                ? "Solve one of the same kind on your own: {$t['expr']}."
-                : "Selesaikan sendiri soal sejenis dengan angka baru: {$t['expr']}.",
+            'label' => __('SOAL TRANSFER ARITMETIKA', [], $lang),
+            'prompt' => __('Selesaikan sendiri soal sejenis dengan angka baru: :expr.', ['expr' => $t['expr']], $lang),
             'placeholder' => $this->singlePlaceholder($lang),
             'expected_expr' => $t['val'],
             'required_form' => 'single_value',
@@ -1555,7 +1438,6 @@ class IsomorphicItemGeneratorService
      */
     public function formatSolvedSummary(array $params, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $family = $params['family'] ?? 'quadratic';
 
         if ($family === 'quadratic') {
@@ -1570,7 +1452,7 @@ class IsomorphicItemGeneratorService
             [$smallRoot, $largeRoot] = $r1 <= $r2 ? [$r1, $r2] : [$r2, $r1];
             $answer = $smallRoot === $largeRoot
                 ? "x = {$smallRoot}"
-                : ($en ? "x = {$smallRoot} or x = {$largeRoot}" : "x = {$smallRoot} atau x = {$largeRoot}");
+                : (__('x = :small_root atau x = :large_root', ['large_root' => $largeRoot, 'small_root' => $smallRoot], $lang));
 
             return [
                 'problem' => $problem,
@@ -1616,7 +1498,7 @@ class IsomorphicItemGeneratorService
             $problem = "{$a} ÷ {$b}";
             $answer = $r === 0
                 ? (string) $q
-                : ($en ? "{$q} remainder {$r}" : "{$q} sisa {$r}");
+                : (__(':q sisa :r', ['q' => $q, 'r' => $r], $lang));
 
             return [
                 'problem' => $problem,
@@ -1631,7 +1513,7 @@ class IsomorphicItemGeneratorService
             $p = (int) ($params['p'] ?? 25);
             $n = (int) ($params['n'] ?? 80);
             $prod = (int) ($params['prod'] ?? ($p * $n));
-            $problem = $en ? "{$p}% of {$n}" : "{$p}% dari {$n}";
+            $problem = __(':p% dari :n', ['n' => $n, 'p' => $p], $lang);
             $answer = (string) ($params['expected'] ?? $this->formatFraction($prod, 100));
 
             return [
@@ -1661,9 +1543,9 @@ class IsomorphicItemGeneratorService
             $d1 = (int) ($params['d1'] ?? 8);
             $d2 = (int) ($params['d2'] ?? 5);
             $problem = match ($shape) {
-                'persegi' => ($en ? ($metric === 'luas' ? 'Area of square' : 'Perimeter of square') : (ucfirst($metric).' persegi'))." (s = {$d1})",
-                'segitiga' => $en ? "Triangle area (b = {$d1}, h = {$d2})" : "Luas segitiga (a = {$d1}, t = {$d2})",
-                default => ($en ? ($metric === 'luas' ? 'Rectangle area' : 'Rectangle perimeter') : (ucfirst($metric).' persegi panjang'))." ({$d1} × {$d2})",
+                'persegi' => ($metric === 'luas' ? __('Luas persegi', [], $lang) : __('Keliling persegi', [], $lang))." (s = {$d1})",
+                'segitiga' => __('Luas segitiga (a = :d1, t = :d2)', ['d1' => $d1, 'd2' => $d2], $lang),
+                default => ($metric === 'luas' ? __('Luas persegi panjang', [], $lang) : __('Keliling persegi panjang', [], $lang))." ({$d1} × {$d2})",
             };
             $answer = (string) ($params['expected'] ?? ($d1 * $d2));
 

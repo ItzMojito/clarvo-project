@@ -156,6 +156,10 @@ class GateControllerService
                     ? __('Sebelum memfaktorkan :latex, mari cek prasyarat yang kamu butuhkan.', ['latex' => $parsed['latex']], $lang)
                     : __('Prasyarat untuk :latex sudah mencapai target skor 0,85, jadi sesi dimulai dari bentuk faktor.', ['latex' => $parsed['latex']], $lang),
             };
+        if ($parsed['rewritten'] ?? false) {
+            // Yang disimpan hanya bentuk sederhananya, jadi siswa perlu tahu itu masih soal yang sama.
+            $introAction = __('Setelah dirapikan, soalmu menjadi :latex.', ['latex' => $parsed['latex']], $lang)." {$introAction}";
+        }
         $challengeMessage = "{$introAction}\n\n{$active['item']['prompt']}";
         $opening = "{$theoryMessage}\n\n{$challengeMessage}";
 

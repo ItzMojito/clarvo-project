@@ -29,42 +29,76 @@ class IsomorphicItemGeneratorService
     }
 
     /**
-     * Parse persamaan kuadrat monik x^2 + bx + c = 0 menjadi parameter {b, c, p, q, r1, r2}.
-     * Faktor: (x + p)(x + q) = x^2 + (p+q)x + (p*q) = 0, sehingga akar r1 = -p, r2 = -q.
+     * Parse persamaan kuadrat yang bisa disederhanakan menjadi x^2 + bx + c = 0 dengan akar bulat.
+     * Suku boleh di kedua ruas dan boleh punya faktor bersama; bentuk seperti 2x^2 + 5x + 2 ditolak
+     * karena langkah belajarnya (hasil kali c, jumlah b) hanya berlaku untuk koefisien x^2 = 1.
+     * Faktor: (x + p)(x + q), sehingga akar r1 = -p, r2 = -q.
      */
     public function parseQuadratic(string $input): ?array
     {
         $clean = strtolower(str_replace([' ', '−', '–', '²'], ['', '-', '-', '^2'], trim($input)));
-        $clean = preg_replace('/=0$/', '', $clean);
-
-        // PREG_UNMATCHED_AS_NULL: grup suku-x yang tidak cocok jadi null, bukan '', jadi x^2 - 9 terbaca b = 0.
-        if (! preg_match('/^x\^2([+-]\d*x)?([+-]\d+)?$/', $clean, $m, PREG_UNMATCHED_AS_NULL)) {
+        $clean = (string) preg_replace('/(?<=\d)\*(?=x)/', '', $clean);
+        $sides = explode('=', str_contains($clean, '=') ? $clean : "{$clean}=0");
+        if (count($sides) !== 2) {
             return null;
         }
 
-        $bStr = $m[1] ?? '+0x';
-        $bStr = str_replace('x', '', $bStr);
-        $b = ($bStr === '+' || $bStr === '') ? 1 : ($bStr === '-' ? -1 : (int) $bStr);
-        $c = isset($m[2]) ? (int) $m[2] : 0;
-
-        // Cari pasangan bilangan bulat p, q dengan p*q = c dan p+q = b
-        for ($p = -20; $p <= 20; $p++) {
-            for ($q = $p; $q <= 20; $q++) {
-                if ($p * $q === $c && $p + $q === $b) {
-                    return [
-                        'family' => 'quadratic',
-                        'concept_code' => 'quadratic_equations',
-                        'a' => 1, 'b' => $b, 'c' => $c,
-                        'p' => $p, 'q' => $q,
-                        'r1' => -$p, 'r2' => -$q,
-                        'latex' => $this->formatQuadratic($b, $c, true),
-                        'factored' => $this->formatFactored($p, $q),
-                    ];
-                }
-            }
+        $left = $this->parseQuadraticSide($sides[0]);
+        $right = $this->parseQuadraticSide($sides[1]);
+        if ($left === null || $right === null) {
+            return null;
         }
 
-        return null;
+        [$a, $b, $c] = [$left[0] - $right[0], $left[1] - $right[1], $left[2] - $right[2]];
+        if ($a === 0 || $b % $a !== 0 || $c % $a !== 0) {
+            return null;
+        }
+        [$b, $c] = [intdiv($b, $a), intdiv($c, $a)];
+
+        // Pemeriksa jawaban menolak bilangan lima digit atau lebih.
+        $discriminant = $b * $b - 4 * $c;
+        if (abs($b) > 9999 || abs($c) > 9999 || $discriminant < 0) {
+            return null;
+        }
+        $root = (int) round(sqrt($discriminant));
+        if ($root * $root !== $discriminant) {
+            return null;
+        }
+
+        $p = intdiv($b - $root, 2);
+        $q = $b - $p;
+        $latex = $this->formatQuadratic($b, $c, true);
+        $isStandard = in_array($clean, [str_replace(' ', '', $latex), str_replace([' ', '=0'], '', $latex)], true);
+
+        return [
+            'family' => 'quadratic',
+            'concept_code' => 'quadratic_equations',
+            'a' => 1, 'b' => $b, 'c' => $c,
+            'p' => $p, 'q' => $q,
+            'r1' => -$p, 'r2' => -$q,
+            'latex' => $latex,
+            'factored' => $this->formatFactored($p, $q),
+        ] + ($isStandard ? [] : ['rewritten' => true]);
+    }
+
+    /** @return array{int, int, int}|null koefisien x^2, x, dan konstanta di satu ruas */
+    private function parseQuadraticSide(string $side): ?array
+    {
+        $signed = preg_match('/^[+-]/', $side) === 1 ? $side : "+{$side}";
+        preg_match_all('/([+-])(\d*)(x\^2(?!\d)|x(?!\^)|(?<=\d))/', $signed, $terms, PREG_SET_ORDER);
+        if ($terms === [] || implode('', array_column($terms, 0)) !== $signed) {
+            return null;
+        }
+
+        $sums = [0, 0, 0];
+        foreach ($terms as [, $sign, $digits, $kind]) {
+            if (strlen($digits) > 5) {
+                return null;
+            }
+            $sums[['x^2' => 0, 'x' => 1, '' => 2][$kind]] += (int) ($sign.($digits === '' ? '1' : $digits));
+        }
+
+        return $sums;
     }
 
     public function parseLinear(string $input): ?array
@@ -1129,7 +1163,7 @@ class IsomorphicItemGeneratorService
 
     public function formatQuadratic(int $b, int $c, bool $equalsZero = false): string
     {
-        $bPart = $b === 0 ? '' : ($b < 0 ? ' - '.abs($b).'x' : ' + '.$b.'x');
+        $bPart = $b === 0 ? '' : ($b < 0 ? ' - ' : ' + ').(abs($b) === 1 ? '' : abs($b)).'x';
         $cPart = $c === 0 ? '' : ($c < 0 ? ' - '.abs($c) : ' + '.$c);
 
         return "x^2{$bPart}{$cPart}".($equalsZero ? ' = 0' : '');

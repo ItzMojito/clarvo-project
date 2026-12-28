@@ -1,14 +1,11 @@
 @php
     $clarvoLang = \App\Services\Tuntas\TuntasAuthService::locale();
-    $displayTitle = $title ?? __('Clarvo · Paham dulu, baru lanjut');
-    if ($clarvoLang === 'en') {
-        $displayTitle = match ($displayTitle) {
-            'Clarvo · Paham dulu, baru lanjut.' => 'Clarvo · Understand first, then move on.',
-            'Clarvo · Ruang Belajar', 'Ruang Belajar · Clarvo' => 'Clarvo · Workspace',
-            'Clarvo · Dasbor Guru', 'Dasbor Guru · Clarvo' => 'Clarvo · Teacher Dashboard',
-            default => $displayTitle,
-        };
-    }
+    $displayTitle = match ($title ?? '') {
+        'Clarvo · Ruang Belajar', 'Ruang Belajar · Clarvo' => __('Clarvo · Ruang Belajar'),
+        'Clarvo · Dasbor Guru', 'Dasbor Guru · Clarvo' => __('Clarvo · Dasbor Guru'),
+        '', 'Clarvo · Paham dulu, baru lanjut.' => __('Clarvo · Paham dulu, baru lanjut.'),
+        default => $title,
+    };
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $clarvoLang }}" data-clarvo-lang="{{ $clarvoLang }}">
@@ -22,8 +19,7 @@
 </head>
 <body class="bg-[#F3F6F5] text-kawung-forest antialiased min-h-dvh flex flex-col selection:bg-[#EBB134]/30 selection:text-kawung-forest">
     <a href="#main-content" class="skip-link visually-hidden">
-        <span data-locale="id">Lewati ke konten utama</span>
-        <span data-locale="en">Skip to main content</span>
+        <x-localized :text="fn ($l) => __('Lewati ke konten utama', [], $l)" />
     </a>
 
     {{ $slot }}
@@ -33,12 +29,10 @@
     <footer class="mt-auto border-t border-[#DCE6E2] px-4 py-4 text-sm text-kawung-muted">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
             <span>
-                <span data-locale="id">Clarvo · Purwarupa</span>
-                <span data-locale="en">Clarvo · Prototype</span>
+                <x-localized :text="fn ($l) => __('Clarvo · Purwarupa', [], $l)" />
             </span>
             <a href="https://github.com/ItzMojito/clarvo-project" class="font-medium text-kawung-forest underline underline-offset-2">
-                <span data-locale="id">Kode sumber (AGPL-3.0)</span>
-                <span data-locale="en">Source code (AGPL-3.0)</span>
+                <x-localized :text="fn ($l) => __('Kode sumber (AGPL-3.0)', [], $l)" />
             </a>
         </div>
     </footer>
@@ -55,12 +49,10 @@
                 <x-logo-mark :size="36" class="text-white" />
                 <div>
                     <h2 id="about-dialog-title" class="text-base font-bold tracking-wide text-white">
-                        <span data-locale="id">Tentang Clarvo</span>
-                        <span data-locale="en">About Clarvo</span>
+                        <x-localized :text="fn ($l) => __('Tentang Clarvo', [], $l)" />
                     </h2>
                     <p class="text-xs font-medium text-kawung-gold">
-                        <span data-locale="id">Paham dulu, baru lanjut.</span>
-                        <span data-locale="en">Understand first, then move on.</span>
+                        <x-localized :text="fn ($l) => __('Paham dulu, baru lanjut.', [], $l)" />
                     </p>
                 </div>
             </div>
@@ -78,36 +70,31 @@
 
         <div class="p-6 space-y-4 text-sm text-kawung-forest leading-relaxed">
             <p>
-                <span data-locale="id"><strong>Clarvo</strong> adalah tutor matematika yang memadukan tiga komponen inti:</span>
-                <span data-locale="en"><strong>Clarvo</strong> is a math tutor combining four core safeguards:</span>
+                <x-localized :text="fn ($l) => __('<strong>Clarvo</strong> adalah tutor matematika yang memadukan tiga komponen inti:', [], $l)" />
             </p>
             <ul class="space-y-2 text-xs">
                 <li class="flex items-start gap-2">
                     <span class="w-2 h-2 rounded-full bg-[#EBB134] mt-2 shrink-0" aria-hidden="true"></span>
                     <span>
-                        <span data-locale="id"><strong>Verifikasi Simbolik Deterministik (SymPy):</strong> Jawaban matematika diverifikasi secara eksak, bukan tebakan probabilitas LLM.</span>
-                        <span data-locale="en"><strong>Deterministic Symbolic Verification (SymPy):</strong> Math answers are verified exactly rather than guessed probabilistically by an LLM.</span>
+                        <x-localized :text="fn ($l) => __('<strong>Verifikasi Simbolik Deterministik (SymPy):</strong> Jawaban matematika diverifikasi secara eksak, bukan tebakan probabilitas LLM.', [], $l)" />
                     </span>
                 </li>
                 <li class="flex items-start gap-2">
                     <span class="w-2 h-2 rounded-full bg-[#0B352D] mt-2 shrink-0" aria-hidden="true"></span>
                     <span>
-                        <span data-locale="id"><strong>Pelacakan Nilai Penguasaan:</strong> Langkah baru terbuka hanya saat skor penguasaan mencapai &ge; 0,85 dari percobaan mandiri tanpa petunjuk.</span>
-                        <span data-locale="en"><strong>Mastery Score Tracking:</strong> Next steps open only once your mastery score reaches &ge; 0.85 from independent, unassisted attempts.</span>
+                        <x-localized :text="fn ($l) => __('<strong>Pelacakan Nilai Penguasaan:</strong> Langkah baru terbuka hanya saat skor penguasaan mencapai &ge; 0,85 dari percobaan mandiri tanpa petunjuk.', [], $l)" />
                     </span>
                 </li>
                 <li class="flex items-start gap-2">
                     <span class="w-2 h-2 rounded-full bg-[#EBB134] mt-2 shrink-0" aria-hidden="true"></span>
                     <span>
-                        <span data-locale="id"><strong>Tutor Sokratik Adaptif &amp; Anti-Kebocoran:</strong> AI menyesuaikan tingkat penjelasan mengikuti skor penguasaanmu dan disaring <em>guard</em> deterministik <code>isSafe()</code>.</span>
-                        <span data-locale="en"><strong>Adaptive Socratic Tutor &amp; Anti-Leak Guard:</strong> Explanations adapt to your mastery score and pass through a deterministic <code>isSafe()</code> filter.</span>
+                        <x-localized :text="fn ($l) => __('<strong>Tutor Sokratik Adaptif &amp; Anti-Kebocoran:</strong> AI menyesuaikan tingkat penjelasan mengikuti skor penguasaanmu dan disaring <em>guard</em> deterministik <code>isSafe()</code>.', [], $l)" />
                     </span>
                 </li>
                 <li class="flex items-start gap-2">
                     <span class="w-2 h-2 rounded-full bg-[#0B352D] mt-2 shrink-0" aria-hidden="true"></span>
                     <span>
-                        <span data-locale="id"><strong>Privasi Ketat:</strong> Pelajar dikenali lewat kode anonim; teks jawaban mentah dan percakapan tidak pernah disimpan ke basis data.</span>
-                        <span data-locale="en"><strong>Strict Privacy:</strong> Learners are identified only by anonymous code; raw answers and chat text are never saved to the database.</span>
+                        <x-localized :text="fn ($l) => __('<strong>Privasi Ketat:</strong> Pelajar dikenali lewat kode anonim; teks jawaban mentah dan percakapan tidak pernah disimpan ke basis data.', [], $l)" />
                     </span>
                 </li>
             </ul>
@@ -120,8 +107,7 @@
                         class="text-xs font-bold text-kawung-forest hover:text-kawung-forest underline underline-offset-4 cursor-pointer"
                         onclick="this.closest('dialog')?.close();"
                     >
-                        <span data-locale="id">Lihat daftar soal yang didukung &rarr;</span>
-                        <span data-locale="en">View supported problem types &rarr;</span>
+                        <x-localized :text="fn ($l) => __('Lihat daftar soal yang didukung &rarr;', [], $l)" />
                     </button>
                 @else
                     <span></span>
@@ -131,8 +117,7 @@
                     data-close-dialog
                     class="px-5 rounded-xl bg-[#0B352D] hover:bg-[#134A3F] text-white text-base font-semibold transition-colors cursor-pointer min-h-12"
                 >
-                    <span data-locale="id">Mengerti</span>
-                    <span data-locale="en">Got it</span>
+                    <x-localized :text="fn ($l) => __('Mengerti', [], $l)" />
                 </button>
             </div>
         </div>
@@ -158,12 +143,10 @@
                     <x-logo-mark :size="40" class="text-white" />
                     <div>
                         <span class="inline-flex items-center gap-2 px-2 py-1 rounded-full bg-[#072620] text-kawung-gold text-xs font-bold mb-1">
-                            <span data-locale="id">Tahap pengembangan</span>
-                            <span data-locale="en">Prototype stage</span>
+                            <x-localized :text="fn ($l) => __('Tahap pengembangan', [], $l)" />
                         </span>
                         <h2 id="welcome-dialog-title" class="text-base sm:text-lg font-bold text-white leading-tight">
-                            <span data-locale="id">Selamat Datang di Clarvo</span>
-                            <span data-locale="en">Welcome to Clarvo</span>
+                            <x-localized :text="fn ($l) => __('Selamat Datang di Clarvo', [], $l)" />
                         </h2>
                     </div>
                 </div>
@@ -181,75 +164,61 @@
 
             <div class="p-6 space-y-4 text-sm text-kawung-forest leading-relaxed">
                 <div class="rounded-xl bg-kawung-sage border border-[#DCE6E2] px-4 py-3 text-xs text-kawung-forest">
-                    <span data-locale="id"><strong>Pemberitahuan Tahap Pengembangan:</strong> Website <strong>Clarvo</strong> saat ini masih dalam <strong>tahap pengembangan aktif</strong>. Topik, rumus, dan variasi soal terus diperluas secara bertahap.</span>
-                    <span data-locale="en"><strong>Prototype Notice:</strong> <strong>Clarvo</strong> is currently under <strong>active development</strong>. Topics, formulas, and problem variations are being expanded progressively.</span>
+                    <x-localized :text="fn ($l) => __('<strong>Pemberitahuan Tahap Pengembangan:</strong> Website <strong>Clarvo</strong> saat ini masih dalam <strong>tahap pengembangan aktif</strong>. Topik, rumus, dan variasi soal terus diperluas secara bertahap.', [], $l)" />
                 </div>
 
                 <div class="space-y-2">
                     <p class="text-xs font-bold text-kawung-forest">
-                        <span data-locale="id">Jenis soal &amp; rumus yang sudah didukung saat ini:</span>
-                        <span data-locale="en">Problem types &amp; formulas currently supported:</span>
+                        <x-localized :text="fn ($l) => __('Jenis soal &amp; rumus yang sudah didukung saat ini:', [], $l)" />
                     </p>
                     <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                         <li class="rounded-xl bg-[#F4F8F6] border border-[#DCE6E2] p-3 space-y-1">
                             <p class="font-bold text-kawung-forest">
-                                <span data-locale="id">1. Persamaan Kuadrat</span>
-                                <span data-locale="en">1. Quadratic Equations</span>
+                                <x-localized :text="fn ($l) => __('1. Persamaan Kuadrat', [], $l)" />
                             </p>
                             <p class="text-kawung-muted">
-                                <span data-locale="id">Pemfaktoran &amp; mencari akar bulat.</span>
-                                <span data-locale="en">Factoring &amp; finding integer roots.</span>
+                                <x-localized :text="fn ($l) => __('Pemfaktoran &amp; mencari akar bulat.', [], $l)" />
                             </p>
                             <code class="inline-block px-2 py-1 rounded bg-white border border-[#DCE6E2] text-xs font-mono text-kawung-forest">x^2 - 5x + 6 = 0</code>
                         </li>
                         <li class="rounded-xl bg-[#F4F8F6] border border-[#DCE6E2] p-3 space-y-1">
                             <p class="font-bold text-kawung-forest">
-                                <span data-locale="id">2. Persamaan Linear</span>
-                                <span data-locale="en">2. Linear Equations</span>
+                                <x-localized :text="fn ($l) => __('2. Persamaan Linear', [], $l)" />
                             </p>
                             <p class="text-kawung-muted">
-                                <span data-locale="id">Pindah ruas &amp; mencari nilai <em>x</em>.</span>
-                                <span data-locale="en">Isolating terms &amp; solving for <em>x</em>.</span>
+                                <x-localized :text="fn ($l) => __('Pindah ruas &amp; mencari nilai <em>x</em>.', [], $l)" />
                             </p>
                             <code class="inline-block px-2 py-1 rounded bg-white border border-[#DCE6E2] text-xs font-mono text-kawung-forest">2x + 6 = 14</code>
                         </li>
                         <li class="rounded-xl bg-[#F4F8F6] border border-[#DCE6E2] p-3 space-y-1">
                             <p class="font-bold text-kawung-forest">
-                                <span data-locale="id">3. Modulus (Sisa Bagi)</span>
-                                <span data-locale="en">3. Modulo (Remainder)</span>
+                                <x-localized :text="fn ($l) => __('3. Modulus (Sisa Bagi)', [], $l)" />
                             </p>
                             <p class="text-kawung-muted">
-                                <span data-locale="id">Operasi <code>mod</code> atau <code>%</code>.</span>
-                                <span data-locale="en">Operations using <code>mod</code> or <code>%</code>.</span>
+                                <x-localized :text="fn ($l) => __('Operasi <code>mod</code> atau <code>%</code>.', [], $l)" />
                             </p>
                             <code class="inline-block px-2 py-1 rounded bg-white border border-[#DCE6E2] text-xs font-mono text-kawung-forest">17 mod 5</code>
                         </li>
                         <li class="rounded-xl bg-[#F4F8F6] border border-[#DCE6E2] p-3 space-y-1">
                             <p class="font-bold text-kawung-forest">
-                                <span data-locale="id">4. Hasil Bagi &amp; Pembagian</span>
-                                <span data-locale="en">4. Quotient &amp; Division</span>
+                                <x-localized :text="fn ($l) => __('4. Hasil Bagi &amp; Pembagian', [], $l)" />
                             </p>
                             <p class="text-kawung-muted">
-                                <span data-locale="id">Hasil bagi bulat &amp; sisa pembagian.</span>
-                                <span data-locale="en">Integer quotient &amp; remainder.</span>
+                                <x-localized :text="fn ($l) => __('Hasil bagi bulat &amp; sisa pembagian.', [], $l)" />
                             </p>
                             <code class="inline-block px-2 py-1 rounded bg-white border border-[#DCE6E2] text-xs font-mono text-kawung-forest">19 / 4</code>
                         </li>
                         <li class="sm:col-span-2 rounded-xl bg-[#F4F8F6] border border-[#DCE6E2] p-3 space-y-2">
                             <p class="font-bold text-kawung-forest">
-                                <span data-locale="id">5. Rumus &amp; Aritmetika Dasar Lainnya</span>
-                                <span data-locale="en">5. Core Formulas &amp; Arithmetic</span>
+                                <x-localized :text="fn ($l) => __('5. Rumus &amp; Aritmetika Dasar Lainnya', [], $l)" />
                             </p>
                             <p class="text-kawung-muted">
-                                <span data-locale="id">Persentase, pangkat &amp; akar, Pythagoras, luas/keliling bangun datar, dan hitung campur.</span>
-                                <span data-locale="en">Percentages, powers &amp; roots, Pythagoras, area/perimeter geometry, and order of operations.</span>
+                                <x-localized :text="fn ($l) => __('Persentase, pangkat &amp; akar, Pythagoras, luas/keliling bangun datar, dan hitung campur.', [], $l)" />
                             </p>
                             <div class="flex flex-wrap gap-2">
-                                <code data-locale="id" class="px-2 py-1 rounded bg-white border border-[#DCE6E2] text-xs font-mono text-kawung-forest">25% dari 80</code>
-                                <code data-locale="en" class="px-2 py-1 rounded bg-white border border-[#DCE6E2] text-xs font-mono text-kawung-forest">25% of 80</code>
+                                <code class="px-2 py-1 rounded bg-white border border-[#DCE6E2] text-xs font-mono text-kawung-forest"><x-localized :text="fn ($l) => __('25% dari 80', [], $l)" /></code>
                                 <code class="px-2 py-1 rounded bg-white border border-[#DCE6E2] text-xs font-mono text-kawung-forest">pythagoras 3, 4</code>
-                                <code data-locale="id" class="px-2 py-1 rounded bg-white border border-[#DCE6E2] text-xs font-mono text-kawung-forest">luas persegi panjang 8 x 5</code>
-                                <code data-locale="en" class="px-2 py-1 rounded bg-white border border-[#DCE6E2] text-xs font-mono text-kawung-forest">rectangle area 8 x 5</code>
+                                <code class="px-2 py-1 rounded bg-white border border-[#DCE6E2] text-xs font-mono text-kawung-forest"><x-localized :text="fn ($l) => __('luas persegi panjang 8 x 5', [], $l)" /></code>
                                 <code class="px-2 py-1 rounded bg-white border border-[#DCE6E2] text-xs font-mono text-kawung-forest">sqrt(144)</code>
                                 <code class="px-2 py-1 rounded bg-white border border-[#DCE6E2] text-xs font-mono text-kawung-forest">(12 + 8) * 3</code>
                             </div>
@@ -263,8 +232,7 @@
                         data-close-dialog
                         class="px-5 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-kawung-forest text-base font-semibold transition-colors cursor-pointer min-h-12"
                     >
-                        <span data-locale="id">Mengerti, mulai belajar</span>
-                        <span data-locale="en">Got it, start learning</span>
+                        <x-localized :text="fn ($l) => __('Mengerti, mulai belajar', [], $l)" />
                     </button>
                 </div>
             </div>

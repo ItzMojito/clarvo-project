@@ -100,10 +100,6 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
 
     public function with(TuntasAuthService $authService): array
     {
-        $en = $this->lang === 'en';
-        $dec = $en ? '.' : ',';
-        $thou = $en ? ',' : '.';
-
         $auth = $authService->current();
         if (!$auth || ($auth['role'] ?? '') !== 'teacher') {
             return [
@@ -154,7 +150,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                 ->get()
                 ->groupBy('learner_id');
 
-        $allRows = $sessions->map(function ($s) use ($masteriesByLearner, $dec, $thou) {
+        $allRows = $sessions->map(function ($s) use ($masteriesByLearner) {
             $weakest = $masteriesByLearner->get($s->learner_id)?->first();
             $weakestScore = $weakest ? (float) $weakest->p_l : 0.30;
             $weakestName = $weakest ? $this->conceptLabel($weakest->code, $weakest->name) : '-';
@@ -162,7 +158,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
             $hintsPerStepRaw = $s->completed_steps_count > 0
                 ? ($s->hints_used / $s->completed_steps_count)
                 : 0.0;
-            $hintsPerStep = number_format($hintsPerStepRaw, 2, $dec, $thou);
+            $hintsPerStep = TuntasAuthService::number($hintsPerStepRaw, $this->lang);
 
             $step = $s->id ? $this->stepLabel($s->current_step_label) : __('Belum mulai');
             $note = $this->helpNote($s->needs_help_note);
@@ -185,7 +181,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                 'state'          => $state,
                 'weakest_name'   => $weakestName,
                 'weakest_score'  => $weakestScore,
-                'weakest_label'  => "{$weakestName} (" . number_format($weakestScore, 2, $dec, $thou) . ')',
+                'weakest_label'  => "{$weakestName} (" . TuntasAuthService::number($weakestScore, $this->lang) . ')',
                 'hints_used'     => (int) $s->hints_used,
                 'hints_ratio'    => $hintsPerStepRaw,
                 'hints_label'    => (int) $s->hints_used." ({$hintsPerStep})",
@@ -226,7 +222,6 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
 ?>
 
 @php
-    $en = $lang === 'en';
     $shownTeacherName = $teacherName === 'Pengajar' ? __('Pengajar') : $teacherName;
 @endphp
 
@@ -437,7 +432,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                                             <div class="flex items-center justify-between gap-2 text-sm">
                                                 <span class="font-medium text-kawung-muted">{{ $r->weakest_name }}</span>
                                                 <span class="font-bold tabular-nums {{ $passedGate ? 'text-emerald-700' : 'text-kawung-forest' }}">
-                                                    {{ number_format($r->weakest_score, 2, $en ? '.' : ',', $en ? ',' : '.') }}
+                                                    {{ \App\Services\Tuntas\TuntasAuthService::number($r->weakest_score, $lang) }}
                                                 </span>
                                             </div>
                                             <div class="relative h-1.5 w-full bg-[#DCE4E1] rounded-full overflow-visible">

@@ -312,7 +312,10 @@ document.addEventListener('livewire:init', () => {
             finishAuthInputsSwitch();
             if (pendingLocaleTarget) {
                 syncLangMenus(pendingLocaleTarget);
-                applyInstantLocaleSwap(pendingLocaleTarget);
+                // Hanya bila tukar-instan sudah berjalan: teks bahasa lain dari server tidak boleh ditimpa kamus Indonesia.
+                if (document.documentElement.dataset.clarvoLang === pendingLocaleTarget) {
+                    applyInstantLocaleSwap(pendingLocaleTarget);
+                }
             }
             requestAnimationFrame(scrollChatFeedToBottom);
             markLearningMoments();
@@ -362,10 +365,12 @@ function applyAuthRoleOptimistically(targetRole) {
 
 let pendingLocaleTarget = null;
 
+// Kamus tukar-instan hanya punya Indonesia dan Inggris; bahasa lain menunggu teks dari server.
+const INSTANT_LANGS = ['id', 'en'];
+
 function syncLangMenus(targetLang) {
     document.querySelectorAll('[data-lang-select]').forEach((menu) => {
         menu.value = targetLang;
-        menu.setAttribute('aria-label', targetLang === 'en' ? 'Language' : 'Bahasa');
     });
 }
 
@@ -382,13 +387,15 @@ document.addEventListener('keydown', () => delete document.documentElement.datas
 document.addEventListener('change', (event) => {
     const menu = event.target.closest?.('[data-lang-select]');
     if (!menu) return;
-    const nextLang = menu.value === 'en' ? 'en' : 'id';
-    const currentLang = pendingLocaleTarget || (document.documentElement.dataset.clarvoLang === 'en' ? 'en' : 'id');
+    const nextLang = menu.value;
+    const currentLang = pendingLocaleTarget || document.documentElement.dataset.clarvoLang;
     if (nextLang === currentLang) return;
     pendingLocaleTarget = nextLang;
     syncLangMenus(nextLang);
     // Tanpa animasi geser konten: memudarkan <main> setinggi halaman membuat frame tersendat.
-    applyInstantLocaleSwap(nextLang);
+    if (INSTANT_LANGS.includes(nextLang) && INSTANT_LANGS.includes(currentLang)) {
+        applyInstantLocaleSwap(nextLang);
+    }
 });
 
 document.addEventListener('click', (event) => {
@@ -434,10 +441,12 @@ document.addEventListener('click', (event) => {
 
 window.addEventListener('clarvo-locale', (event) => {
     const detail = event.detail || {};
-    const nextLang = detail.lang === 'en' ? 'en' : 'id';
+    const nextLang = detail.lang || 'id';
     if (pendingLocaleTarget && pendingLocaleTarget !== nextLang) {
         syncLangMenus(pendingLocaleTarget);
-        applyInstantLocaleSwap(pendingLocaleTarget);
+        if (INSTANT_LANGS.includes(nextLang) && INSTANT_LANGS.includes(pendingLocaleTarget)) {
+            applyInstantLocaleSwap(pendingLocaleTarget);
+        }
         return;
     }
     pendingLocaleTarget = null;

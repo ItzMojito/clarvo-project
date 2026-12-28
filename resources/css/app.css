@@ -1181,8 +1181,11 @@ dialog.kawung-dialog[data-closing]::backdrop {
 }
 
 /* Bilingual layout spans controlled by <html data-clarvo-lang="id|en"> */
-html[data-clarvo-lang="en"] [data-locale="id"],
-html:not([data-clarvo-lang="en"]) [data-locale="en"] {
+html[data-clarvo-lang="id"] [data-locale]:not([data-locale="id"]),
+html[data-clarvo-lang="en"] [data-locale]:not([data-locale="en"]),
+html[data-clarvo-lang="ms"] [data-locale]:not([data-locale="ms"]),
+html[data-clarvo-lang="vi"] [data-locale]:not([data-locale="vi"]),
+html[data-clarvo-lang="th"] [data-locale]:not([data-locale="th"]) {
     display: none !important;
 }
 

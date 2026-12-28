@@ -9,3 +9,13 @@ answers into one plain form before comparing them. A blocked reply shows Clarvo'
 I compared the old and new filters on 2,736 disguised replies for 171 quadratics. The new one let through nothing that
 the old one blocked. 41 still pass, all where the answer equals a number already visible in the problem. None of the
 171 harmless repeats was blocked. These replies were simulated, so real Gemini still needs a test.
+
+## H2. Students who finished still needed help (`⚡teacher.blade.php`)
+
+A student who failed three times and then finished kept the red "Perlu bantuan" label and stayed at the top of the table.
+The help note is never cleared, and the table read it before the completed status. It now reads the completed status first.
+The note stays in the database.
+
+## Tests
+
+`SocraticLeakGuardTest` and `TeacherTableTest`. The new tests failed before the fixes. There is no migration.

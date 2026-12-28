@@ -167,8 +167,9 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
             $step = $s->id ? $this->stepLabel($s->current_step_label) : __('Belum mulai');
             $note = $this->helpNote($s->needs_help_note);
             $state = match (true) {
-                ! empty($note) || $s->status === 'remedial' => 'help',
+                // Catatan bantuan tetap tersimpan setelah pelajar pulih, jadi status tuntas diperiksa lebih dulu.
                 $s->status === 'completed' => 'completed',
+                ! empty($note) || $s->status === 'remedial' => 'help',
                 $s->id === null => 'new',
                 default => 'active',
             };
@@ -190,7 +191,7 @@ new #[Title('Clarvo · Dasbor Guru')] class extends Component
                 'hints_label'    => (int) $s->hints_used." ({$hintsPerStep})",
                 'needs_help'     => $note,
                 // Catatan yang menyebut langkah yang sama dengan langkah aktif hanya mengulang isi baris.
-                'help_detail'    => $note && ! str_contains($note, $step) ? $note : null,
+                'help_detail'    => $state === 'help' && $note && ! str_contains($note, $step) ? $note : null,
                 'last_activity'  => $lastActivity?->locale($this->lang)->diffForHumans() ?? '-',
                 'last_activity_at' => $lastActivity?->format('d/m/Y, H:i'),
             ];

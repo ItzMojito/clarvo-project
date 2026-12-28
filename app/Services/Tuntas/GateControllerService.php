@@ -667,6 +667,16 @@ Coba angka baru ini: :prompt', ['prompt' => $fresh['prompt'], 'theory_intro' => 
             return 'answer_demand';
         }
 
+        // Melayu, Vietnam dan Thai. Aksara Thai tidak memakai spasi antarkata, jadi tanpa \b.
+        $asksHow = (bool) preg_match('/\b(?:macam\s*mana|cara|làm sao|làm thế nào|như thế nào|tại sao|vì sao|cách|giải thích|hướng dẫn)\b|ยังไง|อย่างไร|ทำไม|อธิบาย|วิธี/u', $t);
+        $ownAnswer = (bool) preg_match('/\bjawapan\s+(?:saya|aku)\b|\bđáp án của (?:tôi|em|mình)\b|คำตอบของ(?:ฉัน|ผม|หนู|เรา)/u', $t);
+        if (! $asksHow && ! $ownAnswer && preg_match('/\bjawapan\w*|\bđáp án\b|\blời giải\b|คำตอบ|เฉลย/u', $t) === 1) {
+            return 'answer_demand';
+        }
+        if ($asksHow || preg_match('/\b(?:t[ai]da?k|tak|kurang|belum)\s+(?:faham|tahu|pasti)|\b(?:keliru|sukar|buntu)\b|\b(?:không|chưa)\s+(?:hiểu|biết)\b|\b(?:giúp|gợi ý|khó|bối rối)\b|ไม่เข้าใจ|ไม่รู้|งง|ช่วย|ใบ้|สอน|ยาก|ลืม|ทำไม่ได้|ทำไม่เป็น/u', $t) === 1) {
+            return 'help';
+        }
+
         $asksHelp = (bool) preg_match(
             '/(?:\b(?:paham|ngerti|mengerti|mudeng|bingung|gimana|gmn|bagaimana|bgmn|caranya|jelas(?:in|kan)?|maksud(?:nya)?|kenapa|mengapa|knp|bantu(?:in)?|tolong|tlg|ajar(?:in|i)?|pandu|bimbing|susah|sulit|pusing|mumet|ribet|nyerah|menyerah|lupa|blank|stuck|help|hint|petunjuk|ulasan|teori|explain|confused|understand|how|why)\b|(?:(?:ga|gak|gk|nggak|ndak|tak|kurang|belum|belom)\s*(?:paham\w*|ngerti\w*|mengerti|mudeng|tau|tahu|bisa|jelas))|\b(?:gatau|gapaham|gangerti|gabisa|gbs|gajelas)\b|\bkok\s+(?:bisa|gitu|salah|gagal|susah)\b)/u',
             $t

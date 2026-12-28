@@ -19,6 +19,8 @@ class TuntasAuthService
     // Satu-satunya daftar bahasa. Tambahkan bahasa di sini hanya setelah seluruh teksnya dan filter jawabannya siap.
     public const LOCALES = ['id' => 'Indonesia', 'en' => 'English', 'ms' => 'Melayu', 'vi' => 'Tiếng Việt', 'th' => 'ไทย'];
 
+    public const PHOTO_CONSENT_SESSION_KEY = 'clarvo_photo_consent';
+
     public const GUEST_SESSION_LIMIT = 3;
 
     public const GUEST_SESSION_COUNT_SESSION_KEY = 'clarvo_guest_session_count';
@@ -146,6 +148,8 @@ class TuntasAuthService
     {
         // ID sesi baru setiap kali masuk, supaya ID yang sempat diketahui orang lain sebelum login tidak ikut terautentikasi.
         session()->regenerate();
+        // Pernyataan usia berlaku untuk orangnya, bukan untuk browser yang dipakai bergantian.
+        session()->forget(self::PHOTO_CONSENT_SESSION_KEY);
 
         if (! $this->isGuest($auth)) {
             session()->forget(self::GUEST_SESSION_COUNT_SESSION_KEY);

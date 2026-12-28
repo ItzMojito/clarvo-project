@@ -2,6 +2,8 @@
 
 use App\Services\Tuntas\AdaptiveTheoryService;
 use App\Services\Tuntas\GateControllerService;
+use App\Services\Tuntas\GeminiSocraticService;
+use App\Services\Tuntas\IsomorphicItemGeneratorService;
 use App\Services\Tuntas\TuntasAuthService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -41,6 +43,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
     public string $microAnswer = '';
     public array $messages = []; // In-memory only (tidak disimpan ke DB sesuai esai)
     public ?string $formError = null;
+    public bool $photoRead = false;
     public ?array $lastResult = null;
 
     /** Diisi ulang di setiap request; aksi berhenti kalau sesi pelajar baru saja dikeluarkan. */
@@ -194,8 +197,50 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         $this->guestSessionsUsed = $this->isGuest ? $authService->guestSessionsUsed() : 0;
     }
 
+    /** UU PDP: foto dari anak di bawah 18 tahun baru boleh dikirim dengan persetujuan orang tua/wali. */
+    public function allowPhotos(): void
+    {
+        if (! $this->signedOut) {
+            session([TuntasAuthService::PHOTO_CONSENT_SESSION_KEY => true]);
+        }
+    }
+
+    /** Foto datang sebagai JPEG kecil dari browser, bukan unggahan berkas, supaya tidak pernah tersimpan di server. */
+    public function readPhoto(string $image, GeminiSocraticService $gemini, IsomorphicItemGeneratorService $items, TuntasAuthService $authService): void
+    {
+        $this->photoRead = false;
+        $this->formError = null;
+        if ($this->signedOut || ! $gemini->canReadPhotos() || ! session(TuntasAuthService::PHOTO_CONSENT_SESSION_KEY)) {
+            return;
+        }
+
+        $auth = $this->syncAuthActor($authService);
+        if ($this->signedOut || $this->needsPin) {
+            return;
+        }
+
+        $bytes = strlen($image) <= 900000 ? (string) base64_decode($image, true) : '';
+        $isJpeg = str_starts_with($bytes, "\xFF\xD8\xFF") && (@getimagesizefromstring($bytes)['mime'] ?? '') === 'image/jpeg';
+        if ($isJpeg && $limitMsg = $this->tutorRateLimitError($auth)) {
+            $this->formError = $limitMsg;
+
+            return;
+        }
+
+        $text = $isJpeg ? (string) $gemini->readProblemPhoto($image) : '';
+        if ($text === '' || mb_strlen($text) > 80 || $items->parseProblem($text, $this->lang) === null) {
+            $this->formError = __('Soal di foto belum terbaca atau belum didukung. Coba foto lebih dekat dan terang, atau ketik soalnya.');
+
+            return;
+        }
+
+        $this->problemInput = $text;
+        $this->photoRead = true;
+    }
+
     public function selectPreset(string $equation): void
     {
+        $this->photoRead = false;
         $this->problemInput = $equation;
         $this->formError = null;
     }
@@ -207,6 +252,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         }
 
         $this->formError = null;
+        $this->photoRead = false;
         $auth = $this->syncAuthActor($authService);
         if ($this->needsPin) {
             return;
@@ -755,6 +801,31 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 </div>
 
                                 <x-math-keyboard keypad-id="problem-math-keypad" input-id="problem-input" mode="problem" :lang="$lang" />
+
+                                @if (app(GeminiSocraticService::class)->canReadPhotos())
+                                    <div class="mt-3 space-y-2">
+                                        @if (session(TuntasAuthService::PHOTO_CONSENT_SESSION_KEY))
+                                            <label class="photo-button" wire:key="photo-file">
+                                                <input type="file" accept="image/*" data-problem-photo class="sr-only" aria-describedby="photo-note">
+                                                <x-icon name="camera" :size="16" />
+                                                <span wire:loading.remove wire:target="readPhoto">{{ __('Baca soal dari foto') }}</span>
+                                                <span wire:loading wire:target="readPhoto" role="status">{{ __('Membaca foto...') }}</span>
+                                            </label>
+                                        @else
+                                            <p class="text-sm font-semibold text-kawung-forest">{{ __('Baca soal dari foto') }}</p>
+                                            <label class="flex min-h-11 items-start gap-2 py-2 text-sm text-kawung-forest cursor-pointer" wire:key="photo-age">
+                                                <input type="checkbox" wire:click="allowPhotos" aria-describedby="photo-note" class="size-5 shrink-0 accent-[#0B352D] cursor-pointer">
+                                                <span>{{ __('Saya berusia 18 tahun ke atas, atau orang tua/wali saya setuju foto soal dikirim ke Google Gemini.') }}</span>
+                                            </label>
+                                        @endif
+                                        <p id="photo-note" class="text-xs text-kawung-muted">
+                                            {{ __('Foto dikirim ke Google Gemini untuk dibaca. Clarvo tidak menyimpannya. Pastikan hanya soal yang terlihat, tanpa nama atau wajah.') }}
+                                        </p>
+                                        @if ($photoRead)
+                                            <p role="status" class="text-xs font-semibold text-kawung-forest">{{ __('Periksa dulu soal yang terbaca, lalu tekan Mulai belajar.') }}</p>
+                                        @endif
+                                    </div>
+                                @endif
 
                                 {{-- Contoh soal cepat lintas topik --}}
                                 @php

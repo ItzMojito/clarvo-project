@@ -94,7 +94,7 @@ FastAPI, port 8001   optional
 - Students are known only by a learner code such as `S01`. Individual learners get a random private code and never appear on a teacher dashboard.
 - Answer text is never written to the database. Each attempt is logged with its result and mastery change only.
 - The tutor conversation lives in the page's memory and is gone when the page closes.
-- Gemini receives only the text Clarvo has already written, never the answer key.
+- Gemini receives only the text Clarvo has already written, never the answer key. The exception is photo input, which is off unless `CLARVO_PHOTO_INPUT=true`: the photo goes to Gemini to be read and Clarvo doesn't keep it. Before the first photo, the student confirms they are 18 or older, or that a parent or guardian agrees.
 - Individual sign-up asks the learner to confirm they are 18 or older, or that a parent or guardian has agreed. Indonesia's Personal Data Protection Law (UU No. 27 Tahun 2022) requires a parent's or guardian's consent before a child's data is processed. Guest mode stores no name or email.
 - Class learners are known only by their code. Before a class uses Clarvo with real students, agree on consent with the school and the parents.
 - `php artisan migrate:fresh --seed` creates demo sign-ins whose password is written in the code. The seeder skips them when `APP_ENV=production`, and the sign-in form hides the "Isi Demo" buttons there.

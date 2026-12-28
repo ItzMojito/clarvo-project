@@ -51,6 +51,7 @@
     "Aturan Tanda: Hasil Kali & Jumlah Positif": "Quy tắc dấu: Tích và tổng đều dương",
     "Aturan Tanda: Hasil Kali Negatif": "Quy tắc dấu: Tích âm",
     "Aturan Tanda: Hasil Kali Positif, Jumlah Negatif": "Quy tắc dấu: Tích dương, tổng âm",
+    "Baca soal dari foto": "Đọc bài toán từ ảnh",
     "Baca ulasan singkat dulu, lalu tekan Lanjut dengan angka baru.": "Hãy đọc phần ôn tập ngắn trước, rồi bấm Tiếp tục với số mới.",
     "Bagi": "Chia",
     "BAGI 100": "CHIA CHO 100",
@@ -174,6 +175,7 @@
     "Format verifikasi tidak dikenali.": "Không nhận ra định dạng kiểm chứng.",
     "format: hasil_bagi, sisa": "định dạng: thương, số_dư",
     "format: satu angka, boleh negatif": "định dạng: một số, có thể âm",
+    "Foto dikirim ke Google Gemini untuk dibaca. Clarvo tidak menyimpannya. Pastikan hanya soal yang terlihat, tanpa nama atau wajah.": "Ảnh được gửi đến Google Gemini để đọc. Clarvo không lưu ảnh. Hãy bảo đảm chỉ thấy bài toán, không có tên hay khuôn mặt.",
     "Ganti ke keyboard huruf biasa": "Chuyển sang bàn phím chữ thông thường",
     "Ganti soal": "Đổi bài",
     "Garis kuning = target skor <strong class=\"text-kawung-forest\">0,85</strong>. Hanya jawaban mandiri yang sudah diperiksa yang menaikkan skor.": "Vạch vàng = điểm mục tiêu <strong class=\"text-kawung-forest\">0,85</strong>. Chỉ những câu tự làm đã được kiểm tra mới làm tăng điểm.",
@@ -311,6 +313,7 @@
     "Matematika": "Toán",
     "Mau coba dulu tanpa daftar? Bisa dipakai untuk 3 soal pertama.": "Muốn thử trước mà không cần đăng ký? Bạn được làm 3 bài đầu tiên.",
     "Memahami Hasil Bagi & Sisa (Modulus)": "Hiểu về thương & số dư (Modulo)",
+    "Membaca foto...": "Đang đọc ảnh...",
     "Memberi petunjuk bertahap yang memancing cara berpikir tanpa pernah membocorkan kunci jawaban.": "Đưa ra gợi ý từng bước để kích thích suy nghĩ mà không làm lộ đáp án.",
     "Membuka langkah berikutnya hanya setelah kamu menjawab soal dengan angka baru tanpa bantuan.": "Chỉ mở bước tiếp theo sau khi bạn tự trả lời được một câu với số mới.",
     "Membuka...": "Đang mở...",
@@ -368,6 +371,7 @@
     "penyegaran konsep": "ôn lại khái niệm",
     "Perhatikan tanda hasil kali dan jumlahnya; gunakan pasangan faktor bilangan bulat dari target perkalian.": "Hãy chú ý dấu của tích và tổng; dùng các cặp ước số nguyên của tích cần tìm.",
     "Periksa": "Kiểm tra",
+    "Periksa dulu soal yang terbaca, lalu tekan Mulai belajar.": "Hãy kiểm tra bài toán vừa đọc được, rồi bấm Bắt đầu học.",
     "Periksa kembali masukanmu.": "Hãy kiểm tra lại nội dung đã nhập.",
     "Periksa kembali tanda saat memindahkan konstanta ke ruas kanan, lalu pastikan membagi dengan koefisien x secara tepat.": "Hãy kiểm tra lại dấu khi chuyển hằng số sang vế phải, rồi bảo đảm bạn chia đúng cho hệ số của x.",
     "Periksa kembali urutan langkah perhitungan rumus (perkalian, pembagian, kuadrat, atau tanda kurung prioritas).": "Hãy kiểm tra lại thứ tự các bước tính theo công thức (nhân, chia, bình phương hoặc phần ưu tiên trong ngoặc).",
@@ -530,6 +534,7 @@
     "Siswa": "Học sinh",
     "Skor penguasaan di bawah 0,85 menahan langkah berikutnya. Rasio petunjuk > 1 menandakan pelajar bergantung pada bantuan.": "Điểm thành thạo dưới 0,85 sẽ giữ bước tiếp theo ở trạng thái khóa. Tỉ lệ gợi ý > 1 cho thấy học sinh phụ thuộc vào trợ giúp.",
     "Soal dan langkah": "Bài và bước",
+    "Soal di foto belum terbaca atau belum didukung. Coba foto lebih dekat dan terang, atau ketik soalnya.": "Chưa đọc được bài toán trong ảnh hoặc dạng bài chưa được hỗ trợ. Hãy chụp gần và sáng hơn, hoặc gõ bài toán.",
     "Soal transfer": "Bài vận dụng",
     "SOAL TRANSFER AKAR": "BÀI VẬN DỤNG CĂN BẬC HAI",
     "SOAL TRANSFER ARITMETIKA": "BÀI VẬN DỤNG SỐ HỌC",
@@ -698,5 +703,7 @@
     "Variabel x": "Biến x",
     "Variabel y": "Biến y",
     "x = :small_root atau x = :large_root": "x = :small_root hoặc x = :large_root",
-    "Yang paling sering ditanyakan": "Những câu hỏi thường gặp nhất"
+    "Yang paling sering ditanyakan": "Những câu hỏi thường gặp nhất",
+    "Foto soal dikirim ke Google Gemini untuk dibaca, dan Clarvo tidak menyimpannya.": "Ảnh chụp bài toán được gửi đến Google Gemini để đọc và Clarvo không lưu lại.",
+    "Saya berusia 18 tahun ke atas, atau orang tua/wali saya setuju foto soal dikirim ke Google Gemini.": "Tôi từ 18 tuổi trở lên, hoặc cha mẹ/người giám hộ của tôi đồng ý gửi ảnh đến Google Gemini."
 }

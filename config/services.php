@@ -39,6 +39,8 @@ return [
         'api_key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
         'verify_tls' => env('GEMINI_VERIFY_TLS', true),
+        // Mengirim foto siswa ke Google, jadi mati sampai sengaja dinyalakan.
+        'photo_input' => (bool) env('CLARVO_PHOTO_INPUT', false),
         'daily_limit' => (int) env('GEMINI_DAILY_MAX_CALLS', 3000),
         // Satu jaringan tidak bisa menghabiskan jatah semua orang; lewat batas ini pesan tampil dengan kata-kata bawaan Clarvo.
         'daily_limit_per_ip' => (int) env('GEMINI_DAILY_MAX_CALLS_PER_IP', 1000),

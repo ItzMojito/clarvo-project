@@ -51,6 +51,7 @@
     "Aturan Tanda: Hasil Kali & Jumlah Positif": "กฎเครื่องหมาย: ผลคูณและผลบวกเป็นบวก",
     "Aturan Tanda: Hasil Kali Negatif": "กฎเครื่องหมาย: ผลคูณเป็นลบ",
     "Aturan Tanda: Hasil Kali Positif, Jumlah Negatif": "กฎเครื่องหมาย: ผลคูณเป็นบวก ผลบวกเป็นลบ",
+    "Baca soal dari foto": "อ่านโจทย์จากรูปถ่าย",
     "Baca ulasan singkat dulu, lalu tekan Lanjut dengan angka baru.": "อ่านบททบทวนสั้น ๆ ก่อน แล้วกด ทำต่อด้วยตัวเลขใหม่",
     "Bagi": "หาร",
     "BAGI 100": "หารด้วย 100",
@@ -174,6 +175,7 @@
     "Format verifikasi tidak dikenali.": "ไม่รู้จักรูปแบบการตรวจ",
     "format: hasil_bagi, sisa": "รูปแบบ: ผลหาร, เศษ",
     "format: satu angka, boleh negatif": "รูปแบบ: ตัวเลขหนึ่งจำนวน เป็นลบได้",
+    "Foto dikirim ke Google Gemini untuk dibaca. Clarvo tidak menyimpannya. Pastikan hanya soal yang terlihat, tanpa nama atau wajah.": "รูปจะถูกส่งไปให้ Google Gemini อ่าน Clarvo ไม่เก็บรูปไว้ ตรวจให้แน่ใจว่าเห็นเฉพาะโจทย์ ไม่มีชื่อหรือใบหน้า",
     "Ganti ke keyboard huruf biasa": "เปลี่ยนเป็นแป้นพิมพ์ตัวอักษรปกติ",
     "Ganti soal": "เปลี่ยนโจทย์",
     "Garis kuning = target skor <strong class=\"text-kawung-forest\">0,85</strong>. Hanya jawaban mandiri yang sudah diperiksa yang menaikkan skor.": "เส้นสีเหลือง = คะแนนเป้าหมาย <strong class=\"text-kawung-forest\">0.85</strong> เฉพาะคำตอบที่ทำด้วยตนเองและตรวจแล้วเท่านั้นที่เพิ่มคะแนน",
@@ -311,6 +313,7 @@
     "Matematika": "คณิตศาสตร์",
     "Mau coba dulu tanpa daftar? Bisa dipakai untuk 3 soal pertama.": "อยากลองก่อนโดยไม่ต้องสมัครไหม ใช้ได้กับ 3 ข้อแรก",
     "Memahami Hasil Bagi & Sisa (Modulus)": "ทำความเข้าใจผลหาร & เศษ (มอดุโล)",
+    "Membaca foto...": "กำลังอ่านรูป...",
     "Memberi petunjuk bertahap yang memancing cara berpikir tanpa pernah membocorkan kunci jawaban.": "ให้คำใบ้ทีละขั้นที่กระตุ้นให้คิด โดยไม่เปิดเผยเฉลย",
     "Membuka langkah berikutnya hanya setelah kamu menjawab soal dengan angka baru tanpa bantuan.": "เปิดขั้นถัดไปหลังจากคุณตอบโจทย์ตัวเลขใหม่ได้โดยไม่ใช้ความช่วยเหลือเท่านั้น",
     "Membuka...": "กำลังเปิด...",
@@ -368,6 +371,7 @@
     "penyegaran konsep": "ทบทวนแนวคิด",
     "Perhatikan tanda hasil kali dan jumlahnya; gunakan pasangan faktor bilangan bulat dari target perkalian.": "สังเกตเครื่องหมายของผลคูณและผลบวก ใช้คู่ตัวประกอบจำนวนเต็มของผลคูณเป้าหมาย",
     "Periksa": "ตรวจ",
+    "Periksa dulu soal yang terbaca, lalu tekan Mulai belajar.": "ตรวจโจทย์ที่อ่านได้ก่อน แล้วกด เริ่มเรียน",
     "Periksa kembali masukanmu.": "ตรวจสิ่งที่คุณใส่อีกครั้ง",
     "Periksa kembali tanda saat memindahkan konstanta ke ruas kanan, lalu pastikan membagi dengan koefisien x secara tepat.": "ตรวจเครื่องหมายอีกครั้งตอนย้ายค่าคงตัวไปข้างขวา แล้วตรวจว่าหารด้วยสัมประสิทธิ์ของ x ถูกต้อง",
     "Periksa kembali urutan langkah perhitungan rumus (perkalian, pembagian, kuadrat, atau tanda kurung prioritas).": "ตรวจลำดับขั้นการคำนวณตามสูตรอีกครั้ง (การคูณ การหาร กำลังสอง หรือวงเล็บที่ต้องทำก่อน)",
@@ -530,6 +534,7 @@
     "Siswa": "นักเรียน",
     "Skor penguasaan di bawah 0,85 menahan langkah berikutnya. Rasio petunjuk > 1 menandakan pelajar bergantung pada bantuan.": "คะแนนความเชี่ยวชาญต่ำกว่า 0.85 จะล็อกขั้นถัดไปไว้ อัตราการใช้คำใบ้ > 1 แสดงว่านักเรียนพึ่งพาความช่วยเหลือ",
     "Soal dan langkah": "โจทย์และขั้น",
+    "Soal di foto belum terbaca atau belum didukung. Coba foto lebih dekat dan terang, atau ketik soalnya.": "ยังอ่านโจทย์ในรูปไม่ได้หรือยังไม่รองรับ ลองถ่ายให้ใกล้และสว่างขึ้น หรือพิมพ์โจทย์",
     "Soal transfer": "โจทย์ประยุกต์",
     "SOAL TRANSFER AKAR": "โจทย์ประยุกต์รากที่สอง",
     "SOAL TRANSFER ARITMETIKA": "โจทย์ประยุกต์เลขคณิต",
@@ -698,5 +703,7 @@
     "Variabel x": "ตัวแปร x",
     "Variabel y": "ตัวแปร y",
     "x = :small_root atau x = :large_root": "x = :small_root หรือ x = :large_root",
-    "Yang paling sering ditanyakan": "คำถามที่พบบ่อยที่สุด"
+    "Yang paling sering ditanyakan": "คำถามที่พบบ่อยที่สุด",
+    "Foto soal dikirim ke Google Gemini untuk dibaca, dan Clarvo tidak menyimpannya.": "รูปถ่ายโจทย์จะถูกส่งไปให้ Google Gemini อ่าน และ Clarvo ไม่เก็บรูปไว้",
+    "Saya berusia 18 tahun ke atas, atau orang tua/wali saya setuju foto soal dikirim ke Google Gemini.": "ฉันอายุ 18 ปีขึ้นไป หรือผู้ปกครองของฉันยินยอมให้ส่งรูปโจทย์ไปยัง Google Gemini"
 }

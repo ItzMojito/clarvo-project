@@ -977,3 +977,35 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 });
+
+// Foto diperkecil di perangkat siswa: lebih hemat data, dan lokasi serta data kamera di berkas asli ikut terbuang.
+async function shrinkPhoto(file) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#FFFFFF';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+
+    let image = '';
+    for (const quality of [0.85, 0.6, 0.35]) {
+        image = canvas.toDataURL('image/jpeg', quality).split(',')[1];
+        if (image.length <= 900000) break;
+    }
+    return image;
+}
+
+document.addEventListener('change', async (event) => {
+    const input = event.target.closest?.('[data-problem-photo]');
+    const file = input?.files?.[0];
+    if (!file) return;
+    const component = window.Livewire?.find(input.closest('[wire\\:id]')?.getAttribute('wire:id'));
+    // Berkas yang tidak bisa dibuka browser dikirim kosong, supaya pesan galatnya tetap dari server dan sesuai bahasa.
+    const image = await shrinkPhoto(file).catch(() => '');
+    input.value = '';
+    component?.readPhoto(image);
+});

@@ -173,6 +173,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 ?>
 
 @php
+    $photosOn = app(\App\Services\Tuntas\GeminiSocraticService::class)->canReadPhotos();
 @endphp
 
 <div class="min-h-dvh flex flex-col bg-[#F3F6F5] text-kawung-forest">
@@ -576,7 +577,8 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         ],
                         [
                             'q' => __('Siapa yang memeriksa jawabanku?'),
-                            'a' => __('SymPy, pustaka matematika simbolik, memeriksa apakah jawabanmu setara dan sudah dalam bentuk yang diminta. AI (Gemini, opsional) hanya menyusun ulang kalimat umpan balik, dan saringan isSafe() menolak kalimat yang menambahkan angka atau bentuk jawaban yang tidak ada di pesan Clarvo.'),
+                            'a' => __('SymPy, pustaka matematika simbolik, memeriksa apakah jawabanmu setara dan sudah dalam bentuk yang diminta. AI (Gemini, opsional) hanya menyusun ulang kalimat umpan balik, dan saringan isSafe() menolak kalimat yang menambahkan angka atau bentuk jawaban yang tidak ada di pesan Clarvo.')
+                                .($photosOn ? ' '.__('Foto soal dikirim ke Google Gemini untuk dibaca, dan Clarvo tidak menyimpannya.') : ''),
                         ],
                         [
                             'q' => __('Kapan langkah berikutnya terbuka?'),

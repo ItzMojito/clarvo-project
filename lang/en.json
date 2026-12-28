@@ -51,6 +51,7 @@
     "Aturan Tanda: Hasil Kali & Jumlah Positif": "Sign Rule: Positive Product & Sum",
     "Aturan Tanda: Hasil Kali Negatif": "Sign Rule: Negative Product",
     "Aturan Tanda: Hasil Kali Positif, Jumlah Negatif": "Sign Rule: Positive Product, Negative Sum",
+    "Baca soal dari foto": "Read a problem from a photo",
     "Baca ulasan singkat dulu, lalu tekan Lanjut dengan angka baru.": "Read the short review first, then click Continue with new numbers.",
     "Bagi": "Divide",
     "BAGI 100": "DIVIDE BY 100",
@@ -174,6 +175,7 @@
     "Format verifikasi tidak dikenali.": "Unrecognized verification format.",
     "format: hasil_bagi, sisa": "format: quotient, remainder",
     "format: satu angka, boleh negatif": "format: one number, negative allowed",
+    "Foto dikirim ke Google Gemini untuk dibaca. Clarvo tidak menyimpannya. Pastikan hanya soal yang terlihat, tanpa nama atau wajah.": "The photo goes to Google Gemini to be read. Clarvo does not keep it. Make sure only the problem is visible, with no names or faces.",
     "Ganti ke keyboard huruf biasa": "Switch to letter keyboard",
     "Ganti soal": "Change problem",
     "Garis kuning = target skor <strong class=\"text-kawung-forest\">0,85</strong>. Hanya jawaban mandiri yang sudah diperiksa yang menaikkan skor.": "Yellow line = <strong class=\"text-kawung-forest\">0.85</strong> target score. Only checked independent answers raise this score.",
@@ -311,6 +313,7 @@
     "Matematika": "Mathematics",
     "Mau coba dulu tanpa daftar? Bisa dipakai untuk 3 soal pertama.": "Want to try it first? You get 3 problems without signing in.",
     "Memahami Hasil Bagi & Sisa (Modulus)": "Understanding Quotient & Remainder (Modulo)",
+    "Membaca foto...": "Reading the photo...",
     "Memberi petunjuk bertahap yang memancing cara berpikir tanpa pernah membocorkan kunci jawaban.": "Gives hints one step at a time that prompt your thinking, without ever revealing the answer key.",
     "Membuka langkah berikutnya hanya setelah kamu menjawab soal dengan angka baru tanpa bantuan.": "Opens the next step only after you answer a problem with new numbers without help.",
     "Membuka...": "Opening...",
@@ -368,6 +371,7 @@
     "penyegaran konsep": "concept refresher",
     "Perhatikan tanda hasil kali dan jumlahnya; gunakan pasangan faktor bilangan bulat dari target perkalian.": "Watch the signs of both the product and the sum; test integer factor pairs of the target product.",
     "Periksa": "Check",
+    "Periksa dulu soal yang terbaca, lalu tekan Mulai belajar.": "Check the problem that was read, then press Start learning.",
     "Periksa kembali masukanmu.": "Double-check your input.",
     "Periksa kembali tanda saat memindahkan konstanta ke ruas kanan, lalu pastikan membagi dengan koefisien x secara tepat.": "Check the sign when moving the constant to the right side, then divide accurately by the coefficient of x.",
     "Periksa kembali urutan langkah perhitungan rumus (perkalian, pembagian, kuadrat, atau tanda kurung prioritas).": "Recheck the formula step order (multiplication, division, squares, or priority parentheses).",
@@ -530,6 +534,7 @@
     "Siswa": "Student",
     "Skor penguasaan di bawah 0,85 menahan langkah berikutnya. Rasio petunjuk > 1 menandakan pelajar bergantung pada bantuan.": "Mastery score below 0.85 keeps the next step locked. Hint ratio > 1 indicates hint dependency.",
     "Soal dan langkah": "Problem and step",
+    "Soal di foto belum terbaca atau belum didukung. Coba foto lebih dekat dan terang, atau ketik soalnya.": "The problem in the photo could not be read or is not supported yet. Try a closer, brighter photo, or type the problem.",
     "Soal transfer": "Transfer problem",
     "SOAL TRANSFER AKAR": "ROOT TRANSFER PROBLEM",
     "SOAL TRANSFER ARITMETIKA": "ARITHMETIC TRANSFER PROBLEM",
@@ -698,5 +703,7 @@
     "Variabel x": "Variable x",
     "Variabel y": "Variable y",
     "x = :small_root atau x = :large_root": "x = :small_root or x = :large_root",
-    "Yang paling sering ditanyakan": "What teachers and learners ask first"
+    "Yang paling sering ditanyakan": "What teachers and learners ask first",
+    "Foto soal dikirim ke Google Gemini untuk dibaca, dan Clarvo tidak menyimpannya.": "A photo of a problem goes to Google Gemini to be read, and Clarvo doesn't keep it.",
+    "Saya berusia 18 tahun ke atas, atau orang tua/wali saya setuju foto soal dikirim ke Google Gemini.": "I am 18 or older, or my parent/guardian agrees that the photo is sent to Google Gemini."
 }

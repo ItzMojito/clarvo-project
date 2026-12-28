@@ -54,6 +54,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
         if ($authService->signOutIfPinChanged()) {
             $this->signedOut = true;
             $this->redirectRoute('tuntas.landing', ['auth' => 'login', 'role' => 'student']);
+        } elseif ($authService->signOutIfAccountDeleted()) {
+            $this->signedOut = true;
+            $this->redirectRoute('tuntas.landing');
         }
     }
 

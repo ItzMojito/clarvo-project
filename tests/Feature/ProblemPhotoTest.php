@@ -163,9 +163,9 @@ class ProblemPhotoTest extends TestCase
         Livewire::test('pages::tuntas.workspace')->assertDontSee('data-problem-photo', false);
     }
 
-    public function test_the_homepage_mentions_photos_only_when_they_can_be_sent(): void
+    public function test_the_homepage_and_privacy_page_mention_photos_only_when_they_can_be_sent(): void
     {
-        foreach (['tuntas.landing'] as $route) {
+        foreach (['tuntas.landing', 'tuntas.privacy'] as $route) {
             config(['services.gemini.photo_input' => true]);
             $this->get(route($route))->assertOk()->assertSee('Foto soal dikirim ke Google Gemini');
             config(['services.gemini.photo_input' => false]);

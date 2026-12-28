@@ -21,6 +21,8 @@ class TuntasAuthService
 
     public const PHOTO_CONSENT_SESSION_KEY = 'clarvo_photo_consent';
 
+    public const DEMO_INDIVIDUAL_EMAIL = 'raka@tuntas.local';
+
     public const GUEST_SESSION_LIMIT = 3;
 
     public const GUEST_SESSION_COUNT_SESSION_KEY = 'clarvo_guest_session_count';
@@ -299,6 +301,60 @@ class TuntasAuthService
         $this->logout();
 
         return true;
+    }
+
+    /** Mengeluarkan browser lain yang masih masuk ke akun individual yang sudah dihapus. */
+    public function signOutIfAccountDeleted(): bool
+    {
+        $auth = $this->current();
+        if (($auth['role'] ?? null) !== 'individual' || $this->isGuest($auth)
+            || DB::table('users')->where('id', (int) $auth['user_id'])->exists()) {
+            return false;
+        }
+
+        $this->logout();
+
+        return true;
+    }
+
+    /** Menghapus akun individual yang sedang masuk beserta seluruh hasil latihannya, setelah kata sandinya cocok. */
+    public function deleteIndividualAccount(string $password, string $lang = 'id'): array
+    {
+        $auth = $this->current();
+        $user = is_array($auth) && ($auth['role'] ?? null) === 'individual' && ! $this->isGuest($auth)
+            ? DB::table('users')->where('id', (int) $auth['user_id'])->where('role', 'individual')->first()
+            : null;
+        if (! $user) {
+            return ['ok' => false, 'error' => __('Masuk dulu ke akun individual yang ingin dihapus.', [], $lang)];
+        }
+        // Kata sandi akun demo diketahui umum: siapa pun bisa menghapusnya untuk semua orang.
+        if ($user->email === self::DEMO_INDIVIDUAL_EMAIL) {
+            return ['ok' => false, 'error' => __('Akun demo tidak bisa dihapus.', [], $lang)];
+        }
+
+        if ($blocked = $this->checkLoginThrottle('individual', $user->email, $lang)) {
+            return $blocked;
+        }
+        if (! Hash::check($password, $user->password)) {
+            $this->recordFailedLogin('individual', $user->email);
+
+            return ['ok' => false, 'error' => __('Kata sandi tidak sesuai. Akunmu belum dihapus.', [], $lang)];
+        }
+
+        DB::transaction(function () use ($user) {
+            // Dihapus satu per satu, tidak mengandalkan cascade: TiDB versi lama menerima foreign key tanpa menjalankannya.
+            $sessions = DB::table('learning_sessions')->where('learner_id', $user->learner_id)->pluck('id');
+            DB::table('micro_check_attempts')->whereIn('learning_session_id', $sessions)->delete();
+            DB::table('session_steps')->whereIn('learning_session_id', $sessions)->delete();
+            DB::table('learning_sessions')->whereIn('id', $sessions)->delete();
+            DB::table('student_masteries')->where('learner_id', $user->learner_id)->delete();
+            DB::table('users')->where('id', $user->id)->delete();
+            DB::table('learners')->where('id', $user->learner_id)->where('is_private', true)->delete();
+        });
+        $this->clearLoginThrottle('individual', $user->email);
+        $this->logout();
+
+        return ['ok' => true];
     }
 
     public static function isValidPin(string $pin): bool

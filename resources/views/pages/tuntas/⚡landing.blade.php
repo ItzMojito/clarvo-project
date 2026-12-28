@@ -641,6 +641,9 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                 <button type="button" wire:click="openAuth('login', 'student')" class="inline-flex items-center min-h-11 hover:text-white font-medium cursor-pointer">
                     {{ __('Masuk') }}
                 </button>
+                <a href="{{ route('tuntas.privacy') }}" class="inline-flex items-center min-h-11 hover:text-white font-medium">
+                    {{ __('Privasi') }}
+                </a>
                 <a href="https://github.com/ItzMojito/clarvo-project" class="inline-flex items-center min-h-11 hover:text-white font-medium underline underline-offset-2">
                     {{ __('Kode sumber (AGPL-3.0)') }}
                 </a>
@@ -1032,6 +1035,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                             </label>
                             <p class="text-xs text-kawung-muted ps-8">
                                 {{ __('Clarvo menyimpan nama panggilan, email, dan hasil latihan. Teks jawabanmu tidak disimpan.') }}
+                                <a href="{{ route('tuntas.privacy') }}" class="font-semibold text-kawung-forest underline underline-offset-2">{{ __('Baca halaman privasi') }}</a>
                             </p>
                         </div>
                     @endif

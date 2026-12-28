@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::livewire('/', 'pages::tuntas.landing')->name('tuntas.landing');
 Route::livewire('/workspace', 'pages::tuntas.workspace')->name('tuntas.workspace');
+Route::livewire('/privasi', 'pages::tuntas.privacy')->name('tuntas.privacy');
 Route::livewire('/teacher', 'pages::tuntas.teacher')->name('tuntas.teacher');
 
 Route::get('/masuk/{mode?}/{role?}', function (string $mode = 'login', string $role = 'student') {

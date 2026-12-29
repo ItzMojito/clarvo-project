@@ -31,6 +31,24 @@ class CheckFactoredTest(unittest.TestCase):
         self.assertLess(time.perf_counter() - start, 1.0)
 
 
+    def test_nested_squares_are_refused_before_expanding(self):
+        start = time.perf_counter()
+        for depth in (4, 9):
+            answer = "(" * depth + "x+1" + ")^2" * depth
+            self.assertEqual(main.check_factored(answer, EXPECTED)["status"], "ignored_non_answer")
+        self.assertLess(time.perf_counter() - start, 0.5)
+
+    def test_repeated_brackets_may_still_use_powers(self):
+        self.assertTrue(main.check_factored("(x-1)^2(x-2)^2", "(x-1)(x-1)(x-2)(x-2)")["is_correct"])
+
+
+class PublicPagesTest(unittest.TestCase):
+    def test_api_docs_are_not_public(self):
+        paths = {getattr(route, "path", "") for route in main.app.routes}
+        self.assertTrue({"/health", "/verify"} <= paths)
+        self.assertFalse({"/docs", "/redoc", "/openapi.json"} & paths)
+
+
 class GuardTest(unittest.TestCase):
     def test_small_math_passes(self):
         for text in ("(x - 2)(x - 3)", "x^2 - 5x + 6", "(x+4)**2"):

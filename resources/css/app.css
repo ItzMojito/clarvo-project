@@ -936,33 +936,296 @@ dialog.kawung-dialog[data-closing]::backdrop {
 }
 
 /* Built-in Math Keyboard (Batik Kawung Emerald & Gold) */
-.math-kbd-toggle {
-    position: absolute;
-    inset-inline-end: 0.45rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 0.5rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+/* Kotak rumus: input asli berada di belakang lapisan cermin begitu JavaScript siap (html[data-math-live]). */
+.math-field {
+    overflow: hidden;
+    border: 1px solid var(--color-kawung-border);
+    border-radius: 0.75rem;
+    background-color: #FAFDFC;
     color: #0B352D;
-    background-color: #EAF2EF;
-    border: 1px solid #C6D8D1;
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
-    cursor: pointer;
 }
 
-.math-kbd-toggle:hover {
-    background-color: #DDECE7;
+.math-field:has(.math-field-input:focus) {
     border-color: #0B352D;
+    background-color: #FFFFFF;
+    outline: 3px solid var(--kawung-gold);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--kawung-forest);
+}
+
+.math-field-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-block-size: 6rem;
+    padding: 1rem;
+}
+
+.math-field-input {
+    inline-size: 100%;
+    font-size: 1rem;
+    font-weight: 600;
+    background: transparent;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.math-field-input::placeholder {
+    color: var(--color-kawung-muted);
+}
+
+.math-mirror {
+    display: none;
+}
+
+html[data-math-live] .math-field-box {
+    cursor: text;
+}
+
+html[data-math-live] .math-field-input {
+    position: absolute;
+    inset: 0;
+    block-size: 100%;
+    padding: 1rem;
+    opacity: 0;
+    cursor: text;
+}
+
+html[data-math-live] .math-mirror {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 3rem;
+}
+
+.math-mirror,
+.math-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.math-text {
+    line-height: 1.75rem;
+}
+
+.math-mirror i,
+.math-text i {
+    font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+    font-style: italic;
+}
+
+.math-mirror sup,
+.math-text sup {
+    position: static;
+    margin-inline-start: 0.04em;
+    font-size: 0.62em;
+    line-height: 0;
+    vertical-align: 0.62em;
+    white-space: nowrap;
+}
+
+.math-times {
+    margin-inline: 0.1em;
+}
+
+/* Teks contoh lebih kecil dan rapat, supaya kotak kosong setinggi kotak berisi. */
+html[data-math-live] .math-mirror:has(.math-placeholder) {
+    font-size: 1rem;
+    line-height: 1.5rem;
+}
+
+.math-placeholder {
+    font-weight: 400;
+    color: var(--color-kawung-muted);
+}
+
+.math-hole {
+    display: inline-block;
+    inline-size: 0.62em;
+    block-size: 0.8em;
+    border: 2px dashed var(--color-kawung-border);
+    border-radius: 0.25rem;
+    vertical-align: -0.08em;
+}
+
+.math-fraction {
+    display: inline-flex;
+    flex-direction: column;
+    margin-inline: 0.12em;
+    font-size: 0.74em;
+    line-height: 1.2;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.math-fraction > span {
+    padding-inline: 0.25em;
+    white-space: nowrap;
+}
+
+.math-fraction > span:first-child {
+    border-block-end: 2px solid;
+}
+
+.math-root {
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.math-root > b {
+    font-size: 1.15em;
+    font-weight: 400;
+}
+
+.math-root > span {
+    display: inline-block;
+    min-inline-size: 0.7em;
+    padding-inline: 0.12em;
+    border-block-start: 2px solid;
+}
+
+.math-caret {
+    position: relative;
+    display: inline-block;
+    inline-size: 0;
+    block-size: 1.05em;
+    vertical-align: -0.17em;
+}
+
+.math-caret::after {
+    content: '';
+    position: absolute;
+    inset: 0 -1px;
+    background-color: #0B352D;
+    animation: mathCaretBlink 1.1s steps(1) infinite;
+}
+
+@keyframes mathCaretBlink {
+    50% { opacity: 0; }
+}
+
+.math-mirror .is-selected {
+    background-color: #CFE3DB;
+}
+
+.math-field-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-block-start: 1px solid #D9E4E0;
+    background-color: #F3F6F5;
+}
+
+.math-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.75rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid #C6D8D1;
+    border-radius: 0.5rem;
+    background-color: #FFFFFF;
+    color: #0B352D;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.math-tool:hover,
+.math-tool[aria-expanded='true'] {
+    background-color: #EAF2EF;
+    border-color: #0B352D;
+}
+
+.math-tool--clear {
+    margin-inline-start: auto;
+    border-color: transparent;
+    background-color: transparent;
+}
+
+.math-tool-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.math-tool-soon {
+    font-weight: 400;
+    color: var(--color-kawung-muted);
 }
 
 .math-kbd-toggle[aria-expanded='true'] {
     background-color: var(--kawung-gold);
     border-color: #D49B27;
     color: #092B24;
+}
+
+@media (max-width: 639px) {
+    .math-tool {
+        gap: 0.25rem;
+        padding-inline: 0.5rem;
+    }
+
+    /* Tanpa tulisan supaya ketiga tombol muat satu baris di layar 360 px; namanya tetap ada di aria-label. */
+    .math-kbd-toggle {
+        justify-content: center;
+        min-inline-size: 2.75rem;
+    }
+
+    .math-kbd-toggle > span {
+        display: none;
+    }
+
+    html[data-math-live] .math-mirror:has(.math-placeholder) {
+        font-size: 0.8125rem;
+        line-height: 1.25rem;
+    }
+
+    .math-tool-label {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0;
+        line-height: 1rem;
+    }
+}
+
+.topic-tab {
+    min-block-size: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #D9E4E0;
+    border-radius: 0.75rem;
+    background-color: #FFFFFF;
+    color: #0B352D;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.topic-tab-sub {
+    color: var(--color-kawung-muted);
+}
+
+.topic-tab:hover {
+    border-color: #0B352D;
+}
+
+.topic-tab[aria-selected='true'] {
+    border-color: #0B352D;
+    background-color: #0B352D;
+    color: #FFFFFF;
+}
+
+.topic-tab[aria-selected='true'] .topic-tab-sub {
+    color: var(--color-kawung-on-dark-muted);
+}
+
+[x-cloak] {
+    display: none !important;
 }
 
 .math-kbd-panel {
@@ -1031,13 +1294,13 @@ dialog.kawung-dialog[data-closing]::backdrop {
 }
 
 .math-kbd-key {
-    min-block-size: 44px;
+    min-block-size: 56px;
     border-radius: 0.5rem;
     background-color: #FFFFFF;
     color: #0B352D;
     border: 1px solid #CFDCD7;
     border-block-end-width: 2px;
-    font-size: 1rem;
+    font-size: 1.1875rem;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
@@ -1095,19 +1358,9 @@ dialog.kawung-dialog[data-closing]::backdrop {
 }
 
 @media (pointer: coarse) {
-    .math-kbd-key {
-        min-block-size: 46px;
-    }
-
     .math-kbd-chip,
     .math-kbd-close {
         min-height: 44px;
-    }
-
-    .math-kbd-toggle {
-        width: 2.75rem;
-        height: 2.75rem;
-        inset-inline-end: 0.2rem;
     }
 }
 
@@ -1135,7 +1388,8 @@ dialog.kawung-dialog[data-closing]::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .math-kbd-panel {
+    .math-kbd-panel,
+    .math-caret::after {
         animation: none;
     }
 

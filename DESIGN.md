@@ -85,6 +85,16 @@ The action keys (abc, ‹, ›, ⌫) are green, `#134A3F` with `#F3F6F5` glyphs:
 
 The keyboard toggle beside the answer box stays gold by decision (12 Dec 2026), as the one exception to rule 1 under Colour.
 
+### Maths box (29 Dec 2026)
+
+The problem box and the answer box draw what the student types as maths: `x^2`, `19/4` and `sqrt(144)` appear as a power, a fraction and a root. `resources/js/math-field.js` draws on a layer above the real input. The input keeps the plain text, and that is what Clarvo sends and checks. Without JavaScript the input shows as a normal text box.
+
+- Maths in the box is 28 px. The box is at least 96 px tall and grows when a line wraps.
+- Keyboard, Foto soal and Hapus sit in a bar under the maths, each at least 44 px tall.
+- Keypad keys are 56 px tall inside the card and 48 px when docked on a phone.
+- Mulai belajar stays above the keypad on every screen size.
+- From 1024 px wide, the problem box and the topics sit side by side. Below that, the topics come after the box. All topic panels share one height, so switching topics never moves the page.
+
 ## Corner radius
 
 | Class | Radius | Use |

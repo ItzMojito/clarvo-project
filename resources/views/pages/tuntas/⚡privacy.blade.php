@@ -116,7 +116,7 @@ new #[Title('Clarvo · Privasi')] class extends Component
 
         <section class="space-y-3">
             <h2 class="text-lg font-bold">{{ __('Menghapus data') }}</h2>
-            <p>{{ __('Data akun disimpan sampai akunnya dihapus. Latihan tamu disimpan dengan kode acak, tanpa nama atau email.') }}</p>
+            <p>{{ __('Data akun disimpan sampai akunnya dihapus. Latihan tamu disimpan dengan kode acak, tanpa nama atau email, lalu dihapus berkala setelah :days hari.', ['days' => TuntasAuthService::guestPracticeDays()]) }}</p>
             <p>
                 {{ __('Akun individual bisa dihapus sendiri di halaman ini setelah masuk. Siswa dan guru bisa meminta penghapusan lewat email tim Clarvo. Sebutkan kelas dan kode pelajarmu, tetapi jangan kirim PIN atau kata sandi.') }}
                 <a href="mailto:triverga.tech@gmail.com" class="font-semibold underline underline-offset-2">triverga.tech@gmail.com</a>

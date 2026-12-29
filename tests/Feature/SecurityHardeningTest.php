@@ -89,7 +89,7 @@ class SecurityHardeningTest extends TestCase
     public function test_login_rate_limiter_blocks_repeated_failed_attempts(): void
     {
         $auth = app(TuntasAuthService::class);
-        $auth->registerStudent($this->classJoinCode(), 'S15', '4321');
+        $auth->registerStudent($this->classJoinCode(), 'S15', '4327');
         $auth->logout();
 
         for ($i = 0; $i < 5; $i++) {
@@ -104,7 +104,7 @@ class SecurityHardeningTest extends TestCase
             $res = $auth->loginStudent('Class 10A', 'S15', '0000');
             $this->assertFalse($res['ok']);
         }
-        $blockedStudent = $auth->loginStudent('Class 10A', 'S15', '4321');
+        $blockedStudent = $auth->loginStudent('Class 10A', 'S15', '4327');
         $this->assertFalse($blockedStudent['ok']);
         $this->assertStringContainsString('Terlalu banyak percobaan masuk', $blockedStudent['error']);
 

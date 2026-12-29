@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Lottery;
 use Illuminate\Support\Str;
 
 class TuntasAuthService
@@ -178,8 +179,8 @@ class TuntasAuthService
         }
 
         $pinTrim = trim((string) $pin);
-        if (! self::isValidPin($pinTrim)) {
-            return ['ok' => false, 'error' => __('PIN wajib 4 sampai 6 angka.', [], $lang)];
+        if ($pinError = $this->newPinError($pinTrim, $lang)) {
+            return ['ok' => false, 'error' => $pinError];
         }
 
         // Pelajar hanya bisa masuk kelas lewat kode gabung dari gurunya, jadi nama kelas tidak lagi cukup.
@@ -354,12 +355,7 @@ class TuntasAuthService
         }
 
         DB::transaction(function () use ($user) {
-            // Dihapus satu per satu, tidak mengandalkan cascade: TiDB versi lama menerima foreign key tanpa menjalankannya.
-            $sessions = DB::table('learning_sessions')->where('learner_id', $user->learner_id)->pluck('id');
-            DB::table('micro_check_attempts')->whereIn('learning_session_id', $sessions)->delete();
-            DB::table('session_steps')->whereIn('learning_session_id', $sessions)->delete();
-            DB::table('learning_sessions')->whereIn('id', $sessions)->delete();
-            DB::table('student_masteries')->where('learner_id', $user->learner_id)->delete();
+            $this->deletePractice([$user->learner_id]);
             DB::table('users')->where('id', $user->id)->delete();
             DB::table('learners')->where('id', $user->learner_id)->where('is_private', true)->delete();
         });
@@ -369,9 +365,71 @@ class TuntasAuthService
         return ['ok' => true];
     }
 
+    /** Dihapus satu per satu, tidak mengandalkan cascade: TiDB versi lama menerima foreign key tanpa menjalankannya. */
+    private function deletePractice(array $learnerIds): void
+    {
+        $sessions = DB::table('learning_sessions')->whereIn('learner_id', $learnerIds)->pluck('id');
+        DB::table('micro_check_attempts')->whereIn('learning_session_id', $sessions)->delete();
+        DB::table('session_steps')->whereIn('learning_session_id', $sessions)->delete();
+        DB::table('learning_sessions')->whereIn('id', $sessions)->delete();
+        DB::table('student_masteries')->whereIn('learner_id', $learnerIds)->delete();
+    }
+
+    public static function guestPracticeDays(): int
+    {
+        return max(1, (int) config('tuntas.guest_practice_days', 30));
+    }
+
+    /** Menghapus latihan tamu yang sudah lama. Learner milik akun tidak pernah ikut, karena dirujuk oleh users.learner_id. */
+    public function deleteOldGuestPractice(int $limit = 50): int
+    {
+        $cutoff = now()->subDays(self::guestPracticeDays());
+        $ids = DB::table('learners as l')
+            ->where('l.is_private', true)
+            ->where('l.code', 'like', 'IND-%')
+            ->where('l.created_at', '<', $cutoff)
+            ->whereNotExists(fn ($q) => $q->from('users as u')->whereColumn('u.learner_id', 'l.id'))
+            ->whereNotExists(fn ($q) => $q->from('learning_sessions as ls')->whereColumn('ls.learner_id', 'l.id')->where('ls.updated_at', '>=', $cutoff))
+            ->orderBy('l.id')
+            ->limit($limit)
+            ->pluck('l.id')
+            ->all();
+        if ($ids === []) {
+            return 0;
+        }
+
+        return DB::transaction(function () use ($ids) {
+            $this->deletePractice($ids);
+
+            return DB::table('learners')->whereIn('id', $ids)->delete();
+        });
+    }
+
     public static function isValidPin(string $pin): bool
     {
         return (bool) preg_match('/^\d{4,6}$/', $pin);
+    }
+
+    /** Hanya untuk PIN baru: pelajar yang sudah punya PIN mudah tetap bisa masuk. */
+    private function newPinError(string $pin, string $lang): ?string
+    {
+        if (! self::isValidPin($pin)) {
+            return __('PIN wajib 4 sampai 6 angka.', [], $lang);
+        }
+
+        return self::isEasyPin($pin)
+            ? __('PIN ini mudah ditebak. Jangan pakai angka berulang, angka berurutan, atau tahun.', [], $lang)
+            : null;
+    }
+
+    /** Batas 20 tebakan per jam tidak menahan PIN seperti 1234, 1212, atau tahun lahir. */
+    private static function isEasyPin(string $pin): bool
+    {
+        return count(array_unique(str_split($pin))) <= 2
+            || str_contains('0123456789', $pin)
+            || str_contains('9876543210', $pin)
+            || preg_match('/^(\d+)\1$/', $pin) === 1
+            || preg_match('/^(?:19|20)\d{2}$/', $pin) === 1;
     }
 
     public function isPinSetupRequired(?array $auth = null): bool
@@ -389,8 +447,8 @@ class TuntasAuthService
         }
 
         $pin = trim($pin);
-        if (! self::isValidPin($pin)) {
-            return ['ok' => false, 'error' => __('PIN wajib 4 sampai 6 angka.', [], $lang)];
+        if ($pinError = $this->newPinError($pin, $lang)) {
+            return ['ok' => false, 'error' => $pinError];
         }
         if (! hash_equals($pin, trim($confirm))) {
             return ['ok' => false, 'error' => __('Kedua PIN tidak sama.', [], $lang)];
@@ -774,6 +832,11 @@ class TuntasAuthService
         $auth = $this->current() ?? [];
         if (! $this->isGuest($auth) || ! empty($auth['learner_id'])) {
             return $auth;
+        }
+
+        // Vercel tidak menjalankan penjadwal Laravel, jadi kira-kira satu dari 20 tamu baru memicu pembersihan.
+        if (Lottery::odds(1, 20)->choose()) {
+            rescue(fn () => $this->deleteOldGuestPractice());
         }
 
         [$learnerId, $code] = $this->insertPrivateLearner('IND', 'Mandiri');

@@ -29,7 +29,7 @@ class GeminiSocraticService
     private const HARMLESS_PHRASES = '/\b(?:'
         .'one (?:at a time|by one|more time|(?:small|tiny|little|simple) (?:piece|step|part))|(?:each|every) one'
         .'|one of (?:the|those|these) (?:factors|brackets|parentheses|numbers)'
-        .'|two (?:whole numbers|numbers|integers|factors|brackets|(?:sets|pairs) of (?:parentheses|brackets))'
+        .'|two (?:special )?(?:whole numbers|numbers|integers|factors|brackets|(?:sets|pairs) of (?:parentheses|brackets))'
         .'|satu (?:per satu|persatu|langkah)|dua (?:bilangan|angka|faktor|(?:tanda )?kurung)'
         .'|(?:positive|plus) or (?:negative|minus)|(?:negative|minus) or (?:positive|plus)'
         .'|(?:positif|plus) atau (?:negatif|minus)(?:nya)?|(?:negatif|minus) atau (?:positif|plus)(?:nya)?'

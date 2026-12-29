@@ -294,12 +294,14 @@ class GateControllerService
         // Ditempel setelah parafrase Gemini supaya Gemini tidak bisa membuangnya.
         $ownProblemBefore = '';
         $ownProblemAfter = '';
+        // Catatan pemeriksa bisa mengulang angka yang ditulis siswa, jadi tidak pernah dikirim ke Gemini.
+        $verdict = '';
 
         DB::transaction(function () use (
             $sessionId, $session, $step, $item, $params, $vStatus, $isCorrect, $studentInput, $diagNote,
             $isValidMath, $shouldScore, $hintUsed, $pBefore, $tierBefore, $lang,
             &$pAfter, &$gateOpened, &$enteredRemedial, &$systemFeedback, &$tier, &$useAdaptiveTheory, &$extraForbidden,
-            &$ownProblemBefore, &$ownProblemAfter
+            &$ownProblemBefore, &$ownProblemAfter, &$verdict
         ) {
             // _score(): perbarui BKT jika syarat scoring terpenuhi
             if ($shouldScore) {
@@ -414,17 +416,18 @@ Langkah berikutnya: :prompt', ['next_theory' => $nextTheory, 'prompt' => $nextAc
                 $tier = $this->theory->resolveTier($pAfter, $fails, (int) $session->hint_level_current_item, $justDropped);
                 $scaffold = $this->theory->buildWrongAnswerScaffold($step->required_form, $params, $tier, $lang);
                 $useAdaptiveTheory = true;
+                $verdict = $diagNote;
+                $systemFeedback = $scaffold;
 
                 if ((int) $step->step_order === 1 || $capReached) {
                     $enteredRemedial = true;
                     $this->enterRemediate($sessionId, $step, $fails, $capReached);
-                    $systemFeedback .= "\n\n{$scaffold}\n\n".(__('Mari lihat ulasan singkat sebelum mencoba angka baru.', [], $lang));
+                    $systemFeedback .= "\n\n".(__('Mari lihat ulasan singkat sebelum mencoba angka baru.', [], $lang));
                 } else {
                     DB::table('learning_sessions')->where('id', $sessionId)->update([
                         'failed_attempts_current_gate' => $fails,
                         'updated_at' => now(),
                     ]);
-                    $systemFeedback .= "\n\n{$scaffold}";
                 }
             } elseif ($vStatus === 'verifier_error' && $this->classifyMessage($studentInput) === 'other') {
                 $systemFeedback = __('Pemeriksa jawaban sedang tidak bisa dihubungi, jadi jawaban ini belum dinilai. Coba kirim lagi sebentar lagi.', [], $lang);
@@ -468,7 +471,7 @@ Langkah berikutnya: :prompt', ['next_theory' => $nextTheory, 'prompt' => $nextAc
         $finalMessage = $useAdaptiveTheory
             ? $this->gemini->adaptTheoryMessage($systemFeedback, $tier, $forbidden, $lang)
             : $this->gemini->rewordFeedback($systemFeedback, $forbidden, $lang);
-        $finalMessage = implode("\n\n", array_filter([$ownProblemBefore, $finalMessage, $ownProblemAfter]));
+        $finalMessage = implode("\n\n", array_filter([$verdict, $ownProblemBefore, $finalMessage, $ownProblemAfter]));
 
         return [
             'status' => $vStatus,

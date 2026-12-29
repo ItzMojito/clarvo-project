@@ -56,6 +56,9 @@ return [
 
     'force_https' => (bool) env('FORCE_HTTPS', false),
 
+    // Hugging Face Spaces (SPACE_HOST) menampilkan aplikasi ini di dalam bingkai huggingface.co.
+    'frame_ancestors' => env('SPACE_HOST') ? "'self' https://huggingface.co" : "'self'",
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -62,7 +62,7 @@ A learner enters a problem, or picks an example, and works through it step by st
 - **Hints, never answers.** The learner can ask for a hint at any step. The tutor never shows the final answer.
 - **Review before retrying.** A wrong answer at step 1, or three wrong answers at a gate, leads to a short review and then new numbers. After three wrong answers the teacher dashboard flags the learner.
 - **Re-check in a later session.** When a prerequisite was mastered more than 24 hours ago (`TUNTAS_RECHECK_AFTER_HOURS`), the next session opens with one gate question on new numbers instead of skipping ahead.
-- **Three ways in.** Students sign up with the join code their teacher shares, a learner code and a PIN of 4 to 6 digits. Teachers sign in with email and password, and can reset a student's PIN from the dashboard. Individual learners sign in or continue as a guest; their sessions are private.
+- **Three ways in.** Students sign up with the join code their teacher shares, a learner code and a PIN of 4 to 6 digits that isn't easy to guess. Teachers sign in with email and password, and can reset a student's PIN from the dashboard. Individual learners sign in or continue as a guest; their sessions are private.
 - **Teacher dashboard.** One row per learner in the teacher's class (excluding private learners), including those who haven't started yet: current step, weakest concept, hints per step, and a "needs help" flag, with filters and search. It refreshes every 15 seconds.
 
 ## How it works
@@ -94,9 +94,9 @@ FastAPI, port 8001   optional
 - Students are known only by a learner code such as `S01`. Individual learners get a random private code and never appear on a teacher dashboard.
 - Answer text is never written to the database. Each attempt is logged with its result and mastery change only.
 - The tutor conversation lives in the page's memory and is gone when the page closes.
-- Gemini receives only the text Clarvo has already written, never the answer key. The exception is photo input, which is off unless `CLARVO_PHOTO_INPUT=true`: the photo goes to Gemini to be read and Clarvo doesn't keep it. Before the first photo, the student confirms they are 18 or older, or that a parent or guardian agrees.
+- Gemini receives only the text Clarvo has already written, never the answer key or the numbers a student answered. The exception is photo input, which is off unless `CLARVO_PHOTO_INPUT=true`: the photo goes to Gemini to be read and Clarvo doesn't keep it. Before the first photo, the student confirms they are 18 or older, or that a parent or guardian agrees.
 - The app explains all of this at `/privasi`. Individual learners can delete their account and results there.
-- Individual sign-up asks the learner to confirm they are 18 or older, or that a parent or guardian has agreed. Indonesia's Personal Data Protection Law (UU No. 27 Tahun 2022) requires a parent's or guardian's consent before a child's data is processed. Guest mode stores no name or email.
+- Individual sign-up asks the learner to confirm they are 18 or older, or that a parent or guardian has agreed. Indonesia's Personal Data Protection Law (UU No. 27 Tahun 2022) requires a parent's or guardian's consent before a child's data is processed. Guest mode stores no name or email, and guest practice is deleted after 30 days (`TUNTAS_GUEST_PRACTICE_DAYS`).
 - Class learners are known only by their code. Before a class uses Clarvo with real students, agree on consent with the school and the parents.
 - `php artisan migrate:fresh --seed` creates demo sign-ins whose password is written in the code. The seeder skips them when `APP_ENV=production`, and the sign-in form hides the "Isi Demo" buttons there.
 

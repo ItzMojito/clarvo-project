@@ -16,7 +16,8 @@ from sympy.parsing.sympy_parser import (
 # Muat .env milik Laravel di direktori induk agar SYMPY_API_SECRET selalu sinkron
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
-app = FastAPI(title="TUNTAS Symbolic Verifier")
+# Docs pages are off: only Laravel calls this service.
+app = FastAPI(title="TUNTAS Symbolic Verifier", docs_url=None, redoc_url=None, openapi_url=None)
 TRANSFORMS = standard_transformations + (
     implicit_multiplication_application,
     convert_xor,
@@ -29,6 +30,9 @@ MAX_EXPR_LENGTH = 40
 ALLOWED_EXPR = re.compile(r"[0-9x+\-*/^().\s]+")
 BAD_EXPONENT = re.compile(r"(?:\^|\*\*)\s*+(?!2(?![\d.]))")
 LONG_NUMBER = re.compile(r"\d{5,}")
+# Nested squares double the degree each time: nine of them took about 2 seconds to expand.
+POWER = re.compile(r"\^|\*\*")
+MAX_POWERS = 3
 
 
 class VerifyRequest(BaseModel):
@@ -99,12 +103,13 @@ def check_pair(raw_in: str, raw_exp: str, lang: str = "id") -> dict:
 
 
 def is_safe_expression(text: str) -> bool:
-    """True if the text is short, math-only, and uses no exponent other than 2."""
+    """True if the text is short, math-only, and has at most three exponents, all of them 2."""
     return (
         len(text) <= MAX_EXPR_LENGTH
         and ALLOWED_EXPR.fullmatch(text) is not None
         and not BAD_EXPONENT.search(text)
         and not LONG_NUMBER.search(text)
+        and len(POWER.findall(text)) <= MAX_POWERS
     )
 
 

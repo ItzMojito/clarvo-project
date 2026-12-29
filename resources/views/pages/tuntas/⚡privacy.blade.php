@@ -60,6 +60,7 @@ new #[Title('Clarvo · Privasi')] class extends Component
             __('Guru: nama, email, nama kelas, dan kata sandi dalam bentuk teracak.'),
             __('Saat berlatih: soal yang dimasukkan, langkah, jumlah petunjuk, hasil benar atau salah, dan skor penguasaan.'),
             __('Saat halaman dibuka: alamat IP dan jenis browser. Keduanya dipakai untuk menjaga sesi masuk dan membatasi penyalahgunaan.'),
+            __('Di browsermu: cookie yang mengingat selama 180 hari bahwa kamu pernah masuk dari sini, supaya tebakan orang lain tidak mengunci akunmu.'),
         ]],
         [__('Data yang tidak disimpan'), [
             __('Teks jawabanmu dan percakapan dengan tutor tidak masuk ke basis data.'),

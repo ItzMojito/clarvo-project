@@ -721,6 +721,7 @@
     "Guru: nama, email, nama kelas, dan kata sandi dalam bentuk teracak.": "Teachers: name, email, class name and a hashed password.",
     "Saat berlatih: soal yang dimasukkan, langkah, jumlah petunjuk, hasil benar atau salah, dan skor penguasaan.": "While practising: the problem entered, steps, number of hints, right or wrong results and mastery scores.",
     "Saat halaman dibuka: alamat IP dan jenis browser. Keduanya dipakai untuk menjaga sesi masuk dan membatasi penyalahgunaan.": "When a page is opened: IP address and browser type. Clarvo uses them to keep you signed in and to limit abuse.",
+    "Di browsermu: cookie yang mengingat selama 180 hari bahwa kamu pernah masuk dari sini, supaya tebakan orang lain tidak mengunci akunmu.": "In your browser: a cookie that remembers for 180 days that you have signed in here, so other people's guesses can't lock your account.",
     "Data yang tidak disimpan": "What Clarvo doesn't store",
     "Teks jawabanmu dan percakapan dengan tutor tidak masuk ke basis data.": "The text of your answers and your conversation with the tutor don't go into the database.",
     "Clarvo tidak memasang iklan atau pelacak.": "Clarvo has no ads or trackers.",

@@ -12,7 +12,8 @@ photos when photo input is on.
 languages. Every page and the individual sign-up form link to it.
 
 **J4. Accounts could not be deleted (`TuntasAuthService.php`).** Individual learners can delete their account and all
-practice results on `/privasi` with their password. Wrong passwords count towards the sign-in limit. Other browsers that
+practice results on `/privasi` with their password. Wrong passwords count towards the sign-in limit, and
+guesses from other browsers can't stop the owner. The privacy page also names the 180-day cookie from PR #27. Other browsers that
 are still signed in are signed out. The demo account can't be deleted, because its password is public.
 
 ## Waiting for your decision

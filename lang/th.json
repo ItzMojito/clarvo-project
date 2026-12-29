@@ -721,6 +721,7 @@
     "Guru: nama, email, nama kelas, dan kata sandi dalam bentuk teracak.": "ครู: ชื่อ อีเมล ชื่อห้องเรียน และรหัสผ่านที่แปลงเป็นแฮชแล้ว",
     "Saat berlatih: soal yang dimasukkan, langkah, jumlah petunjuk, hasil benar atau salah, dan skor penguasaan.": "ขณะฝึก: โจทย์ที่ป้อน ขั้นตอน จำนวนคำใบ้ ผลถูกหรือผิด และคะแนนความเชี่ยวชาญ",
     "Saat halaman dibuka: alamat IP dan jenis browser. Keduanya dipakai untuk menjaga sesi masuk dan membatasi penyalahgunaan.": "เมื่อเปิดหน้าเว็บ: ที่อยู่ IP และชนิดเบราว์เซอร์ ใช้เพื่อคงการเข้าสู่ระบบและจำกัดการใช้งานในทางที่ผิด",
+    "Di browsermu: cookie yang mengingat selama 180 hari bahwa kamu pernah masuk dari sini, supaya tebakan orang lain tidak mengunci akunmu.": "ในเบราว์เซอร์ของคุณ: คุกกี้ที่จำไว้ 180 วันว่าคุณเคยเข้าสู่ระบบจากที่นี่ เพื่อไม่ให้การเดารหัสของคนอื่นล็อกบัญชีของคุณ",
     "Data yang tidak disimpan": "ข้อมูลที่ไม่เก็บ",
     "Teks jawabanmu dan percakapan dengan tutor tidak masuk ke basis data.": "ข้อความคำตอบและบทสนทนากับติวเตอร์จะไม่ถูกบันทึกลงฐานข้อมูล",
     "Clarvo tidak memasang iklan atau pelacak.": "Clarvo ไม่มีโฆษณาหรือตัวติดตาม",

@@ -7,6 +7,7 @@ use App\Services\Tuntas\TuntasAuthService;
 use Database\Seeders\ClassDemoSeeder;
 use Database\Seeders\QuadraticCurriculumSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -85,6 +86,27 @@ class PrivacyPageTest extends TestCase
         $page->set('password', 'rahasia-1')->call('deleteAccount')->assertSee('Terlalu banyak percobaan');
 
         $this->assertDatabaseHas('users', ['email' => 'nadia@example.test']);
+    }
+
+    public function test_guesses_from_other_browsers_do_not_stop_the_owner_from_deleting(): void
+    {
+        $this->signUp();
+        $cookie = Cookie::queued(TuntasAuthService::KNOWN_BROWSER_COOKIE);
+        $this->assertNotNull($cookie);
+        $service = app(TuntasAuthService::class);
+        for ($i = 0; $i < 20; $i++) {
+            request()->server->set('REMOTE_ADDR', "10.0.0.{$i}");
+            $service->loginIndividual('nadia@example.test', 'salah');
+        }
+        request()->server->set('REMOTE_ADDR', '10.0.1.1');
+        request()->cookies->set(TuntasAuthService::KNOWN_BROWSER_COOKIE, (string) $cookie->getValue());
+
+        $this->assertTrue($service->deleteIndividualAccount('rahasia-1')['ok']);
+    }
+
+    public function test_the_page_mentions_the_cookie_that_remembers_a_browser(): void
+    {
+        $this->get('/privasi')->assertSee('180 hari');
     }
 
     public function test_demo_teacher_and_guest_sign_ins_cannot_delete_anything(): void

@@ -721,6 +721,7 @@
     "Guru: nama, email, nama kelas, dan kata sandi dalam bentuk teracak.": "Giáo viên: tên, email, tên lớp và mật khẩu đã băm.",
     "Saat berlatih: soal yang dimasukkan, langkah, jumlah petunjuk, hasil benar atau salah, dan skor penguasaan.": "Khi luyện tập: bài toán đã nhập, các bước, số gợi ý, kết quả đúng hoặc sai và điểm thành thạo.",
     "Saat halaman dibuka: alamat IP dan jenis browser. Keduanya dipakai untuk menjaga sesi masuk dan membatasi penyalahgunaan.": "Khi mở trang: địa chỉ IP và loại trình duyệt. Clarvo dùng chúng để duy trì phiên đăng nhập và hạn chế lạm dụng.",
+    "Di browsermu: cookie yang mengingat selama 180 hari bahwa kamu pernah masuk dari sini, supaya tebakan orang lain tidak mengunci akunmu.": "Trong trình duyệt của bạn: một cookie ghi nhớ trong 180 ngày rằng bạn đã đăng nhập tại đây, để người khác đoán sai không làm khóa tài khoản của bạn.",
     "Data yang tidak disimpan": "Dữ liệu không được lưu",
     "Teks jawabanmu dan percakapan dengan tutor tidak masuk ke basis data.": "Nội dung câu trả lời và cuộc trò chuyện với gia sư không được đưa vào cơ sở dữ liệu.",
     "Clarvo tidak memasang iklan atau pelacak.": "Clarvo không có quảng cáo hay trình theo dõi.",

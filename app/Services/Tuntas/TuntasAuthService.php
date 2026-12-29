@@ -343,11 +343,12 @@ class TuntasAuthService
             return ['ok' => false, 'error' => __('Akun demo tidak bisa dihapus.', [], $lang)];
         }
 
-        if ($blocked = $this->checkLoginThrottle('individual', $user->email, $lang)) {
+        $known = $this->isKnownBrowser('individual', (int) $user->id, $user->password);
+        if ($blocked = $this->checkLoginThrottle('individual', $user->email, $lang, $known)) {
             return $blocked;
         }
         if (! Hash::check($password, $user->password)) {
-            $this->recordFailedLogin('individual', $user->email);
+            $this->recordFailedLogin('individual', $user->email, $known);
 
             return ['ok' => false, 'error' => __('Kata sandi tidak sesuai. Akunmu belum dihapus.', [], $lang)];
         }

@@ -1,4 +1,5 @@
 import { applyInstantLocaleSwap } from './i18n-instant';
+import { initMathFields, paintMathFields } from './math-field';
 
 // Polyfill popover hanya jika dukungan native belum tersedia
 if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
@@ -320,6 +321,8 @@ document.addEventListener('livewire:init', () => {
             requestAnimationFrame(scrollChatFeedToBottom);
             markLearningMoments();
             syncMathKeypads();
+            // Nilai dari server masuk ke input setelah morph, jadi rumus digambar di frame berikutnya.
+            requestAnimationFrame(paintMathFields);
             initLandingHeroParallaxFallback();
         });
     }
@@ -1008,4 +1011,17 @@ document.addEventListener('change', async (event) => {
     const image = await shrinkPhoto(file).catch(() => '');
     input.value = '';
     component?.readPhoto(image);
+});
+
+initMathFields();
+document.addEventListener('livewire:initialized', () => requestAnimationFrame(paintMathFields));
+
+// Di layar sempit kotak soal ada di atas daftar topik, jadi layar ikut naik supaya pelajar melihat soalnya masuk.
+document.addEventListener('click', (event) => {
+    if (!event.target.closest?.('[data-use-problem]')) return;
+    const field = document.querySelector('[data-math-field="problem-input"]');
+    const box = field?.getBoundingClientRect();
+    if (!box || (box.top >= 0 && box.bottom <= window.innerHeight)) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    field.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
 });

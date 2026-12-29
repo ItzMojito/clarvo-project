@@ -4,6 +4,7 @@ use App\Services\Tuntas\AdaptiveTheoryService;
 use App\Services\Tuntas\GateControllerService;
 use App\Services\Tuntas\GeminiSocraticService;
 use App\Services\Tuntas\IsomorphicItemGeneratorService;
+use App\Services\Tuntas\ProblemTopics;
 use App\Services\Tuntas\TuntasAuthService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -721,10 +722,11 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                 </section>
             </div>
         @elseif (!$session)
-            <div class="max-w-xl w-full mx-auto px-4 py-8 sm:py-12 space-y-5">
+            {{-- Di layar lebar kotak soal dan topik berdampingan, supaya soal yang dipilih langsung terlihat masuk. --}}
+            <div class="{{ $guestSessionLimitReached ? 'max-w-3xl' : 'max-w-3xl lg:max-w-7xl lg:grid-cols-2' }} w-full mx-auto px-4 sm:px-6 py-5 sm:py-8 grid grid-cols-1 gap-5 items-start">
                 @if ($needsClassroom)
                     {{-- Akun dari sebelum ada kode gabung yang gurunya baru mendaftar belakangan --}}
-                    <section class="bg-white rounded-2xl border border-[#D9E4E0] shadow-sm p-6 sm:p-8" aria-labelledby="join-class-heading">
+                    <section class="col-span-full bg-white rounded-2xl border border-[#D9E4E0] shadow-sm p-6 sm:p-8" aria-labelledby="join-class-heading">
                         <h2 id="join-class-heading" class="text-lg font-bold text-kawung-forest">
                             {{ __('Gabung ke kelasmu') }}
                         </h2>
@@ -747,12 +749,12 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                         </form>
                     </section>
                 @elseif ($joinedClass)
-                    <p role="status" class="rounded-xl bg-kawung-sage border border-[#DCE6E2] px-4 py-3 text-sm font-semibold text-kawung-forest">
+                    <p role="status" class="col-span-full rounded-xl bg-kawung-sage border border-[#DCE6E2] px-4 py-3 text-sm font-semibold text-kawung-forest">
                         {{ __('Kamu sudah bergabung ke :class.', ['class' => $joinedClass]) }}
                     </p>
                 @endif
 
-                <section class="bg-white rounded-2xl border border-[#D9E4E0] shadow-sm overflow-hidden animate-flow-in animate-flow-delay-1">
+                <section class="min-w-0 bg-white rounded-2xl border border-[#D9E4E0] shadow-sm overflow-hidden animate-flow-in animate-flow-delay-1">
 
                     <div class="p-6 sm:p-8">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
@@ -821,95 +823,60 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 </div>
                             </div>
                         @else
-                        <form wire:submit="startNewProblem" class="mt-6 space-y-5" data-math-wrapper>
-                            <div>
+                        <form wire:submit="startNewProblem" class="mt-6 space-y-4" data-math-wrapper>
+                            @php $photosOn = app(GeminiSocraticService::class)->canReadPhotos(); @endphp
+                            <div x-data="{ photo: false }">
                                 <label for="problem-input" class="block text-xs font-bold text-kawung-forest mb-2">
                                     {{ __('Masukkan soal') }}
                                 </label>
-                                <div class="relative">
-                                    <input
-                                        id="problem-input"
-                                        type="text"
-                                        wire:model="problemInput"
-                                        data-math-input="problem-math-keypad"
-                                        autocorrect="off"
-                                        autocapitalize="none"
-                                        spellcheck="false"
-                                        required
-                                        class="w-full rounded-xl border border-kawung-border bg-[#FAFDFC] pl-4 pr-12 py-3 text-base font-mono text-kawung-forest focus:bg-white focus:border-[#0B352D] transition"
-                                        placeholder="{{ __('contoh: x^2 - 5x + 6 = 0, 17 mod 5, 19 / 4, atau 2x + 6 = 14') }}"
-                                    >
-                                    <button
-                                        type="button"
-                                        data-math-toggle="problem-math-keypad"
-                                        aria-expanded="false"
-                                        aria-controls="problem-math-keypad"
-                                        aria-label="{{ __('Tampilkan atau sembunyikan keyboard matematika') }}"
-                                        class="math-kbd-toggle"
-                                    >
-                                        <svg class="w-4 h-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <rect x="2" y="5" width="20" height="14" rx="2"/>
-                                            <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M7 16h10"/>
-                                        </svg>
+                                <x-math-field
+                                    id="problem-input"
+                                    keypad-id="problem-math-keypad"
+                                    wire:model="problemInput"
+                                    required
+                                    :placeholder="__('contoh: x^2 - 5x + 6 = 0, 17 mod 5, 19 / 4, atau 2x + 6 = 14')"
+                                >
+                                    <button type="button" class="math-tool" aria-controls="photo-panel" aria-expanded="false" x-bind:aria-expanded="photo" x-on:click="photo = !photo">
+                                        <x-icon name="camera" :size="20" />
+                                        <span class="math-tool-label">
+                                            {{ __('Foto soal') }}
+                                            @unless ($photosOn)
+                                                <span class="math-tool-soon">{{ __('Segera hadir') }}</span>
+                                            @endunless
+                                        </span>
                                     </button>
-                                </div>
+                                </x-math-field>
 
-                                <x-math-keyboard keypad-id="problem-math-keypad" input-id="problem-input" mode="problem" :lang="$lang" />
-
-                                @if (app(GeminiSocraticService::class)->canReadPhotos())
-                                    <div class="mt-3 space-y-2">
-                                        @if (session(TuntasAuthService::PHOTO_CONSENT_SESSION_KEY))
-                                            <label class="photo-button" wire:key="photo-file">
-                                                <input type="file" accept="image/*" data-problem-photo class="sr-only" aria-describedby="photo-note">
-                                                <x-icon name="camera" :size="16" />
-                                                <span wire:loading.remove wire:target="readPhoto">{{ __('Baca soal dari foto') }}</span>
-                                                <span wire:loading wire:target="readPhoto" role="status">{{ __('Membaca foto...') }}</span>
-                                            </label>
-                                        @else
-                                            <p class="text-sm font-semibold text-kawung-forest">{{ __('Baca soal dari foto') }}</p>
-                                            <label class="flex min-h-11 items-start gap-2 py-2 text-sm text-kawung-forest cursor-pointer" wire:key="photo-age">
-                                                <input type="checkbox" wire:click="allowPhotos" aria-describedby="photo-note" class="size-5 shrink-0 accent-[#0B352D] cursor-pointer">
-                                                <span>{{ __('Saya berusia 18 tahun ke atas, atau orang tua/wali saya setuju foto soal dikirim ke Google Gemini.') }}</span>
-                                            </label>
-                                        @endif
-                                        <p id="photo-note" class="text-xs text-kawung-muted">
-                                            {{ __('Foto dikirim ke Google Gemini untuk dibaca. Clarvo tidak menyimpannya. Pastikan hanya soal yang terlihat, tanpa nama atau wajah.') }}
+                                <div id="photo-panel" x-show="photo" x-cloak class="mt-2 rounded-xl border-2 border-dashed border-[#9DB2AB] bg-[#FAFDFC] p-4 sm:p-6">
+                                    @if ($photosOn)
+                                        <div class="space-y-2">
+                                            @if (session(TuntasAuthService::PHOTO_CONSENT_SESSION_KEY))
+                                                <label class="photo-button" wire:key="photo-file">
+                                                    <input type="file" accept="image/*" data-problem-photo class="sr-only" aria-describedby="photo-note">
+                                                    <x-icon name="camera" :size="16" />
+                                                    <span wire:loading.remove wire:target="readPhoto">{{ __('Baca soal dari foto') }}</span>
+                                                    <span wire:loading wire:target="readPhoto" role="status">{{ __('Membaca foto...') }}</span>
+                                                </label>
+                                            @else
+                                                <p class="text-sm font-semibold text-kawung-forest">{{ __('Baca soal dari foto') }}</p>
+                                                <label class="flex min-h-11 items-start gap-2 py-2 text-sm text-kawung-forest cursor-pointer" wire:key="photo-age">
+                                                    <input type="checkbox" wire:click="allowPhotos" aria-describedby="photo-note" class="size-5 shrink-0 accent-[#0B352D] cursor-pointer">
+                                                    <span>{{ __('Saya berusia 18 tahun ke atas, atau orang tua/wali saya setuju foto soal dikirim ke Google Gemini.') }}</span>
+                                                </label>
+                                            @endif
+                                            <p id="photo-note" class="text-xs text-kawung-muted">
+                                                {{ __('Foto dikirim ke Google Gemini untuk dibaca. Clarvo tidak menyimpannya. Pastikan hanya soal yang terlihat, tanpa nama atau wajah.') }}
+                                            </p>
+                                            @if ($photoRead)
+                                                <p role="status" class="text-xs font-semibold text-kawung-forest">{{ __('Periksa dulu soal yang terbaca, lalu tekan Mulai belajar.') }}</p>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <p class="text-base font-bold text-kawung-forest">{{ __('Foto soal belum tersedia') }}</p>
+                                        <p class="mt-1 text-sm text-kawung-muted">
+                                            {{ __('Nanti kamu bisa memotret soal dari buku. Clarvo menuliskannya ke kotak di atas, lalu kamu memeriksanya sebelum mulai.') }}
                                         </p>
-                                        @if ($photoRead)
-                                            <p role="status" class="text-xs font-semibold text-kawung-forest">{{ __('Periksa dulu soal yang terbaca, lalu tekan Mulai belajar.') }}</p>
-                                        @endif
-                                    </div>
-                                @endif
-
-                                {{-- Contoh soal cepat lintas topik --}}
-                                @php
-                                    $presets = [
-                                        'x^2 - 5x + 6 = 0',
-                                        'x^2 + 2x - 8 = 0',
-                                        '2x + 6 = 14',
-                                        '17 mod 5',
-                                        '19 / 4',
-                                        $lang === 'id' ? '25% dari 80' : '25% of 80',
-                                        'pythagoras 3, 4',
-                                        $lang === 'id' ? 'luas persegi panjang 8 x 5' : 'rectangle area 8 x 5',
-                                        'sqrt(144)',
-                                    ];
-                                @endphp
-                                <div class="mt-3 space-y-2">
-                                    <span class="block text-xs font-medium text-kawung-muted">
-                                        {{ __('Contoh cepat (klik untuk memilih):') }}
-                                    </span>
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        @foreach ($presets as $preset)
-                                            <button
-                                                type="button"
-                                                wire:click="selectPreset('{{ $preset }}')"
-                                                class="math-expr px-2 py-1 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-lg text-xs font-semibold border transition cursor-pointer {{ trim($problemInput) === $preset ? 'bg-[#0B352D] text-white border-[#0B352D]' : 'bg-[#EAF2EF] text-kawung-forest border-[#CFE0DA] hover:border-[#0B352D]' }}"
-                                            >
-                                                {!! $this->formatMath($preset) !!}
-                                            </button>
-                                        @endforeach
-                                    </div>
+                                    @endif
                                 </div>
                             </div>
 
@@ -928,6 +895,8 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 <span wire:loading.remove wire:target="startNewProblem">{{ __('Mulai belajar') }}</span>
                                 <span wire:loading wire:target="startNewProblem">{{ __('Menyiapkan ruang belajar...') }}</span>
                             </button>
+
+                            <x-math-keyboard keypad-id="problem-math-keypad" input-id="problem-input" mode="problem" :lang="$lang" />
                         </form>
                         @endif
 
@@ -946,6 +915,58 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                         </div>
                     </div>
                 </section>
+
+                @unless ($guestSessionLimitReached)
+                    <section class="min-w-0 bg-white rounded-2xl border border-[#D9E4E0] shadow-sm p-4 sm:p-8" aria-labelledby="topics-heading" x-data="{ topic: 0 }">
+                        <h2 id="topics-heading" class="text-lg font-bold text-kawung-forest">{{ __('Belum punya soal?') }}</h2>
+                        <p class="text-sm text-kawung-muted">{{ __('Pilih topik, baca idenya, lalu ambil satu soal.') }}</p>
+
+                        <div role="tablist" aria-labelledby="topics-heading" class="mt-3 sm:mt-4 grid auto-rows-fr grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2">
+                            @foreach (ProblemTopics::all($lang) as $i => $topic)
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    id="topic-tab-{{ $i }}"
+                                    aria-controls="topic-panel-{{ $i }}"
+                                    aria-selected="{{ $i === 0 ? 'true' : 'false' }}"
+                                    x-bind:aria-selected="topic === {{ $i }}"
+                                    x-bind:tabindex="topic === {{ $i }} ? 0 : -1"
+                                    x-on:click="topic = {{ $i }}"
+                                    class="topic-tab"
+                                >
+                                    <span class="block text-sm sm:text-base font-bold">{{ $topic['title'] }}</span>
+                                    <span class="topic-tab-sub hidden sm:block text-sm">{{ $topic['subtitle'] }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+
+                        {{-- Semua panel bertumpuk di satu sel, jadi tingginya sama dan halaman tidak bergeser saat topik diganti. --}}
+                        <div class="mt-3 sm:mt-6 grid">
+                        @foreach (ProblemTopics::all($lang) as $i => $topic)
+                            <div role="tabpanel" id="topic-panel-{{ $i }}" aria-labelledby="topic-tab-{{ $i }}" x-bind:class="{ 'invisible': topic !== {{ $i }} }" class="col-start-1 row-start-1 min-w-0 flex flex-col {{ $i > 0 ? 'invisible' : '' }}">
+                                <p class="flex-1 rounded-xl bg-kawung-sage p-3 sm:p-4 text-sm sm:text-base text-kawung-forest text-pretty">{{ $topic['idea'] }}</p>
+                                <ul class="mt-1 sm:mt-4 divide-y divide-[#EAF0EE]">
+                                    @foreach ($topic['questions'] as $level => $question)
+                                        <li class="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-4 py-2 sm:py-3">
+                                            <span class="text-sm text-kawung-muted">{{ [__('Mudah'), __('Sedang'), __('Sulit')][$level] }}</span>
+                                            <span class="math-text max-sm:col-start-1 text-base sm:text-lg font-semibold text-kawung-forest" wire:key="topic-{{ $question }}" wire:ignore data-math-text="{{ $question }}">{{ $question }}</span>
+                                            <button
+                                                type="button"
+                                                data-use-problem
+                                                wire:click="selectPreset('{{ $question }}')"
+                                                aria-label="{{ __('Pakai soal') }}: {{ $question }}"
+                                                class="max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 min-h-11 px-4 rounded-lg border border-[#0B352D] text-sm font-bold transition cursor-pointer {{ trim($problemInput) === $question ? 'bg-[#0B352D] text-white' : 'bg-white text-kawung-forest hover:bg-[#EAF2EF]' }}"
+                                            >
+                                                {{ __('Pakai soal') }}
+                                            </button>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endforeach
+                        </div>
+                    </section>
+                @endunless
             </div>
         @else
             <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -1121,39 +1142,18 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                     {{ __('Jawabanmu atau Tanya Tutor AI') }}
                                 </label>
 
-                                <div class="flex flex-col sm:flex-row gap-2">
-                                    <div class="relative flex-1">
-                                        <input
-                                            id="micro-answer"
-                                            type="text"
-                                            wire:model="microAnswer"
-                                            data-math-input="answer-math-keypad"
-                                            placeholder="{{ $activeStep['item']['placeholder'] }}"
-                                            autocomplete="off"
-                                            autocorrect="off"
-                                            autocapitalize="none"
-                                            spellcheck="false"
-                                            enterkeyhint="send"
-                                            class="w-full rounded-xl bg-white text-kawung-forest placeholder:text-kawung-muted pl-4 pr-12 py-3 text-base font-semibold border border-transparent focus:border-[#EBB134] min-h-[46px]"
-                                        >
-                                        <button
-                                            type="button"
-                                            data-math-toggle="answer-math-keypad"
-                                            aria-expanded="false"
-                                            aria-controls="answer-math-keypad"
-                                            aria-label="{{ __('Tampilkan atau sembunyikan keyboard matematika') }}"
-                                            class="math-kbd-toggle"
-                                        >
-                                            <svg class="w-4 h-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                <rect x="2" y="5" width="20" height="14" rx="2"/>
-                                                <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M7 16h10"/>
-                                            </svg>
-                                        </button>
-                                    </div>
+                                <div class="space-y-3">
+                                    <x-math-field
+                                        id="micro-answer"
+                                        keypad-id="answer-math-keypad"
+                                        wire:model="microAnswer"
+                                        enterkeyhint="send"
+                                        :placeholder="$activeStep['item']['placeholder']"
+                                    />
                                     <div class="flex gap-2" data-math-dock-anchor>
                                         <button
                                             type="submit"
-                                            class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-kawung-forest text-sm font-bold transition cursor-pointer min-h-[46px] whitespace-nowrap"
+                                            class="flex-[2] px-6 py-3 rounded-xl bg-[#EBB134] hover:bg-[#F5C04B] text-kawung-forest text-sm font-bold transition cursor-pointer min-h-[48px] whitespace-nowrap"
                                         >
                                             <span wire:loading.remove wire:target="submitAnswer">{{ __('Periksa') }}</span>
                                             <span wire:loading wire:target="submitAnswer">{{ __('Memeriksa...') }}</span>
@@ -1161,7 +1161,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                         <button
                                             type="button"
                                             wire:click="askHint"
-                                            class="flex-1 sm:flex-none px-5 py-3 rounded-xl border border-white/30 bg-white/5 hover:bg-white/15 text-white text-sm font-semibold transition cursor-pointer min-h-[46px] whitespace-nowrap"
+                                            class="flex-1 px-5 py-3 rounded-xl border border-white/30 bg-white/5 hover:bg-white/15 text-white text-sm font-semibold transition cursor-pointer min-h-[48px] whitespace-nowrap"
                                         >
                                             <span wire:loading.remove wire:target="askHint">{{ __('Petunjuk') }}</span>
                                             <span wire:loading wire:target="askHint">{{ __('Memuat...') }}</span>

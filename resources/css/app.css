@@ -1333,3 +1333,31 @@ html[data-lang-pointer] .lang-select:focus-visible {
         background-image: none;
     }
 }
+
+.photo-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.75rem;
+    padding-inline: 1rem;
+    border: 1px solid #CFE0DA;
+    border-radius: 0.75rem;
+    background: #FFFFFF;
+    color: var(--kawung-forest, #0B352D);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.photo-button:hover {
+    border-color: #0B352D;
+}
+
+.photo-button:active {
+    background: #EAF2EF;
+}
+
+.photo-button:has(:focus-visible) {
+    outline: 3px solid #EBB134;
+    outline-offset: 2px;
+}

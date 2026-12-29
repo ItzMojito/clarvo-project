@@ -3,6 +3,7 @@
     $displayTitle = match ($title ?? '') {
         'Clarvo · Ruang Belajar', 'Ruang Belajar · Clarvo' => __('Clarvo · Ruang Belajar'),
         'Clarvo · Dasbor Guru', 'Dasbor Guru · Clarvo' => __('Clarvo · Dasbor Guru'),
+        'Clarvo · Privasi' => __('Clarvo · Privasi'),
         '', 'Clarvo · Paham dulu, baru lanjut.' => __('Clarvo · Paham dulu, baru lanjut.'),
         default => $title,
     };
@@ -31,9 +32,14 @@
             <span>
                 <x-localized :text="fn ($l) => __('Clarvo · Purwarupa', [], $l)" />
             </span>
-            <a href="https://github.com/ItzMojito/clarvo-project" class="font-medium text-kawung-forest underline underline-offset-2">
-                <x-localized :text="fn ($l) => __('Kode sumber (AGPL-3.0)', [], $l)" />
-            </a>
+            <span class="flex flex-wrap items-center gap-x-5">
+                <a href="{{ route('tuntas.privacy') }}" class="inline-flex min-h-11 items-center font-medium text-kawung-forest underline underline-offset-2">
+                    <x-localized :text="fn ($l) => __('Privasi', [], $l)" />
+                </a>
+                <a href="https://github.com/ItzMojito/clarvo-project" class="inline-flex min-h-11 items-center font-medium text-kawung-forest underline underline-offset-2">
+                    <x-localized :text="fn ($l) => __('Kode sumber (AGPL-3.0)', [], $l)" />
+                </a>
+            </span>
         </div>
     </footer>
     @endunless

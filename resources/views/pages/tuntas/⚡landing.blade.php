@@ -173,6 +173,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
 ?>
 
 @php
+    $photosOn = app(\App\Services\Tuntas\GeminiSocraticService::class)->canReadPhotos();
 @endphp
 
 <div class="min-h-dvh flex flex-col bg-[#F3F6F5] text-kawung-forest">
@@ -576,7 +577,8 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                         ],
                         [
                             'q' => __('Siapa yang memeriksa jawabanku?'),
-                            'a' => __('SymPy, pustaka matematika simbolik, memeriksa apakah jawabanmu setara dan sudah dalam bentuk yang diminta. AI (Gemini, opsional) hanya menyusun ulang kalimat umpan balik, dan saringan isSafe() menolak kalimat yang menambahkan angka atau bentuk jawaban yang tidak ada di pesan Clarvo.'),
+                            'a' => __('SymPy, pustaka matematika simbolik, memeriksa apakah jawabanmu setara dan sudah dalam bentuk yang diminta. AI (Gemini, opsional) hanya menyusun ulang kalimat umpan balik, dan saringan isSafe() menolak kalimat yang menambahkan angka atau bentuk jawaban yang tidak ada di pesan Clarvo.')
+                                .($photosOn ? ' '.__('Foto soal dikirim ke Google Gemini untuk dibaca, dan Clarvo tidak menyimpannya.') : ''),
                         ],
                         [
                             'q' => __('Kapan langkah berikutnya terbuka?'),
@@ -639,6 +641,9 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                 <button type="button" wire:click="openAuth('login', 'student')" class="inline-flex items-center min-h-11 hover:text-white font-medium cursor-pointer">
                     {{ __('Masuk') }}
                 </button>
+                <a href="{{ route('tuntas.privacy') }}" class="inline-flex items-center min-h-11 hover:text-white font-medium">
+                    {{ __('Privasi') }}
+                </a>
                 <a href="https://github.com/ItzMojito/clarvo-project" class="inline-flex items-center min-h-11 hover:text-white font-medium underline underline-offset-2">
                     {{ __('Kode sumber (AGPL-3.0)') }}
                 </a>
@@ -1030,6 +1035,7 @@ new #[Title('Clarvo · Paham dulu, baru lanjut.')] class extends Component
                             </label>
                             <p class="text-xs text-kawung-muted ps-8">
                                 {{ __('Clarvo menyimpan nama panggilan, email, dan hasil latihan. Teks jawabanmu tidak disimpan.') }}
+                                <a href="{{ route('tuntas.privacy') }}" class="font-semibold text-kawung-forest underline underline-offset-2">{{ __('Baca halaman privasi') }}</a>
                             </p>
                         </div>
                     @endif

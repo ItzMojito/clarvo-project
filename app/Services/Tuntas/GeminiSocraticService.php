@@ -288,9 +288,7 @@ PROMPT;
      */
     public function generateReply(array $context, string $lang = 'id'): string
     {
-        $defaultNote = $lang === 'en'
-            ? 'Please review your steps and try again.'
-            : 'Coba periksa kembali langkah pengerjaanmu.';
+        $defaultNote = __('Coba periksa kembali langkah pengerjaanmu.', [], $lang);
         $systemMessage = $context['diagnostic_note'] ?? $defaultNote;
         $forbidden = [];
         if (! empty($context['problem'])) {

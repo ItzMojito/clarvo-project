@@ -58,13 +58,13 @@ The second one touches your Gemini service: only `withinDailyBudget()` changed.
 
 There is no new migration. Students who are signed in while this deploys have to sign in once more.
 
-## Waiting for your decision
+## Decisions (23 December)
 
-1. **Lockout.** After 20 wrong tries in an hour, a student code is blocked for everyone, even from another network and with
-   a made-up class name. Student codes are easy to guess, so someone can lock classmates out on purpose.
-2. **Students from before the migration.** A student whose teacher registers after the migration can't be added to the new
-   class. Nothing in the app links them.
-3. **Two teachers with the same class name.** The older account gets all the students (also noted in PR A).
+1. **Lockout.** Changed in PR H: tries with the wrong class don't lock the account, and neither do other people's tries
+   lock a browser that has signed in before.
+2. **Students from before the migration.** They can enter a join code themselves after signing in (PR H).
+3. **Two teachers with the same class name.** The older account gets all the students. Check the teacher list before
+   running the migration (see PR A).
 
 ## Tests
 

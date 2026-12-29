@@ -173,4 +173,70 @@ class ClassJoinCodeTest extends TestCase
             ->call('setFilter', 'active')
             ->assertDontSee('wire:key="teacher-row-'.$learnerId.'"', false);
     }
+
+    private function studentWithoutClass(string $code): void
+    {
+        DB::table('learners')->insert([
+            'code' => $code,
+            'class_name' => 'Class 10A',
+            'is_private' => false,
+            'pin_hash' => Hash::make('4821'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $this->assertTrue(app(TuntasAuthService::class)->loginStudent('10A', $code, '4821')['ok']);
+    }
+
+    public function test_a_student_without_a_class_joins_with_a_code_after_signing_in(): void
+    {
+        $joinCode = $this->classJoinCode('Class 10A');
+        $this->studentWithoutClass('LAMA1');
+
+        Livewire::test('pages::tuntas.workspace')
+            ->assertSee('Gabung ke kelasmu')
+            ->set('joinCode', 'SALAH9')
+            ->call('joinClass')
+            ->assertSee('Kode gabung kelas tidak ditemukan')
+            ->set('joinCode', strtolower($joinCode))
+            ->call('joinClass')
+            ->assertDontSee('Gabung ke kelasmu')
+            ->assertSee('Kamu sudah bergabung');
+
+        $classroomId = DB::table('classrooms')->where('join_code', $joinCode)->value('id');
+        $this->assertDatabaseHas('learners', ['code' => 'LAMA1', 'classroom_id' => $classroomId]);
+        $this->assertTrue(app(TuntasAuthService::class)->loginStudent($joinCode, 'LAMA1', '4821')['ok']);
+    }
+
+    public function test_only_students_without_a_class_can_join_one_and_never_the_demo_class(): void
+    {
+        $auth = app(TuntasAuthService::class);
+        $first = $this->classJoinCode('Class 10A');
+        $second = $this->classJoinCode('Class 10B');
+
+        $auth->registerStudent($first, 'KELAS1', '4821');
+        $this->assertFalse($auth->joinClassroom($second)['ok']);
+        $this->assertDatabaseHas('learners', ['code' => 'KELAS1', 'classroom_id' => DB::table('classrooms')->where('join_code', $first)->value('id')]);
+
+        $this->studentWithoutClass('LAMA2');
+        $this->assertFalse($auth->joinClassroom(ClassDemoSeeder::DEMO_JOIN_CODE)['ok']);
+
+        $auth->enterGuestIndividual();
+        $this->assertFalse($auth->joinClassroom($second)['ok']);
+        Livewire::test('pages::tuntas.workspace')->assertDontSee('Gabung ke kelasmu');
+    }
+
+    public function test_join_code_guesses_are_limited(): void
+    {
+        $joinCode = $this->classJoinCode('Class 10A');
+        $this->studentWithoutClass('LAMA3');
+        $auth = app(TuntasAuthService::class);
+
+        for ($i = 0; $i < 10; $i++) {
+            $auth->joinClassroom('SALAH'.$i);
+        }
+
+        $this->assertStringContainsString('Terlalu banyak', $auth->joinClassroom($joinCode)['error']);
+        $this->travel(61)->minutes();
+        $this->assertTrue($auth->joinClassroom($joinCode)['ok']);
+    }
 }

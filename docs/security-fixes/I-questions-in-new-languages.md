@@ -12,6 +12,11 @@ words for "and" and "or" are still accepted between two numbers.
 It now knows common Malay, Vietnamese and Thai words for asking for help and for asking for the answer. A native speaker
 should check the lists.
 
+## Beta label
+
+Malay, Vietnamese and Thai show "(Beta)" in the language menu, because no native speaker has checked them. To remove a
+label, take the language code out of the list in `language-menu.blade.php`.
+
 ## Deploying
 
 Redeploy the SymPy service as well as the app. There is no migration.

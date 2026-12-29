@@ -3,6 +3,7 @@
 namespace App\Services\Tuntas;
 
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -21,6 +22,11 @@ class TuntasAuthService
     public const GUEST_SESSION_COUNT_SESSION_KEY = 'clarvo_guest_session_count';
 
     public const DEMO_TEACHER_EMAIL = 'guru@tuntas.local';
+
+    public const KNOWN_BROWSER_COOKIE = 'clarvo_known_browser';
+
+    // Komputer sekolah dipakai bergantian; 30 akun terakhir masih muat dalam satu cookie.
+    private const KNOWN_BROWSER_MAX_ACCOUNTS = 30;
 
     // Tanpa 0/O dan 1/I supaya kode gabung tidak salah baca saat didikte di kelas.
     private const JOIN_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -192,6 +198,7 @@ class TuntasAuthService
             'pin_mark' => self::pinMark($pinHash),
         ];
         $this->establishAuthSession($auth);
+        $this->rememberBrowser('student', (int) $learnerId, $pinHash);
         $this->recordSignUp();
 
         return ['ok' => true, 'auth' => $auth];
@@ -207,30 +214,34 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? 'Enter your Class Code and anonymous Student Code.' : 'Masukkan Kode Kelas dan Kode Pelajar anonimmu.'];
         }
 
-        // Dihitung per kode pelajar: kode gabung dan nama kelas tidak boleh jadi dua jatah tebakan terpisah.
-        $throttleId = $code;
-        if ($blocked = $this->checkLoginThrottle('student', $throttleId, $en)) {
-            return $blocked;
-        }
-
         $learner = DB::table('learners')
             ->where('code', $code)
             ->where('is_private', false)
             ->first();
+        $rightClass = $learner && $this->learnerMatchesClassInput($learner, $classInput);
+        $known = $rightClass && $this->isKnownBrowser('student', (int) $learner->id, $learner->pin_hash);
 
-        if (! $learner || ! $this->learnerMatchesClassInput($learner, $classInput)) {
-            $this->recordFailedLogin('student', $throttleId);
+        // Dihitung per kode pelajar: kode gabung dan nama kelas tidak boleh jadi dua jatah tebakan terpisah.
+        $throttleId = $code;
+        if ($blocked = $this->checkLoginThrottle('student', $throttleId, $en, $known)) {
+            return $blocked;
+        }
+
+        if (! $rightClass) {
+            // Kelasnya saja salah, jadi ini bukan tebakan PIN: hanya jaringan ini yang dihitung, akun pelajarnya tidak ikut terkunci.
+            $this->recordFailedLogin('student', $throttleId, only: ['acct_ip', 'ip', 'ip_hour']);
 
             return ['ok' => false, 'error' => $en ? 'Class Code and Student Code combination was not found.' : 'Kombinasi Kode Kelas dan Kode Pelajar tidak ditemukan.'];
         }
 
         if ($learner->pin_hash && ! Hash::check(trim((string) $pin), $learner->pin_hash)) {
-            $this->recordFailedLogin('student', $throttleId);
+            $this->recordFailedLogin('student', $throttleId, $known);
 
             return ['ok' => false, 'error' => $en ? 'Invalid access PIN for this student code.' : 'PIN akses tidak sesuai untuk kode pelajar ini.'];
         }
 
         $this->clearLoginThrottle('student', $throttleId);
+        $this->rememberBrowser('student', (int) $learner->id, $learner->pin_hash);
 
         $auth = [
             'role' => 'student',
@@ -319,8 +330,58 @@ class TuntasAuthService
             return ['ok' => false, 'error' => $en ? 'This PIN has already been changed. Please sign in again.' : 'PIN ini sudah diganti. Silakan masuk lagi.'];
         }
         session([self::SESSION_KEY => array_merge($auth, ['needs_pin' => false, 'pin_mark' => self::pinMark($newHash)])]);
+        $this->rememberBrowser('student', (int) $auth['learner_id'], $newHash);
 
         return ['ok' => true];
+    }
+
+    /** Pelajar lama yang gurunya baru mendaftar belakangan: belum punya kelas, jadi boleh memasukkan kode gabung sendiri. */
+    public function needsClassroom(): bool
+    {
+        $auth = $this->current();
+
+        return ($auth['role'] ?? null) === 'student'
+            && ! $this->isPinSetupRequired($auth)
+            && DB::table('learners')->where('id', (int) ($auth['learner_id'] ?? 0))->where('is_private', false)->whereNull('classroom_id')->exists();
+    }
+
+    public function joinClassroom(string $joinCode, string $lang = 'id'): array
+    {
+        $en = $lang === 'en';
+        if (! $this->needsClassroom()) {
+            return ['ok' => false, 'error' => $en ? 'Your account is already in a class.' : 'Akunmu sudah masuk kelas.'];
+        }
+
+        $auth = $this->current();
+        $learnerId = (int) $auth['learner_id'];
+        $triesKey = 'clarvo:join_class:'.$learnerId;
+        if (RateLimiter::tooManyAttempts($triesKey, 10)) {
+            $minutes = (int) ceil(max(1, RateLimiter::availableIn($triesKey)) / 60);
+
+            return ['ok' => false, 'error' => $en ? "Too many tries. Try again in {$minutes} minutes." : "Terlalu banyak percobaan. Coba lagi dalam {$minutes} menit."];
+        }
+
+        $classroom = $this->findClassroomByJoinCode($joinCode);
+        if (! $classroom || $classroom->is_demo) {
+            RateLimiter::hit($triesKey, 3600);
+
+            return ['ok' => false, 'error' => $en ? 'Class join code not found. Ask your teacher for the 6-character code.' : 'Kode gabung kelas tidak ditemukan. Minta kode 6 karakter dari gurumu.'];
+        }
+
+        // whereNull: pelajar yang sudah punya kelas tidak bisa dipindah, termasuk kalau tombolnya ditekan dua kali.
+        $joined = DB::table('learners')->where('id', $learnerId)->whereNull('classroom_id')->update([
+            'classroom_id' => $classroom->id,
+            'class_name' => $classroom->name,
+            'updated_at' => now(),
+        ]);
+        if ($joined !== 1) {
+            return ['ok' => false, 'error' => $en ? 'Your account is already in a class.' : 'Akunmu sudah masuk kelas.'];
+        }
+
+        RateLimiter::clear($triesKey);
+        session([self::SESSION_KEY => array_merge($auth, ['class_name' => $classroom->name])]);
+
+        return ['ok' => true, 'class_name' => $classroom->name];
     }
 
     /**
@@ -397,14 +458,15 @@ class TuntasAuthService
             return $blocked;
         }
 
+        $passwordHash = Hash::make($password);
         try {
-            $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $class, $password) {
+            $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $class, $passwordHash) {
                 [$simLearnerId, $simCode] = $this->insertPrivateLearner('SIM', $class);
 
                 $userId = DB::table('users')->insertGetId([
                     'name' => $cleanName,
                     'email' => $cleanEmail,
-                    'password' => Hash::make($password),
+                    'password' => $passwordHash,
                     'role' => 'teacher',
                     'class_name' => $class,
                     'learner_id' => $simLearnerId,
@@ -437,6 +499,7 @@ class TuntasAuthService
         }
 
         $this->establishAuthSession($auth);
+        $this->rememberBrowser('teacher', $auth['user_id'], $passwordHash);
         $this->recordSignUp();
 
         return ['ok' => true, 'auth' => $auth];
@@ -447,22 +510,24 @@ class TuntasAuthService
         $en = $lang === 'en';
         $cleanEmail = mb_strtolower(trim($email));
 
-        if ($blocked = $this->checkLoginThrottle('teacher', $cleanEmail, $en)) {
-            return $blocked;
-        }
-
         $user = DB::table('users')
             ->where('email', $cleanEmail)
             ->where('role', 'teacher')
             ->first();
+        $known = $user && $this->isKnownBrowser('teacher', (int) $user->id, $user->password);
+
+        if ($blocked = $this->checkLoginThrottle('teacher', $cleanEmail, $en, $known)) {
+            return $blocked;
+        }
 
         if (! $user || ! Hash::check($password, $user->password)) {
-            $this->recordFailedLogin('teacher', $cleanEmail);
+            $this->recordFailedLogin('teacher', $cleanEmail, $known);
 
             return ['ok' => false, 'error' => $en ? 'Invalid Teacher email or password.' : 'Email atau kata sandi Guru tidak valid.'];
         }
 
         $this->clearLoginThrottle('teacher', $cleanEmail);
+        $this->rememberBrowser('teacher', (int) $user->id, $user->password);
 
         $simLearnerId = $user->learner_id ?: $this->ensurePrivateLearnerForUser($user->id, 'SIM', $user->class_name ?? 'Class X-2');
         $code = DB::table('learners')->where('id', $simLearnerId)->value('code') ?? ('SIM-'.$user->id);
@@ -503,14 +568,15 @@ class TuntasAuthService
             return $blocked;
         }
 
+        $passwordHash = Hash::make($password);
         try {
-            $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $password) {
+            $auth = DB::transaction(function () use ($cleanName, $cleanEmail, $passwordHash) {
                 [$learnerId, $privCode] = $this->insertPrivateLearner('IND', 'Mandiri');
 
                 $userId = DB::table('users')->insertGetId([
                     'name' => $cleanName,
                     'email' => $cleanEmail,
-                    'password' => Hash::make($password),
+                    'password' => $passwordHash,
                     'role' => 'individual',
                     'class_name' => null,
                     'learner_id' => $learnerId,
@@ -533,6 +599,7 @@ class TuntasAuthService
         }
 
         $this->establishAuthSession($auth);
+        $this->rememberBrowser('individual', $auth['user_id'], $passwordHash);
         $this->recordSignUp();
 
         return ['ok' => true, 'auth' => $auth];
@@ -543,22 +610,24 @@ class TuntasAuthService
         $en = $lang === 'en';
         $cleanEmail = mb_strtolower(trim($email));
 
-        if ($blocked = $this->checkLoginThrottle('individual', $cleanEmail, $en)) {
-            return $blocked;
-        }
-
         $user = DB::table('users')
             ->where('email', $cleanEmail)
             ->where('role', 'individual')
             ->first();
+        $known = $user && $this->isKnownBrowser('individual', (int) $user->id, $user->password);
+
+        if ($blocked = $this->checkLoginThrottle('individual', $cleanEmail, $en, $known)) {
+            return $blocked;
+        }
 
         if (! $user || ! Hash::check($password, $user->password)) {
-            $this->recordFailedLogin('individual', $cleanEmail);
+            $this->recordFailedLogin('individual', $cleanEmail, $known);
 
             return ['ok' => false, 'error' => $en ? 'Invalid Individual account email or password.' : 'Email atau kata sandi akun Individual tidak sesuai.'];
         }
 
         $this->clearLoginThrottle('individual', $cleanEmail);
+        $this->rememberBrowser('individual', (int) $user->id, $user->password);
 
         $learnerId = $user->learner_id ?: $this->ensurePrivateLearnerForUser($user->id, 'IND', 'Mandiri');
         $code = DB::table('learners')->where('id', $learnerId)->value('code') ?? ('IND-'.$user->id);
@@ -677,9 +746,62 @@ class TuntasAuthService
         ];
     }
 
-    private function checkLoginThrottle(string $scope, string $identifier, bool $en): ?array
+    /**
+     * Browser yang pernah berhasil masuk memakai jatah tebakannya sendiri, jadi orang lain tidak bisa ikut mengunci pemilik akun.
+     */
+    private function knownBrowserKeys(string $scope, string $identifier): array
     {
-        foreach ($this->throttleKeys($scope, $identifier) as $entry) {
+        $browser = sha1($scope.'|'.$identifier.'|'.($this->knownBrowser()['id'] ?? ''));
+        $network = $this->throttleKeys($scope, $identifier);
+
+        return [
+            'browser' => ['key' => 'clarvo:login:browser:'.$browser, 'max' => 5],
+            'browser_hour' => ['key' => 'clarvo:login:browser_hour:'.$browser, 'max' => 20, 'decay' => 3600],
+            'ip' => $network['ip'],
+            'ip_hour' => $network['ip_hour'],
+        ];
+    }
+
+    /** @return array{id?: string, accounts?: array<string, string>} */
+    private function knownBrowser(): array
+    {
+        // Laravel mengenkripsi cookie ini, jadi isinya tidak bisa dibuat atau diubah dari browser.
+        $data = json_decode((string) request()?->cookie(self::KNOWN_BROWSER_COOKIE), true);
+
+        return is_array($data) && is_string($data['id'] ?? null) && is_array($data['accounts'] ?? null) ? $data : [];
+    }
+
+    /** Ikut hash PIN atau kata sandi: sesudah PIN direset, browser lama kembali dianggap asing. */
+    private static function browserMark(?string $secretHash): string
+    {
+        return substr(self::pinMark($secretHash), 0, 12);
+    }
+
+    private function isKnownBrowser(string $scope, int $accountId, ?string $secretHash): bool
+    {
+        $mark = $this->knownBrowser()['accounts'][$scope[0].$accountId] ?? null;
+
+        return is_string($mark) && hash_equals(self::browserMark($secretHash), $mark);
+    }
+
+    private function rememberBrowser(string $scope, int $accountId, ?string $secretHash): void
+    {
+        $browser = $this->knownBrowser();
+        $account = $scope[0].$accountId;
+        $accounts = $browser['accounts'] ?? [];
+        unset($accounts[$account]);
+        $accounts[$account] = self::browserMark($secretHash);
+
+        Cookie::queue(self::KNOWN_BROWSER_COOKIE, (string) json_encode([
+            'id' => $browser['id'] ?? Str::random(16),
+            'accounts' => array_slice($accounts, -self::KNOWN_BROWSER_MAX_ACCOUNTS, null, true),
+        ]), 60 * 24 * 180);
+    }
+
+    private function checkLoginThrottle(string $scope, string $identifier, bool $en, bool $known = false): ?array
+    {
+        $keys = $known ? $this->knownBrowserKeys($scope, $identifier) : $this->throttleKeys($scope, $identifier);
+        foreach ($keys as $entry) {
             if (RateLimiter::tooManyAttempts($entry['key'], $entry['max'])) {
                 $seconds = max(1, RateLimiter::availableIn($entry['key']));
                 $wait = $seconds > 90
@@ -698,9 +820,11 @@ class TuntasAuthService
         return null;
     }
 
-    private function recordFailedLogin(string $scope, string $identifier): void
+    /** @param list<string>|null $only nama batas yang dihitung; null berarti semuanya */
+    private function recordFailedLogin(string $scope, string $identifier, bool $known = false, ?array $only = null): void
     {
-        foreach ($this->throttleKeys($scope, $identifier) as $entry) {
+        $keys = $known ? $this->knownBrowserKeys($scope, $identifier) : $this->throttleKeys($scope, $identifier);
+        foreach ($only === null ? $keys : array_intersect_key($keys, array_flip($only)) as $entry) {
             RateLimiter::hit($entry['key'], $entry['decay'] ?? 60);
         }
     }
@@ -711,6 +835,9 @@ class TuntasAuthService
         RateLimiter::clear($keys['acct_ip']['key']);
         RateLimiter::clear($keys['acct']['key']);
         RateLimiter::clear($keys['acct_hour']['key']);
+        $browserKeys = $this->knownBrowserKeys($scope, $identifier);
+        RateLimiter::clear($browserKeys['browser']['key']);
+        RateLimiter::clear($browserKeys['browser_hour']['key']);
     }
 
     private function signUpLimitKey(): string

@@ -20,6 +20,21 @@ class GeminiSocraticService
         'forty', 'fifty', 'hundred', 'half', 'third', 'quarter',
     ];
 
+    private const SIGN_WORDS = ['negatif', 'positif', 'minus', 'plus', 'negative', 'positive'];
+
+    /**
+     * Frasa sehari-hari yang memuat kata angka atau tanda tanpa memberi petunjuk tentang jawaban.
+     * "atau/or" aman karena tidak memilih tanda; "dan/and" tidak masuk karena bisa berarti tandanya berbeda.
+     */
+    private const HARMLESS_PHRASES = '/\b(?:'
+        .'one (?:at a time|by one|more time|(?:small|tiny|little|simple) (?:piece|step|part))|(?:each|every) one'
+        .'|one of (?:the|those|these) (?:factors|brackets|parentheses|numbers)'
+        .'|two (?:special )?(?:whole numbers|numbers|integers|factors|brackets|(?:sets|pairs) of (?:parentheses|brackets))'
+        .'|satu (?:per satu|persatu|langkah)|dua (?:bilangan|angka|faktor|(?:tanda )?kurung)'
+        .'|(?:positive|plus) or (?:negative|minus)|(?:negative|minus) or (?:positive|plus)'
+        .'|(?:positif|plus) atau (?:negatif|minus)(?:nya)?|(?:negatif|minus) atau (?:positif|plus)(?:nya)?'
+        .')\b/u';
+
     private function withinDailyBudget(): bool
     {
         $day = now()->toDateString();
@@ -306,11 +321,18 @@ PROMPT;
      * 3. Menambah kata tanda (positif/negatif/minus/plus) yang tidak ada di pesan sistem.
      * 4. Mengandung salah satu string jawaban terlarang secara eksplisit.
      * 5. Menulis angka sebagai kata (dua, three) yang tidak ada di pesan sistem.
+     * 6. Menyamarkan angka: ejaan terpisah (t-w-o), angka Romawi, ②, atau deretan simbol.
      */
     public function isSafe(string $candidate, string $allowedSystemMessage, array $forbiddenAnswers = []): bool
     {
-        $candLower = mb_strtolower($candidate);
-        $sysLower = mb_strtolower($allowedSystemMessage);
+        // Karakter tak terlihat bisa memecah kata angka tanpa tampak oleh siswa.
+        $candidate = preg_replace('/\p{Cf}/u', '', $candidate);
+        if ($candidate === null || $this->hidesNumber($candidate, $allowedSystemMessage)) {
+            return false;
+        }
+
+        $candLower = $this->plainMaths($candidate);
+        $sysLower = $this->plainMaths($allowedSystemMessage);
 
         // 1. Cek pola bentuk faktor (x ± k) atau akar x = k yang tidak muncul di pesan sistem
         if (preg_match('/\(\s*x\s*[+\-−]\s*\d+\s*\)/i', $candLower) && ! preg_match('/\(\s*x\s*[+\-−]\s*\d+\s*\)/i', $sysLower)) {
@@ -322,7 +344,7 @@ PROMPT;
 
         // 2. Cek string jawaban terlarang eksplisit (akar/faktor)
         foreach ($forbiddenAnswers as $forbidden) {
-            $clean = trim(mb_strtolower((string) $forbidden));
+            $clean = trim($this->plainMaths((string) $forbidden));
             if ($clean !== '' && str_contains($candLower, $clean) && ! str_contains($sysLower, $clean)) {
                 return false;
             }
@@ -330,13 +352,21 @@ PROMPT;
 
         // 3. Ekstrak seluruh angka (bertanda & nilai absolutnya): tidak boleh ada angka baru.
         // \p{Nd} dengan flag u ikut menangkap digit non-ASCII seperti ２ atau ٣, yang tidak tertangkap \d.
-        preg_match_all('/-?\p{Nd}+(?:\.\p{Nd}+)?/u', str_replace('−', '-', $candLower), $candNums);
-        preg_match_all('/-?\p{Nd}+(?:\.\p{Nd}+)?/u', str_replace('−', '-', $sysLower), $sysNums);
+        preg_match_all('/-?\p{Nd}+(?:\.\p{Nd}+)?/u', $candLower, $candNums);
+        preg_match_all('/-?\p{Nd}+(?:\.\p{Nd}+)?/u', $sysLower, $sysNums);
 
         $allowedNums = [];
         foreach ($sysNums[0] as $n) {
             $allowedNums[$n] = true;
             $allowedNums[ltrim($n, '-')] = true;
+        }
+
+        // "x - 8" di pesan sistem boleh ditulis "-8", kecuali angka itu bagian dari jawaban.
+        preg_match_all('/-\s+(\p{Nd}+(?:\.\p{Nd}+)?)/u', $sysLower, $subtracted);
+        foreach ($subtracted[1] as $n) {
+            if (! preg_match('/(?<!\d)'.preg_quote($n, '/').'(?!\d)/', implode(' ', $forbiddenAnswers))) {
+                $allowedNums["-{$n}"] = true;
+            }
         }
 
         foreach ($candNums[0] as $n) {
@@ -345,23 +375,67 @@ PROMPT;
             }
         }
 
+        $candWords = $this->wordsThatCarryMeaning($candLower);
+        $sysWords = $this->wordsThatCarryMeaning($sysLower);
+
         // 4. Angka yang ditulis sebagai kata juga tidak boleh baru
         foreach (self::NUMBER_WORDS as $word) {
-            if (preg_match('/\b'.$word.'\b/u', $candLower) && ! preg_match('/\b'.$word.'\b/u', $sysLower)) {
+            if (preg_match('/\b'.$word.'\b/u', $candWords) && ! preg_match('/\b'.$word.'\b/u', $sysWords)) {
                 return false;
             }
         }
 
         // 5. Cek kata tanda baru (sign words)
-        $signWords = ['negatif', 'positif', 'minus', 'plus', 'negative', 'positive'];
-        foreach ($signWords as $word) {
-            $inCand = (bool) preg_match('/\b'.$word.'\b/u', $candLower);
-            $inSys = (bool) preg_match('/\b'.$word.'\b/u', $sysLower);
-            if ($inCand && ! $inSys) {
+        foreach (self::SIGN_WORDS as $word) {
+            if (preg_match('/\b'.$word.'(?:nya)?\b/u', $candWords) && ! preg_match('/\b'.$word.'(?:nya)?\b/u', $sysLower)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /** Menyamakan cara menulis, supaya "−4", "– 4", dan "-4" diperiksa sebagai angka yang sama. */
+    private function plainMaths(string $text): string
+    {
+        $text = (string) preg_replace('/\p{Pd}|−/u', '-', mb_strtolower($text));
+        // Pangkat 2 pada x^2 tidak boleh membuat angka 2 dianggap sudah tampil di soal.
+        $text = (string) preg_replace('/x\s*\^\s*2(?!\d)/u', 'x²', $text);
+
+        // Rapatkan "- 4" hanya bila itu angka negatif, bukan pengurangan seperti "3x - 4".
+        return (string) preg_replace('/(?<![\dx)²]\s)(?<![\dx)²])-\s+(?=\p{Nd})/u', '-', $text);
+    }
+
+    private function wordsThatCarryMeaning(string $lowerText): string
+    {
+        // "t-w-o" dan "minustwo" dibaca sebagai kata biasa.
+        $text = (string) preg_replace_callback(
+            '/(?<!\p{L})\p{L}(?:[\s\-._·]\p{L}(?!\p{L})){2,}/u',
+            fn (array $m) => (string) preg_replace('/[^\p{L}]/u', '', $m[0]),
+            $lowerText
+        );
+        $text = (string) preg_replace('/('.implode('|', self::SIGN_WORDS).')(?='.implode('|', self::NUMBER_WORDS).')/u', '$1 ', $text);
+
+        return (string) preg_replace(self::HARMLESS_PHRASES, ' ', $text);
+    }
+
+    private function hidesNumber(string $candidate, string $allowed): bool
+    {
+        $patterns = [
+            '/\b(?:I{2,3}|IV|VI{1,3}|IX|XI{1,3}|XIV)\b/',
+            // ①, Ⅱ, ½. Pangkat seperti x² boleh, ² yang berdiri sendiri tidak.
+            '/[^\P{N}\p{Nd}²³]|(?<![\p{L}\p{N})])[²³]/u',
+            '/([*•●■#|])(?:\s*\1)+/u',
+        ];
+        foreach ($patterns as $pattern) {
+            preg_match_all($pattern, $candidate, $found);
+            foreach ($found[0] as $match) {
+                if (! str_contains($allowed, $match)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

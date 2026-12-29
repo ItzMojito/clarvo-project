@@ -306,7 +306,7 @@ const EXACT_PAIRS = [
     ['Ubah kata kunci pencarian atau pilih filter "Semua".', 'Change your search query or select the "All" filter.'],
     ['Pelajar', 'Learner'],
     ['Soal aktif', 'Active problem'],
-    ['Langkah saat ini', 'Current step'],
+    ['Soal dan langkah', 'Problem and step'],
     ['Konsep terlemah', 'Weakest concept'],
     ['Petunjuk (per langkah)', 'Hints (per step)'],
     ['Aktivitas terakhir', 'Last activity'],
@@ -402,7 +402,7 @@ export function applyInstantLocaleSwap(targetLang) {
             if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'NOSCRIPT') {
                 return NodeFilter.FILTER_REJECT;
             }
-            if (parent.closest('[data-locale], [data-lang-switch]')) {
+            if (parent.closest('[data-locale], [data-lang-select]')) {
                 return NodeFilter.FILTER_REJECT;
             }
             return node.nodeValue && node.nodeValue.trim().length > 0

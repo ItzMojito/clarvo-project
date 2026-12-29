@@ -17,6 +17,9 @@ class TuntasAuthService
 
     public const LOCALE_SESSION_KEY = 'clarvo_locale';
 
+    // Satu-satunya daftar bahasa. Tambahkan bahasa di sini hanya setelah seluruh teksnya dan filter jawabannya siap.
+    public const LOCALES = ['id' => 'Indonesia', 'en' => 'English'];
+
     public const GUEST_SESSION_LIMIT = 3;
 
     public const GUEST_SESSION_COUNT_SESSION_KEY = 'clarvo_guest_session_count';
@@ -57,7 +60,21 @@ class TuntasAuthService
 
     public static function locale(): string
     {
-        return session(self::LOCALE_SESSION_KEY, 'id') === 'en' ? 'en' : 'id';
+        return self::supportedLocale(session(self::LOCALE_SESSION_KEY));
+    }
+
+    public static function rememberLocale(string $lang): string
+    {
+        $lang = self::supportedLocale($lang);
+        session([self::LOCALE_SESSION_KEY => $lang]);
+        app()->setLocale($lang);
+
+        return $lang;
+    }
+
+    private static function supportedLocale(mixed $lang): string
+    {
+        return is_string($lang) && array_key_exists($lang, self::LOCALES) ? $lang : 'id';
     }
 
     public function current(): ?array
@@ -107,7 +124,7 @@ class TuntasAuthService
         }
 
         // Pengunjung langsung ke /workspace otomatis masuk Mode Individual Tamu (100% pribadi)
-        return $this->enterGuestIndividual(self::locale() === 'en' ? 'Guest' : 'Tamu');
+        return $this->enterGuestIndividual(__('Tamu', [], self::locale()));
     }
 
     public function logout(): void
@@ -140,35 +157,34 @@ class TuntasAuthService
 
     public function registerStudent(string $classCode, string $learnerCode, ?string $pin = null, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $code = $this->normalizeCode($learnerCode);
 
         if ($code === '' || strlen($code) > 20 || ! preg_match('/^[A-Z0-9_-]+$/', $code)) {
-            return ['ok' => false, 'error' => $en ? 'Student code must use letters/numbers (e.g. S06), max 20 characters.' : 'Kode Pelajar wajib berupa huruf/angka (misal S06), maksimal 20 karakter.'];
+            return ['ok' => false, 'error' => __('Kode Pelajar wajib berupa huruf/angka (misal S06), maksimal 20 karakter.', [], $lang)];
         }
 
         $pinTrim = trim((string) $pin);
         if (! self::isValidPin($pinTrim)) {
-            return ['ok' => false, 'error' => $en ? 'PIN must be 4 to 6 digits.' : 'PIN wajib 4 sampai 6 angka.'];
+            return ['ok' => false, 'error' => __('PIN wajib 4 sampai 6 angka.', [], $lang)];
         }
 
         // Pelajar hanya bisa masuk kelas lewat kode gabung dari gurunya, jadi nama kelas tidak lagi cukup.
         $classroom = $this->findClassroomByJoinCode($classCode);
         if (! $classroom) {
-            return ['ok' => false, 'error' => $en ? 'Class join code not found. Ask your teacher for the 6-character code.' : 'Kode gabung kelas tidak ditemukan. Minta kode 6 karakter dari gurumu.'];
+            return ['ok' => false, 'error' => __('Kode gabung kelas tidak ditemukan. Minta kode 6 karakter dari gurumu.', [], $lang)];
         }
 
         if ($classroom->is_demo) {
-            return ['ok' => false, 'error' => $en ? 'The demo class does not take new students.' : 'Kelas demo tidak menerima pelajar baru.'];
+            return ['ok' => false, 'error' => __('Kelas demo tidak menerima pelajar baru.', [], $lang)];
         }
         $class = $classroom->name;
 
         $exists = DB::table('learners')->where('code', $code)->first();
         if ($exists) {
-            return ['ok' => false, 'error' => $en ? "Student code {$code} is already registered. Please sign in or pick another code." : "Kode Pelajar {$code} sudah terdaftar. Silakan masuk atau gunakan kode lain."];
+            return ['ok' => false, 'error' => __('Kode Pelajar :code sudah terdaftar. Silakan masuk atau gunakan kode lain.', ['code' => $code], $lang)];
         }
 
-        if ($blocked = $this->checkSignUpLimit($en)) {
+        if ($blocked = $this->checkSignUpLimit($lang)) {
             return $blocked;
         }
 
@@ -185,7 +201,7 @@ class TuntasAuthService
             ]);
         } catch (UniqueConstraintViolationException) {
             // Pelajar lain mendaftarkan kode yang sama di detik yang sama, setelah cek di atas.
-            return ['ok' => false, 'error' => $en ? "Student code {$code} is already registered. Please sign in or pick another code." : "Kode Pelajar {$code} sudah terdaftar. Silakan masuk atau gunakan kode lain."];
+            return ['ok' => false, 'error' => __('Kode Pelajar :code sudah terdaftar. Silakan masuk atau gunakan kode lain.', ['code' => $code], $lang)];
         }
 
         $auth = [
@@ -206,12 +222,11 @@ class TuntasAuthService
 
     public function loginStudent(string $classCode, string $learnerCode, ?string $pin = null, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $code = $this->normalizeCode($learnerCode);
         $classInput = mb_strtolower(trim($classCode));
 
         if ($code === '' || $classInput === '') {
-            return ['ok' => false, 'error' => $en ? 'Enter your Class Code and anonymous Student Code.' : 'Masukkan Kode Kelas dan Kode Pelajar anonimmu.'];
+            return ['ok' => false, 'error' => __('Masukkan Kode Kelas dan Kode Pelajar anonimmu.', [], $lang)];
         }
 
         $learner = DB::table('learners')
@@ -223,7 +238,7 @@ class TuntasAuthService
 
         // Dihitung per kode pelajar: kode gabung dan nama kelas tidak boleh jadi dua jatah tebakan terpisah.
         $throttleId = $code;
-        if ($blocked = $this->checkLoginThrottle('student', $throttleId, $en, $known)) {
+        if ($blocked = $this->checkLoginThrottle('student', $throttleId, $lang, $known)) {
             return $blocked;
         }
 
@@ -231,13 +246,13 @@ class TuntasAuthService
             // Kelasnya saja salah, jadi ini bukan tebakan PIN: hanya jaringan ini yang dihitung, akun pelajarnya tidak ikut terkunci.
             $this->recordFailedLogin('student', $throttleId, only: ['acct_ip', 'ip', 'ip_hour']);
 
-            return ['ok' => false, 'error' => $en ? 'Class Code and Student Code combination was not found.' : 'Kombinasi Kode Kelas dan Kode Pelajar tidak ditemukan.'];
+            return ['ok' => false, 'error' => __('Kombinasi Kode Kelas dan Kode Pelajar tidak ditemukan.', [], $lang)];
         }
 
         if ($learner->pin_hash && ! Hash::check(trim((string) $pin), $learner->pin_hash)) {
             $this->recordFailedLogin('student', $throttleId, $known);
 
-            return ['ok' => false, 'error' => $en ? 'Invalid access PIN for this student code.' : 'PIN akses tidak sesuai untuk kode pelajar ini.'];
+            return ['ok' => false, 'error' => __('PIN akses tidak sesuai untuk kode pelajar ini.', [], $lang)];
         }
 
         $this->clearLoginThrottle('student', $throttleId);
@@ -299,23 +314,22 @@ class TuntasAuthService
 
     public function setStudentPin(string $pin, string $confirm, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $auth = $this->current();
         if (! $this->isPinSetupRequired($auth)) {
-            return ['ok' => false, 'error' => $en ? 'No PIN change is pending.' : 'Tidak ada PIN yang perlu dibuat.'];
+            return ['ok' => false, 'error' => __('Tidak ada PIN yang perlu dibuat.', [], $lang)];
         }
 
         $pin = trim($pin);
         if (! self::isValidPin($pin)) {
-            return ['ok' => false, 'error' => $en ? 'PIN must be 4 to 6 digits.' : 'PIN wajib 4 sampai 6 angka.'];
+            return ['ok' => false, 'error' => __('PIN wajib 4 sampai 6 angka.', [], $lang)];
         }
         if (! hash_equals($pin, trim($confirm))) {
-            return ['ok' => false, 'error' => $en ? 'The two PINs do not match.' : 'Kedua PIN tidak sama.'];
+            return ['ok' => false, 'error' => __('Kedua PIN tidak sama.', [], $lang)];
         }
 
         $oldHash = DB::table('learners')->where('id', (int) $auth['learner_id'])->value('pin_hash');
         if ($oldHash && Hash::check($pin, $oldHash)) {
-            return ['ok' => false, 'error' => $en ? 'Choose a PIN that differs from the temporary one.' : 'Pilih PIN yang berbeda dari PIN sementara.'];
+            return ['ok' => false, 'error' => __('Pilih PIN yang berbeda dari PIN sementara.', [], $lang)];
         }
 
         // Hanya berlaku kalau PIN belum berganti sejak sesi ini masuk, jadi layar lama tidak bisa menimpa PIN baru pelajar.
@@ -327,7 +341,7 @@ class TuntasAuthService
                 'updated_at' => now(),
             ]) === 1;
         if (! $saved) {
-            return ['ok' => false, 'error' => $en ? 'This PIN has already been changed. Please sign in again.' : 'PIN ini sudah diganti. Silakan masuk lagi.'];
+            return ['ok' => false, 'error' => __('PIN ini sudah diganti. Silakan masuk lagi.', [], $lang)];
         }
         session([self::SESSION_KEY => array_merge($auth, ['needs_pin' => false, 'pin_mark' => self::pinMark($newHash)])]);
         $this->rememberBrowser('student', (int) $auth['learner_id'], $newHash);
@@ -347,9 +361,8 @@ class TuntasAuthService
 
     public function joinClassroom(string $joinCode, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         if (! $this->needsClassroom()) {
-            return ['ok' => false, 'error' => $en ? 'Your account is already in a class.' : 'Akunmu sudah masuk kelas.'];
+            return ['ok' => false, 'error' => __('Akunmu sudah masuk kelas.', [], $lang)];
         }
 
         $auth = $this->current();
@@ -358,14 +371,14 @@ class TuntasAuthService
         if (RateLimiter::tooManyAttempts($triesKey, 10)) {
             $minutes = (int) ceil(max(1, RateLimiter::availableIn($triesKey)) / 60);
 
-            return ['ok' => false, 'error' => $en ? "Too many tries. Try again in {$minutes} minutes." : "Terlalu banyak percobaan. Coba lagi dalam {$minutes} menit."];
+            return ['ok' => false, 'error' => __('Terlalu banyak percobaan. Coba lagi dalam :count menit.', ['count' => $minutes], $lang)];
         }
 
         $classroom = $this->findClassroomByJoinCode($joinCode);
         if (! $classroom || $classroom->is_demo) {
             RateLimiter::hit($triesKey, 3600);
 
-            return ['ok' => false, 'error' => $en ? 'Class join code not found. Ask your teacher for the 6-character code.' : 'Kode gabung kelas tidak ditemukan. Minta kode 6 karakter dari gurumu.'];
+            return ['ok' => false, 'error' => __('Kode gabung kelas tidak ditemukan. Minta kode 6 karakter dari gurumu.', [], $lang)];
         }
 
         // whereNull: pelajar yang sudah punya kelas tidak bisa dipindah, termasuk kalau tombolnya ditekan dua kali.
@@ -375,7 +388,7 @@ class TuntasAuthService
             'updated_at' => now(),
         ]);
         if ($joined !== 1) {
-            return ['ok' => false, 'error' => $en ? 'Your account is already in a class.' : 'Akunmu sudah masuk kelas.'];
+            return ['ok' => false, 'error' => __('Akunmu sudah masuk kelas.', [], $lang)];
         }
 
         RateLimiter::clear($triesKey);
@@ -389,9 +402,8 @@ class TuntasAuthService
      */
     public function resetStudentPin(int $learnerId, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $auth = $this->current();
-        $notAllowed = ['ok' => false, 'error' => $en ? 'You can only reset PINs for students in your own class.' : 'Kamu hanya bisa mereset PIN pelajar di kelasmu sendiri.'];
+        $notAllowed = ['ok' => false, 'error' => __('Kamu hanya bisa mereset PIN pelajar di kelasmu sendiri.', [], $lang)];
         if (! is_array($auth) || ($auth['role'] ?? null) !== 'teacher' || empty($auth['user_id'])) {
             return $notAllowed;
         }
@@ -408,7 +420,7 @@ class TuntasAuthService
 
         // Akun guru demo bersifat publik: PIN yang direset pengunjung akan merusak demo untuk semua orang.
         if ($learner->is_demo) {
-            return ['ok' => false, 'error' => $en ? 'PINs in the demo class cannot be reset.' : 'PIN pelajar di kelas demo tidak bisa direset.'];
+            return ['ok' => false, 'error' => __('PIN pelajar di kelas demo tidak bisa direset.', [], $lang)];
         }
 
         $tempPin = sprintf('%06d', random_int(0, 999999));
@@ -437,24 +449,23 @@ class TuntasAuthService
 
     public function registerTeacher(string $name, string $email, string $classCode, string $password, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $cleanName = trim($name);
         $cleanEmail = mb_strtolower(trim($email));
         $class = $this->normalizeClassName($classCode);
 
         if ($cleanName === '' || ! filter_var($cleanEmail, FILTER_VALIDATE_EMAIL) || $class === '') {
-            return ['ok' => false, 'error' => $en ? 'Complete your name, valid email, and the class code you teach.' : 'Lengkapi nama, email valid, dan kode kelas yang diajar.'];
+            return ['ok' => false, 'error' => __('Lengkapi nama, email valid, dan kode kelas yang diajar.', [], $lang)];
         }
 
         if (strlen($password) < 6) {
-            return ['ok' => false, 'error' => $en ? 'Password must be at least 6 characters.' : 'Kata sandi minimal 6 karakter.'];
+            return ['ok' => false, 'error' => __('Kata sandi minimal 6 karakter.', [], $lang)];
         }
 
         if (DB::table('users')->where('email', $cleanEmail)->exists()) {
-            return ['ok' => false, 'error' => $en ? 'That email is already registered. Please sign in.' : 'Email tersebut sudah terdaftar. Silakan masuk ke akunmu.'];
+            return ['ok' => false, 'error' => __('Email tersebut sudah terdaftar. Silakan masuk ke akunmu.', [], $lang)];
         }
 
-        if ($blocked = $this->checkSignUpLimit($en)) {
+        if ($blocked = $this->checkSignUpLimit($lang)) {
             return $blocked;
         }
 
@@ -495,7 +506,7 @@ class TuntasAuthService
             });
         } catch (UniqueConstraintViolationException) {
             // Dua pendaftaran dengan email yang sama di waktu bersamaan: yang kedua mendapat pesan biasa, bukan error 500.
-            return ['ok' => false, 'error' => $en ? 'That email is already registered. Please sign in.' : 'Email tersebut sudah terdaftar. Silakan masuk ke akunmu.'];
+            return ['ok' => false, 'error' => __('Email tersebut sudah terdaftar. Silakan masuk ke akunmu.', [], $lang)];
         }
 
         $this->establishAuthSession($auth);
@@ -507,7 +518,6 @@ class TuntasAuthService
 
     public function loginTeacher(string $email, string $password, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $cleanEmail = mb_strtolower(trim($email));
 
         $user = DB::table('users')
@@ -516,14 +526,14 @@ class TuntasAuthService
             ->first();
         $known = $user && $this->isKnownBrowser('teacher', (int) $user->id, $user->password);
 
-        if ($blocked = $this->checkLoginThrottle('teacher', $cleanEmail, $en, $known)) {
+        if ($blocked = $this->checkLoginThrottle('teacher', $cleanEmail, $lang, $known)) {
             return $blocked;
         }
 
         if (! $user || ! Hash::check($password, $user->password)) {
             $this->recordFailedLogin('teacher', $cleanEmail, $known);
 
-            return ['ok' => false, 'error' => $en ? 'Invalid Teacher email or password.' : 'Email atau kata sandi Guru tidak valid.'];
+            return ['ok' => false, 'error' => __('Email atau kata sandi Guru tidak valid.', [], $lang)];
         }
 
         $this->clearLoginThrottle('teacher', $cleanEmail);
@@ -548,23 +558,22 @@ class TuntasAuthService
 
     public function registerIndividual(string $name, string $email, string $password, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $cleanName = trim($name);
         $cleanEmail = mb_strtolower(trim($email));
 
         if ($cleanName === '' || ! filter_var($cleanEmail, FILTER_VALIDATE_EMAIL)) {
-            return ['ok' => false, 'error' => $en ? 'Enter a display name and valid email address.' : 'Masukkan nama panggilan dan email yang valid.'];
+            return ['ok' => false, 'error' => __('Masukkan nama panggilan dan email yang valid.', [], $lang)];
         }
 
         if (strlen($password) < 6) {
-            return ['ok' => false, 'error' => $en ? 'Password must be at least 6 characters.' : 'Kata sandi minimal 6 karakter.'];
+            return ['ok' => false, 'error' => __('Kata sandi minimal 6 karakter.', [], $lang)];
         }
 
         if (DB::table('users')->where('email', $cleanEmail)->exists()) {
-            return ['ok' => false, 'error' => $en ? 'Email is already registered. Please sign in via the Sign in tab.' : 'Email sudah terdaftar. Silakan masuk melalui tab Masuk.'];
+            return ['ok' => false, 'error' => __('Email sudah terdaftar. Silakan masuk melalui tab Masuk.', [], $lang)];
         }
 
-        if ($blocked = $this->checkSignUpLimit($en)) {
+        if ($blocked = $this->checkSignUpLimit($lang)) {
             return $blocked;
         }
 
@@ -595,7 +604,7 @@ class TuntasAuthService
                 ];
             });
         } catch (UniqueConstraintViolationException) {
-            return ['ok' => false, 'error' => $en ? 'Email is already registered. Please sign in via the Sign in tab.' : 'Email sudah terdaftar. Silakan masuk melalui tab Masuk.'];
+            return ['ok' => false, 'error' => __('Email sudah terdaftar. Silakan masuk melalui tab Masuk.', [], $lang)];
         }
 
         $this->establishAuthSession($auth);
@@ -607,7 +616,6 @@ class TuntasAuthService
 
     public function loginIndividual(string $email, string $password, string $lang = 'id'): array
     {
-        $en = $lang === 'en';
         $cleanEmail = mb_strtolower(trim($email));
 
         $user = DB::table('users')
@@ -616,14 +624,14 @@ class TuntasAuthService
             ->first();
         $known = $user && $this->isKnownBrowser('individual', (int) $user->id, $user->password);
 
-        if ($blocked = $this->checkLoginThrottle('individual', $cleanEmail, $en, $known)) {
+        if ($blocked = $this->checkLoginThrottle('individual', $cleanEmail, $lang, $known)) {
             return $blocked;
         }
 
         if (! $user || ! Hash::check($password, $user->password)) {
             $this->recordFailedLogin('individual', $cleanEmail, $known);
 
-            return ['ok' => false, 'error' => $en ? 'Invalid Individual account email or password.' : 'Email atau kata sandi akun Individual tidak sesuai.'];
+            return ['ok' => false, 'error' => __('Email atau kata sandi akun Individual tidak sesuai.', [], $lang)];
         }
 
         $this->clearLoginThrottle('individual', $cleanEmail);
@@ -798,21 +806,19 @@ class TuntasAuthService
         ]), 60 * 24 * 180);
     }
 
-    private function checkLoginThrottle(string $scope, string $identifier, bool $en, bool $known = false): ?array
+    private function checkLoginThrottle(string $scope, string $identifier, string $lang, bool $known = false): ?array
     {
         $keys = $known ? $this->knownBrowserKeys($scope, $identifier) : $this->throttleKeys($scope, $identifier);
         foreach ($keys as $entry) {
             if (RateLimiter::tooManyAttempts($entry['key'], $entry['max'])) {
                 $seconds = max(1, RateLimiter::availableIn($entry['key']));
                 $wait = $seconds > 90
-                    ? (int) ceil($seconds / 60).($en ? ' minutes' : ' menit')
-                    : $seconds.($en ? ' seconds' : ' detik');
+                    ? __(':count menit', ['count' => (int) ceil($seconds / 60)], $lang)
+                    : __(':count detik', ['count' => $seconds], $lang);
 
                 return [
                     'ok' => false,
-                    'error' => $en
-                        ? "Too many sign-in attempts. Try again in {$wait}."
-                        : "Terlalu banyak percobaan masuk. Coba lagi dalam {$wait}.",
+                    'error' => __('Terlalu banyak percobaan masuk. Coba lagi dalam :wait.', ['wait' => $wait], $lang),
                 ];
             }
         }
@@ -845,7 +851,7 @@ class TuntasAuthService
         return 'clarvo:signup:ip_hour:'.sha1((string) (request()?->ip() ?? 'cli'));
     }
 
-    private function checkSignUpLimit(bool $en): ?array
+    private function checkSignUpLimit(string $lang): ?array
     {
         if (! RateLimiter::tooManyAttempts($this->signUpLimitKey(), (int) config('tuntas.sign_ups_per_ip_per_hour', 60))) {
             return null;
@@ -854,9 +860,7 @@ class TuntasAuthService
 
         return [
             'ok' => false,
-            'error' => $en
-                ? "Too many sign-ups from this network. Try again in {$minutes} minutes."
-                : "Terlalu banyak pendaftaran dari jaringan ini. Coba lagi dalam {$minutes} menit.",
+            'error' => __('Terlalu banyak pendaftaran dari jaringan ini. Coba lagi dalam :count menit.', ['count' => $minutes], $lang),
         ];
     }
 

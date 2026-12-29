@@ -95,20 +95,16 @@ class KawungUiTest extends TestCase
             ->assertSee('Dasbor Guru')
             ->assertSee('kawung-table');
 
-        Livewire::test('pages::tuntas.teacher')
-            ->assertSee('S01')
-            ->assertSee('S02')
-            ->assertSee('Aturan tanda bilangan bulat (di 02 · Uji mandiri 1: Angka baru)')
-            ->call('setFilter', 'help')
-            ->assertSee('Aturan tanda bilangan bulat (di 02 · Uji mandiri 1: Angka baru)')
-            ->assertDontSee('Persamaan kuadrat')
-            ->call('setFilter', 'completed')
-            ->assertSee('S01')
-            ->assertDontSee('Aturan tanda bilangan bulat (di 02 · Uji mandiri 1: Angka baru)')
-            ->call('setFilter', 'all')
-            ->set('search', 'S05')
-            ->assertSee('S05')
-            ->assertDontSee('Aturan tanda bilangan bulat (di 02 · Uji mandiri 1: Angka baru)');
+        $page = Livewire::test('pages::tuntas.teacher');
+        $codes = fn () => $page->viewData('rows')->pluck('code')->sort()->values()->all();
+
+        $this->assertSame(['S01', 'S02', 'S03', 'S04', 'S05'], $codes());
+        $page->call('setFilter', 'help')->assertSee('Aturan tanda bilangan bulat');
+        $this->assertSame(['S02', 'S04'], $codes());
+        $page->call('setFilter', 'completed');
+        $this->assertSame(['S01'], $codes());
+        $page->call('setFilter', 'all')->set('search', 'S05');
+        $this->assertSame(['S05'], $codes());
     }
 
     public function test_teacher_dashboard_shows_one_row_per_learner(): void

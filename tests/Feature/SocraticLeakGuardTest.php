@@ -105,6 +105,19 @@ class SocraticLeakGuardTest extends TestCase
         $this->assertTrue((new GeminiSocraticService)->isSafe($reply, $system, ['-2, -3', '-2', '-3']));
     }
 
+    /** Balasan #38 dan #49 dari uji 108 balasan Gemini. */
+    public function test_two_special_numbers_is_accepted_without_unlocking_two_as_an_answer(): void
+    {
+        $guard = new GeminiSocraticService;
+        $system = 'To factor it, first find two integers whose product equals the constant term and whose sum equals the x coefficient. Check their positive or negative signs.';
+        $answers = ['2, 3', '2', '3'];
+
+        $this->assertTrue($guard->isSafe('We need to find two special numbers that multiply to give the constant term.', $system, $answers));
+        $this->assertTrue($guard->isSafe('Your first step is looking for two special integers.', $system, $answers));
+        $this->assertFalse($guard->isSafe('One of the numbers is two.', $system, $answers));
+        $this->assertFalse($guard->isSafe('The two special numbers include two.', $system, $answers));
+    }
+
     public function test_relaxed_wording_still_blocks_clues_about_the_answer(): void
     {
         $guard = new GeminiSocraticService;

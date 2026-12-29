@@ -10,6 +10,10 @@ I compared the old and new filters on 2,736 disguised replies for 171 quadratics
 the old one blocked. 41 still pass, all where the answer equals a number already visible in the problem. None of the
 171 harmless repeats was blocked. These replies were simulated, so real Gemini still needs a test.
 
+ItzMojito's replay of the 108 replies found two safe ones that the new filter blocked, "two special numbers" and
+"two special integers". Both now count as harmless phrases. Comparing with Clarvo's full text instead would let "one of the
+numbers is two" through whenever that text says "two integers".
+
 ## H2. Students who finished still needed help (`⚡teacher.blade.php`)
 
 A student who failed three times and then finished kept the red "Perlu bantuan" label and stayed at the top of the table.

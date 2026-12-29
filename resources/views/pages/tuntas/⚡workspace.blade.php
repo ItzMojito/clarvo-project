@@ -494,7 +494,6 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
 
 <div class="min-h-dvh flex flex-col">
     @php
-        $en = $lang === 'en';
         $guestSessionsRemaining = max(0, $guestSessionLimit - $guestSessionsUsed);
         $guestSessionLimitReached = $isGuest && $guestSessionsUsed >= $guestSessionLimit;
         $shownName = ($displayName === 'Tamu' || !$displayName) ? __('Tamu') : $displayName;
@@ -816,9 +815,9 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                         '2x + 6 = 14',
                                         '17 mod 5',
                                         '19 / 4',
-                                        $en ? '25% of 80' : '25% dari 80',
+                                        $lang === 'id' ? '25% dari 80' : '25% of 80',
                                         'pythagoras 3, 4',
-                                        $en ? 'rectangle area 8 x 5' : 'luas persegi panjang 8 x 5',
+                                        $lang === 'id' ? 'luas persegi panjang 8 x 5' : 'rectangle area 8 x 5',
                                         'sqrt(144)',
                                     ];
                                 @endphp
@@ -1129,7 +1128,7 @@ new #[Title('Clarvo · Ruang Belajar')] class extends Component
                                 <div class="flex items-baseline justify-between gap-2">
                                     <span class="text-xs font-medium text-kawung-muted">{{ $label }}</span>
                                     <span class="text-base sm:text-lg font-bold tabular-nums {{ $passed ? 'text-emerald-700' : 'text-kawung-forest' }}">
-                                        {{ number_format($val, 2, $en ? '.' : ',', $en ? ',' : '.') }}
+                                        {{ \App\Services\Tuntas\TuntasAuthService::number($val, $lang) }}
                                     </span>
                                 </div>
 

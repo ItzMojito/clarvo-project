@@ -18,7 +18,7 @@ class TuntasAuthService
     public const LOCALE_SESSION_KEY = 'clarvo_locale';
 
     // Satu-satunya daftar bahasa. Tambahkan bahasa di sini hanya setelah seluruh teksnya dan filter jawabannya siap.
-    public const LOCALES = ['id' => 'Indonesia', 'en' => 'English'];
+    public const LOCALES = ['id' => 'Indonesia', 'en' => 'English', 'ms' => 'Melayu', 'vi' => 'Tiếng Việt', 'th' => 'ไทย'];
 
     public const GUEST_SESSION_LIMIT = 3;
 

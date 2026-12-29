@@ -97,3 +97,26 @@ class ApiKeyCheckTest(unittest.TestCase):
                 main.verify(req, x_api_key="wrong")
             self.assertTrue(main.verify(req, x_api_key="test-secret")["is_correct"])
         self.assertEqual(compare.call_count, 2)
+
+
+class OtherLanguagesTest(unittest.TestCase):
+    FORMS = [("integers_pair", "-2, -3"), ("roots_set", "2, 3"), ("quotient_remainder", "4, 3")]
+
+    def check(self, text, form, expected):
+        req = main.VerifyRequest(student_input=text, expected_expr=expected, required_form=form)
+        return main.verify(req, x_api_key="test-secret")["status"]
+
+    def test_a_question_with_two_numbers_is_not_graded(self):
+        questions = [
+            "ทำไม 2 กับ 5 ไม่ได้", "ใช่ 2 กับ 5 ไหม", "tại sao 2 và 5 sai", "là 2 và 5 ạ",
+            "kenapa 2 dan 5 salah", "why are 2 and 5 wrong",
+        ]
+        for text in questions:
+            for form, expected in self.FORMS:
+                with self.subTest(text=text, form=form):
+                    self.assertEqual(self.check(text, form, expected), "ignored_non_answer")
+
+    def test_and_or_between_two_numbers_stays_an_answer(self):
+        for text in ["2 และ 3", "2และ3", "2 กับ 3", "x = 2 หรือ x = 3", "2 và 3", "x = 2 hoặc x = 3", "2 dan 3", "2 or 3"]:
+            with self.subTest(text=text):
+                self.assertEqual(self.check(text, "roots_set", "2, 3"), "correct")

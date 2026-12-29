@@ -6,14 +6,15 @@
 ])
 
 @php
-    $en = $lang === 'en';
+    // Pembaca soal hanya mengenal kata kunci Indonesia dan Inggris.
+    $id = $lang === 'id';
     $quickChips = $mode === 'problem'
         ? [
             ['label' => '= 0', 'insert' => ' = 0', 'aria' => __('Sisipkan sama dengan nol')],
             ['label' => 'mod', 'insert' => ' mod ', 'aria' => __('Sisipkan operator modulus')],
-            ['label' => __('% dari'), 'insert' => $en ? '% of ' : '% dari ', 'aria' => __('Sisipkan persen dari')],
+            ['label' => __('% dari'), 'insert' => $id ? '% dari ' : '% of ', 'aria' => __('Sisipkan persen dari')],
             ['label' => 'pythagoras', 'insert' => 'pythagoras ', 'aria' => __('Sisipkan kata kunci pythagoras')],
-            ['label' => __('luas pp'), 'insert' => $en ? 'rectangle area ' : 'luas persegi panjang ', 'aria' => __('Sisipkan kata kunci luas persegi panjang')],
+            ['label' => __('luas pp'), 'insert' => $id ? 'luas persegi panjang ' : 'rectangle area ', 'aria' => __('Sisipkan kata kunci luas persegi panjang')],
             ['label' => '√(', 'insert' => 'sqrt(', 'aria' => __('Sisipkan akar kuadrat')],
         ]
         : [

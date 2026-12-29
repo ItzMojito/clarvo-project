@@ -35,6 +35,9 @@ class GeminiSocraticService
         .'|(?:positif|plus) atau (?:negatif|minus)(?:nya)?|(?:negatif|minus) atau (?:positif|plus)(?:nya)?'
         .')\b/u';
 
+    // isSafe() hanya mengenal kata angka dan tanda dalam dua bahasa ini; bahasa lain menampilkan teks Clarvo apa adanya.
+    private const REWORDED_LANGUAGES = ['id', 'en'];
+
     private function withinDailyBudget(): bool
     {
         $day = now()->toDateString();
@@ -65,7 +68,7 @@ class GeminiSocraticService
         $apiKey = (string) config('services.gemini.api_key');
         $model = (string) config('services.gemini.model', 'gemini-2.5-flash');
 
-        if ($apiKey === '' || ! $this->withinDailyBudget()) {
+        if ($apiKey === '' || ! in_array($lang, self::REWORDED_LANGUAGES, true) || ! $this->withinDailyBudget()) {
             return $systemMessage;
         }
 
@@ -129,7 +132,7 @@ PROMPT;
     public function adaptTheoryMessage(string $systemMessage, string $tier = 'standard', array $forbiddenAnswers = [], string $lang = 'id'): string
     {
         $apiKey = trim((string) config('services.gemini.api_key', ''));
-        if ($apiKey === '' || trim($systemMessage) === '' || ! $this->withinDailyBudget()) {
+        if ($apiKey === '' || trim($systemMessage) === '' || ! in_array($lang, self::REWORDED_LANGUAGES, true) || ! $this->withinDailyBudget()) {
             return $systemMessage;
         }
 

@@ -48,6 +48,16 @@ class LanguageMenuTest extends TestCase
         $this->assertSame(2, preg_match_all('/<option value="en" lang="en"\s+selected\s*>\s*English\s*<\/option>/', $html));
     }
 
+    public function test_languages_without_a_native_speaker_check_are_marked_beta(): void
+    {
+        $html = (string) $this->blade('<x-language-menu />');
+
+        foreach (['ms' => 'Melayu', 'vi' => 'Tiếng Việt', 'th' => 'ไทย'] as $code => $name) {
+            $this->assertMatchesRegularExpression('/<option value="'.$code.'"[^>]*>\s*'.$name.' \(Beta\)\s*<\/option>/u', $html);
+        }
+        $this->assertSame(3, substr_count($html, '(Beta)'));
+    }
+
     public function test_the_signed_in_header_keeps_the_phone_menu_on_tablets(): void
     {
         // Di lebar 768px deretan tautan lengkap keluar dari layar bersama menu bahasa dan tombol Keluar.

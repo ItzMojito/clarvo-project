@@ -50,8 +50,10 @@ def clean_math_text(text: str) -> str:
 
 
 def is_non_math_sentence(text: str) -> bool:
-    cleaned = re.sub(r"\b(dan|and|atau|or|x|sqrt)\b", "", text, flags=re.IGNORECASE)
-    return not text or bool(re.search(r"[a-zA-Z]{2,}", cleaned))
+    # Thai has no spaces between words, so its words for "and" and "or" are matched without word boundaries.
+    cleaned = re.sub(r"\b(dan|and|atau|or|và|hoặc|x|sqrt)\b|และ|กับ|หรือ", " ", text, flags=re.IGNORECASE)
+    # isalpha() covers every script: with a-z only, a Thai question naming two numbers was graded as an answer.
+    return not text or any(a.isalpha() and b.isalpha() for a, b in zip(cleaned, cleaned[1:]))
 
 
 def check_pair(raw_in: str, raw_exp: str, lang: str = "id") -> dict:

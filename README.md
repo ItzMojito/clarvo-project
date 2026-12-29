@@ -182,7 +182,7 @@ python -m unittest -v
 
 This is a prototype for a competition entry, not a finished product. Known limits:
 
-- The interface is in Indonesian only.
+- The interface is in Indonesian and English. The Malay, Vietnamese and Thai texts are drafts that native speakers have not checked yet.
 - The privacy notes above are a starting point for a school trial, not legal advice.
 - Mastery parameters are illustrative and have not been fitted to real learner data.
 

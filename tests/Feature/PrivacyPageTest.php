@@ -104,6 +104,13 @@ class PrivacyPageTest extends TestCase
         $this->assertTrue($service->deleteIndividualAccount('rahasia-1')['ok']);
     }
 
+    public function test_deletion_requests_go_to_the_team_email_and_not_to_a_public_page(): void
+    {
+        $this->get('/privasi')
+            ->assertSee('mailto:triverga.tech@gmail.com', false)
+            ->assertDontSee('clarvo-project/issues');
+    }
+
     public function test_the_page_mentions_the_cookie_that_remembers_a_browser(): void
     {
         $this->get('/privasi')->assertSee('180 hari');

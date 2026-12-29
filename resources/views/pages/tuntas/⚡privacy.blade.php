@@ -118,8 +118,8 @@ new #[Title('Clarvo · Privasi')] class extends Component
             <h2 class="text-lg font-bold">{{ __('Menghapus data') }}</h2>
             <p>{{ __('Data akun disimpan sampai akunnya dihapus. Latihan tamu disimpan dengan kode acak, tanpa nama atau email.') }}</p>
             <p>
-                {{ __('Akun individual bisa dihapus sendiri di halaman ini setelah masuk. Siswa dan guru bisa meminta penghapusan ke tim Clarvo. Jangan tulis nama atau email di sana, karena halamannya terbuka untuk umum.') }}
-                <a href="https://github.com/ItzMojito/clarvo-project/issues" class="font-semibold underline underline-offset-2">{{ __('Hubungi tim Clarvo') }}</a>
+                {{ __('Akun individual bisa dihapus sendiri di halaman ini setelah masuk. Siswa dan guru bisa meminta penghapusan lewat email tim Clarvo. Sebutkan kelas dan kode pelajarmu, tetapi jangan kirim PIN atau kata sandi.') }}
+                <a href="mailto:triverga.tech@gmail.com" class="font-semibold underline underline-offset-2">triverga.tech@gmail.com</a>
             </p>
 
             @if ($canDelete)

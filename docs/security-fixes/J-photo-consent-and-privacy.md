@@ -16,10 +16,14 @@ practice results on `/privasi` with their password. Wrong passwords count toward
 guesses from other browsers can't stop the owner. The privacy page also names the 180-day cookie from PR #27. Other browsers that
 are still signed in are signed out. The demo account can't be deleted, because its password is public.
 
+## Decided: deletion requests by email
+
+Students and teachers write to triverga.tech@gmail.com instead of the public issues page. The team should check with
+the class teacher before deleting a student's data, because anyone can send that email.
+
 ## Waiting for your decision
 
-1. Students and teachers have to ask the team, through the repository's public issues page. A team email address would be better.
-2. Deleting a teacher also affects a whole class, so that needs its own rules first.
+1. Deleting a teacher also affects a whole class, so that needs its own rules first.
 
 ## Tests
 
